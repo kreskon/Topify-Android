@@ -29,6 +29,7 @@ import topify.composeapp.generated.resources.nunito
 import topify.composeapp.generated.resources.onest
 import topify.composeapp.generated.resources.open_sans
 import topify.composeapp.generated.resources.roboto_condensed
+import topify.composeapp.generated.resources.syne
 
 /**
  * The bundled faces (all OFL, licences in files/fonts), desktop's font list: every one has
@@ -74,6 +75,22 @@ fun rememberFontFamily(id: String): FontFamily {
         },
     )
 }
+
+/**
+ * The wordmark's face, desktop's `font-brand`: Syne ExtraBold, for the name "Topify" only. It has no
+ * Cyrillic and is not offered as a UI font. Pass [FontWeight.ExtraBold] along with it.
+ */
+@OptIn(ExperimentalTextApi::class)
+@Composable
+fun brandFontFamily(): FontFamily =
+    FontFamily(
+        Font(
+            Res.font.syne,
+            FontWeight.ExtraBold,
+            FontStyle.Normal,
+            variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraBold.weight)),
+        ),
+    )
 
 /** The name a loaded font file goes by: its file name without the extension, as on desktop. */
 fun fontFileLabel(path: String): String = path.substringAfterLast('/').substringBeforeLast('.')
