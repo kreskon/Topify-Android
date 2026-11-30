@@ -6,8 +6,8 @@
         android:icon="@drawable/round_home_24"
         android:shortcutShortLabel="@string/home">
         <intent
-            android:targetClass="com.simohypers.limusic.MainActivity"
-            android:targetPackage="com.limusic.android"
+            android:targetClass="com.kreskon.topify.MainActivity"
+            android:targetPackage="com.kreskon.topify"
             android:action="android.intent.action.MAIN" />
     </shortcut>
     <shortcut
@@ -16,10 +16,10 @@
         android:icon="@drawable/round_search_24"
         android:shortcutShortLabel="@string/search">
         <intent
-            android:targetClass="com.simohypers.limusic.MainActivity"
-            android:targetPackage="com.limusic.android"
+            android:targetClass="com.kreskon.topify.MainActivity"
+            android:targetPackage="com.kreskon.topify"
             android:action="android.intent.action.VIEW"
-            android:data="limusic://search" />
+            android:data="topify://search" />
     </shortcut>
     <shortcut
         android:shortcutId="library"
@@ -27,9 +27,9 @@
         android:icon="@drawable/round_library_music_24"
         android:shortcutShortLabel="@string/library">
         <intent
-            android:targetClass="com.simohypers.limusic.MainActivity"
-            android:targetPackage="com.limusic.android"
+            android:targetClass="com.kreskon.topify.MainActivity"
+            android:targetPackage="com.kreskon.topify"
             android:action="android.intent.action.VIEW"
-            android:data="limusic://library" />
+            android:data="topify://library" />
     </shortcut>
 </shortcuts>

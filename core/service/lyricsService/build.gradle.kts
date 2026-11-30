@@ -12,7 +12,7 @@ kotlin {
     // which platforms this KMP module supports.
     // See: https://kotlinlang.org/docs/multiplatform-discover-project.html#targets
     android {
-        namespace = "com.simohypers.limusic.lyrics"
+        namespace = "com.kreskon.topify.lyrics"
         compileSdk = 37
         minSdk = 26
         withHostTest {}

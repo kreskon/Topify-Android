@@ -51,7 +51,7 @@
         </intent>
     </queries>
     <queries>
-        <package android:name="com.simohypers.limusic" />
+        <package android:name="com.kreskon.topify" />
     </queries>
     <queries>
         <intent>
@@ -60,7 +60,7 @@
     </queries>
 
     <application
-        android:name=".LimusicApplication"
+        android:name=".TopifyApplication"
         android:allowBackup="true"
         android:appCategory="audio"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -69,7 +69,7 @@
         android:localeConfig="@xml/locale_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Limusic"
+        android:theme="@style/Theme.Topify"
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true"
         tools:replace="android:name"
@@ -82,7 +82,7 @@
             android:supportsPictureInPicture="true"
             android:enableOnBackInvokedCallback="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Limusic"
+            android:theme="@style/Theme.Topify"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -153,14 +153,14 @@
                 <data android:scheme="vnd.youtube.launch" />
             </intent-filter>
 
-            <!-- App links (limusic://): launcher shortcuts, notifications, pasted YouTube links -->
+            <!-- App links (topify://): launcher shortcuts, notifications, pasted YouTube links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="limusic" />
+                <data android:scheme="topify" />
             </intent-filter>
 
             <!-- Discord OAuth redirect, registered on the Discord application. -->
@@ -172,7 +172,7 @@
 
                 <data
                     android:host="discord-auth"
-                    android:scheme="limusic" />
+                    android:scheme="topify" />
             </intent-filter>
 
             <!-- Share filter -->
@@ -222,7 +222,7 @@
                 android:value="true" />
         </service>
         <service
-            android:name="com.simohypers.limusic.media3.service.SimpleMediaService"
+            android:name="com.kreskon.topify.media3.service.SimpleMediaService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false"
@@ -240,7 +240,7 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <service
-            android:name="com.simohypers.limusic.media3.service.download.MusicDownloadService"
+            android:name="com.kreskon.topify.media3.service.download.MusicDownloadService"
             android:exported="true"
             android:foregroundServiceType="dataSync">
             <intent-filter>
@@ -251,7 +251,7 @@
         </service>
 
         <receiver
-            android:name="com.simohypers.limusic.widget.MediaWidgetReceiver"
+            android:name="com.kreskon.topify.widget.MediaWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_name">
             <intent-filter>
@@ -279,7 +279,7 @@
             android:value="8" />
 
         <service
-            android:name="com.simohypers.limusic.media3.carapp.LimusicCarAppService"
+            android:name="com.kreskon.topify.media3.carapp.TopifyCarAppService"
             android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>

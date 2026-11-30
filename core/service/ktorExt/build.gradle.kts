@@ -14,7 +14,7 @@ kotlin {
     // which platforms this KMP module supports.
     // See: https://kotlinlang.org/docs/multiplatform-discover-project.html#targets
     android {
-        namespace = "com.simohypers.limusic.ktorext"
+        namespace = "com.kreskon.topify.ktorext"
         compileSdk = 37
         minSdk = 26
     }

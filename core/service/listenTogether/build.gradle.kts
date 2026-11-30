@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.simohypers.limusic.listentogether"
+        namespace = "com.kreskon.topify.listentogether"
         compileSdk = 37
         minSdk = 26
         withHostTest {}
@@ -19,7 +19,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(libs.kotlin.stdlib)
-                // The wire format is JSON (Limusic's server).
+                // The wire format is JSON (Topify's server).
                 implementation(libs.kotlinx.serialization.json)
                 // One multiplatform lock, for ServerClock. Metrolist guards it with @Synchronized,
                 // which does not exist in commonMain; atomicfu's SynchronizedObject compiles to the

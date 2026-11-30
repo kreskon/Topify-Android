@@ -119,7 +119,7 @@
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
 
--keep class com.simohypers.limusic.kotlinytmusicscraper.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.** { *; }
 
 -keep class com.liskovsoft.**
 

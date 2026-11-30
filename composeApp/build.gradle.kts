@@ -21,7 +21,7 @@ plugins {
 compose.resources {
     generateResClass = always
     // Fixed so the generated Res package does not follow rootProject.name.
-    packageOfResClass = "limusic.composeapp.generated.resources"
+    packageOfResClass = "topify.composeapp.generated.resources"
 }
 
 kotlin {
@@ -32,7 +32,7 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
     android {
-        namespace = "com.simohypers.limusic.composeapp"
+        namespace = "com.kreskon.topify.composeapp"
         compileSdk = 37
         minSdk = 26
         withJava()
@@ -152,7 +152,7 @@ kotlin {
 }
 
 buildkonfig {
-    packageName = "com.simohypers.limusic"
+    packageName = "com.kreskon.topify"
     exposeObjectWithName = "BuildKonfig"
     defaultConfigs {
         val versionName =
@@ -162,15 +162,15 @@ buildkonfig {
         // No crash reporting in this app; kept so configCrashlytics keeps its signature.
         buildConfigField(STRING, "sentryDsn", "")
 
-        // Desktop Limusic's Last.fm API account, from the git-ignored local.properties. A build
+        // Desktop Topify's Last.fm API account, from the git-ignored local.properties. A build
         // without it hides Last.fm rather than offering a sign-in that can't work.
         val secrets = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField(STRING, "lastfmApiKey", secrets.getProperty("LASTFM_API_KEY") ?: "")
         buildConfigField(STRING, "lastfmSecret", secrets.getProperty("LASTFM_SECRET") ?: "")
         // A local test server for the updater (http://127.0.0.1:PORT over adb reverse). Debug builds only.
-        buildConfigField(STRING, "updateBase", secrets.getProperty("limusic.updateBase") ?: "")
-        // A local Limusic Lyrics server (http://localhost:PORT over adb reverse). Debug builds only.
-        buildConfigField(STRING, "lyricsServer", secrets.getProperty("limusic.lyricsServer") ?: "")
+        buildConfigField(STRING, "updateBase", secrets.getProperty("topify.updateBase") ?: "")
+        // A local Topify Lyrics server (http://localhost:PORT over adb reverse). Debug builds only.
+        buildConfigField(STRING, "lyricsServer", secrets.getProperty("topify.lyricsServer") ?: "")
     }
 }
 

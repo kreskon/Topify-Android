@@ -7,49 +7,49 @@ import androidx.room.RawQuery
 import androidx.room.RoomRawQuery
 import androidx.room.Transaction
 import androidx.room.Update
-import com.simohypers.limusic.domain.data.entities.AlbumEntity
-import com.simohypers.limusic.domain.data.entities.ArtistEntity
-import com.simohypers.limusic.domain.data.entities.ArtistMotionEntity
-import com.simohypers.limusic.domain.data.entities.AutoEqCurveEntity
-import com.simohypers.limusic.domain.data.entities.AutoEqEntryEntity
-import com.simohypers.limusic.domain.data.entities.AutoEqIndexMetaEntity
-import com.simohypers.limusic.domain.data.entities.EpisodeEntity
-import com.simohypers.limusic.domain.data.entities.FollowedArtistSingleAndAlbum
-import com.simohypers.limusic.domain.data.entities.GoogleAccountEntity
-import com.simohypers.limusic.domain.data.entities.LocalPlaylistEntity
-import com.simohypers.limusic.domain.data.entities.LyricsEntity
-import com.simohypers.limusic.domain.data.entities.NewFormatEntity
-import com.simohypers.limusic.domain.data.entities.NotificationEntity
-import com.simohypers.limusic.domain.data.entities.PairSongLocalPlaylist
-import com.simohypers.limusic.domain.data.entities.PlaylistEntity
-import com.simohypers.limusic.domain.data.entities.PodcastWithEpisodes
-import com.simohypers.limusic.domain.data.entities.PodcastsEntity
-import com.simohypers.limusic.domain.data.entities.QueueEntity
-import com.simohypers.limusic.domain.data.entities.SearchHistory
-import com.simohypers.limusic.domain.data.entities.SetVideoIdEntity
-import com.simohypers.limusic.domain.data.entities.SongEntity
-import com.simohypers.limusic.domain.data.entities.SongInfoEntity
-import com.simohypers.limusic.domain.data.entities.TranslatedLyricsEntity
-import com.simohypers.limusic.domain.data.entities.YourYouTubePlaylistList
-import com.simohypers.limusic.domain.data.entities.analytics.EventArtistEntity
-import com.simohypers.limusic.domain.data.entities.analytics.PlaybackEventEntity
-import com.simohypers.limusic.domain.data.entities.analytics.query.DecadeCount
-import com.simohypers.limusic.domain.data.entities.analytics.query.PlaybackSample
-import com.simohypers.limusic.domain.data.entities.analytics.query.TopPlayedAlbum
-import com.simohypers.limusic.domain.data.entities.analytics.query.TopPlayedArtist
-import com.simohypers.limusic.domain.data.entities.analytics.query.TopPlayedArtistTime
-import com.simohypers.limusic.domain.data.entities.analytics.query.TopPlayedTracks
-import com.simohypers.limusic.domain.data.model.download.DownloadCount
-import com.simohypers.limusic.domain.data.type.PlaylistType
-import com.simohypers.limusic.domain.data.type.RecentlyType
-import com.simohypers.limusic.domain.extension.now
+import com.kreskon.topify.domain.data.entities.AlbumEntity
+import com.kreskon.topify.domain.data.entities.ArtistEntity
+import com.kreskon.topify.domain.data.entities.ArtistMotionEntity
+import com.kreskon.topify.domain.data.entities.AutoEqCurveEntity
+import com.kreskon.topify.domain.data.entities.AutoEqEntryEntity
+import com.kreskon.topify.domain.data.entities.AutoEqIndexMetaEntity
+import com.kreskon.topify.domain.data.entities.EpisodeEntity
+import com.kreskon.topify.domain.data.entities.FollowedArtistSingleAndAlbum
+import com.kreskon.topify.domain.data.entities.GoogleAccountEntity
+import com.kreskon.topify.domain.data.entities.LocalPlaylistEntity
+import com.kreskon.topify.domain.data.entities.LyricsEntity
+import com.kreskon.topify.domain.data.entities.NewFormatEntity
+import com.kreskon.topify.domain.data.entities.NotificationEntity
+import com.kreskon.topify.domain.data.entities.PairSongLocalPlaylist
+import com.kreskon.topify.domain.data.entities.PlaylistEntity
+import com.kreskon.topify.domain.data.entities.PodcastWithEpisodes
+import com.kreskon.topify.domain.data.entities.PodcastsEntity
+import com.kreskon.topify.domain.data.entities.QueueEntity
+import com.kreskon.topify.domain.data.entities.SearchHistory
+import com.kreskon.topify.domain.data.entities.SetVideoIdEntity
+import com.kreskon.topify.domain.data.entities.SongEntity
+import com.kreskon.topify.domain.data.entities.SongInfoEntity
+import com.kreskon.topify.domain.data.entities.TranslatedLyricsEntity
+import com.kreskon.topify.domain.data.entities.YourYouTubePlaylistList
+import com.kreskon.topify.domain.data.entities.analytics.EventArtistEntity
+import com.kreskon.topify.domain.data.entities.analytics.PlaybackEventEntity
+import com.kreskon.topify.domain.data.entities.analytics.query.DecadeCount
+import com.kreskon.topify.domain.data.entities.analytics.query.PlaybackSample
+import com.kreskon.topify.domain.data.entities.analytics.query.TopPlayedAlbum
+import com.kreskon.topify.domain.data.entities.analytics.query.TopPlayedArtist
+import com.kreskon.topify.domain.data.entities.analytics.query.TopPlayedArtistTime
+import com.kreskon.topify.domain.data.entities.analytics.query.TopPlayedTracks
+import com.kreskon.topify.domain.data.model.download.DownloadCount
+import com.kreskon.topify.domain.data.type.PlaylistType
+import com.kreskon.topify.domain.data.type.RecentlyType
+import com.kreskon.topify.domain.extension.now
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
 /**
  * The album name older builds stored when they could not find a real one.
  *
- * Kept in step with the copy in [com.simohypers.limusic.data.db.datasource.LocalDataSource] and with the
+ * Kept in step with the copy in [com.kreskon.topify.data.db.datasource.LocalDataSource] and with the
  * literal baked into [DatabaseDao.refreshAlbumIfPlaceholder]'s WHERE clause.
  */
 private const val PLACEHOLDER_ALBUM_NAME = "Album"
@@ -273,7 +273,7 @@ interface DatabaseDao {
      * Stores a batch of tracks in one transaction.
      *
      * Every other path inserts one song at a time through
-     * [com.simohypers.limusic.data.db.datasource.LocalDataSource.insertSong], which is right when a track
+     * [com.kreskon.topify.data.db.datasource.LocalDataSource.insertSong], which is right when a track
      * arrives on its own but costs a commit each time. An import writes thousands in a row, so the
      * batch collapses them into a handful of commits instead.
      *

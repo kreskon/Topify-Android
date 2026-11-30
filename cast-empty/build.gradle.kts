@@ -12,7 +12,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.simohypers.limusic.cast"
+    namespace = "com.kreskon.topify.cast"
     compileSdk = 37
 
     defaultConfig {

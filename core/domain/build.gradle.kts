@@ -12,7 +12,7 @@ plugins {
 kotlin {
     jvmToolchain(21)
     android {
-        namespace = "com.simohypers.limusic.domain"
+        namespace = "com.kreskon.topify.domain"
         compileSdk = 37
         minSdk = 26
         withHostTest {}

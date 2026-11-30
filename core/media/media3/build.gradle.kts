@@ -12,7 +12,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.simohypers.limusic.media3"
+    namespace = "com.kreskon.topify.media3"
     compileSdk = 37
 
     defaultConfig {

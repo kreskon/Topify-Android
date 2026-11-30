@@ -19,5 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
--dontwarn com.simohypers.limusic.data.di.loader.LoaderKt
--dontwarn com.simohypers.limusic.media3.ui.MediaPlayerViewKt
+-dontwarn com.kreskon.topify.data.di.loader.LoaderKt
+-dontwarn com.kreskon.topify.media3.ui.MediaPlayerViewKt

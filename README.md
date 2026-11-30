@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="./assets/banner.webp" alt="Limusic Banner" width="100%">
+<img src="./assets/banner.webp" alt="Topify Banner" width="100%">
 
-# Limusic for Android
+# Topify for Android
 
 **A native Android YouTube Music client. Kotlin + Jetpack Compose, ad-free.**
 
 <p align="center">
-  <a href="https://github.com/SimoHypers/limusic-android/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/SimoHypers/limusic-android?display_name=release&style=for-the-badge&color=a10935"></a>
-  <img alt="License" src="https://img.shields.io/github/license/SimoHypers/limusic-android?style=for-the-badge&color=1881cc">
-  <a href="https://limusic.app"><img alt="Website" src="https://img.shields.io/badge/WEBSITE-limusic-e5486e?style=for-the-badge"></a>
+  <a href="https://github.com/kreskon/Topify-Android/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/kreskon/Topify-Android?display_name=release&style=for-the-badge&color=a10935"></a>
+  <img alt="License" src="https://img.shields.io/github/license/kreskon/Topify-Android?style=for-the-badge&color=1881cc">
+  <a href="https://limusic.app"><img alt="Website" src="https://img.shields.io/badge/WEBSITE-topify-e5486e?style=for-the-badge"></a>
   <a href="https://discord.gg/jWWydPV3FF"><img alt="Discord" src="https://img.shields.io/badge/DISCORD-join-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="https://ko-fi.com/simohypers"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/KO--FI-support-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white"></a>
   <br>
@@ -18,7 +18,7 @@
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white">
 </p>
 
-**Limusic for Android** is the phone side of [Limusic](https://github.com/SimoHypers/limusic).
+**Topify for Android** is the phone side of [Topify](https://github.com/kreskon/Topify).
 It talks directly to YouTube's internal API and plays through Media3: no backend server, no ads
 in the audio. It started as a fork of [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by
 maxrave-dev and its contributors, cut down and rebuilt to work like the desktop app.
@@ -38,14 +38,14 @@ maxrave-dev and its contributors, cut down and rebuilt to work like the desktop 
 - **Synced lyrics**: word by word where the source has the timings, a source picker and timing nudge per song, providers in the order you choose
 - **Downloads**: tap a playlist or album and it's on the phone; download the whole library at once, keep it downloaded as it grows, Wi-Fi only if you like
 - **Music videos**: optional, the video plays instead of the cover
-- **Three player styles**: Limusic's Classic, Material 3 Expressive and Immersive, with animated album covers where a song has them
+- **Three player styles**: Topify's Classic, Material 3 Expressive and Immersive, with animated album covers where a song has them
 - **Colors from the cover**: the playing artwork tints the whole app
 - **Themes**: Default, Catppuccin, Caffeine, AMOLED, Neon and Material You, light or dark, with your own accent, fonts and corner roundness
 - **Sound**: loudness normalization, crossfade (beta), a ten-band equalizer, playback speed and pitch, and a sleep timer
 - **Last.fm scrobbling**: approve once in the browser, then a live card shows what each play scrobbles as, with timing settings and rules that clean up titles
 - **Discord Rich Presence**: sign in with Discord, then tap the live card preview to choose what it shows
-- **Listen Together**: the same rooms as Limusic desktop, so phones and computers listen in sync
-- **Play anywhere**: link the phone to Limusic on your computer, control either one from the other and move the music between them
+- **Listen Together**: the same rooms as Topify desktop, so phones and computers listen in sync
+- **Play anywhere**: link the phone to Topify on your computer, control either one from the other and move the music between them
 - **Home-screen widget**: play, pause and skip without opening the app, laid out to fit the size you give it
 - **Android Auto**, lock screen and notification controls, and playback that keeps going in the background
 
@@ -81,7 +81,7 @@ maxrave-dev and its contributors, cut down and rebuilt to work like the desktop 
 <h2 align="center">Download & Install</h2>
 
 <p align="center">
-  <a href="https://github.com/SimoHypers/limusic-android/releases/latest">
+  <a href="https://github.com/kreskon/Topify-Android/releases/latest">
     <img src="https://img.shields.io/badge/GitHub_Releases-100000?style=for-the-badge&logo=github&logoColor=white" height="40">
   </a>
 </p>
@@ -94,7 +94,7 @@ maxrave-dev and its contributors, cut down and rebuilt to work like the desktop 
 | `-universal.apk` | Any of the above, at twice the size | ~49 MB |
 
 Needs Android 8.0 or newer. Android asks once for permission to install apps from your browser or
-file manager. After that Limusic updates itself: a banner (and a notification, if you want one)
+file manager. After that Topify updates itself: a banner (and a notification, if you want one)
 says when a new version is out, and Update downloads and installs it. Your library, downloads and
 sign-in stay. To get release candidates a few days early, turn on **Beta versions** in
 **Settings -> About**.
@@ -105,13 +105,13 @@ sign-in stay. To get release candidates a few days early, turn on **Beta version
 
 Both live in Settings.
 
-- **Last.fm**: tap Connect Last.fm, approve Limusic in the browser tab that opens,
+- **Last.fm**: tap Connect Last.fm, approve Topify in the browser tab that opens,
   and come back connected. Tracks scrobble at the halfway point (or four minutes,
   whichever comes first) unless you move the timing sliders. The page shows your
   profile and a Now scrobbling card comparing YouTube's metadata with what Last.fm
   gets, and the rules (the desktop's presets, or your own) fix titles before they
   are sent. The scrobble switch pauses it without disconnecting.
-- **Discord**: tap Sign in with Discord and approve in the browser. Limusic only
+- **Discord**: tap Sign in with Discord and approve in the browser. Topify only
   gets to set what you are listening to. The card at the top of the page is a live
   preview: tap a part of it to change what it shows.
 
@@ -130,7 +130,7 @@ Without them everything else still builds and runs.
 
 ## Lyrics
 
-Lyrics come from Limusic Lyrics, Limusic's own lyrics server, then
+Lyrics come from Topify Lyrics, Topify's own lyrics server, then
 [Boidu](https://boidu.dev), Unison and LyricsPlus, then
 [LRCLIB](https://lrclib.net), YouTube Music's own lyrics, Netease, QQ Music and
 Kugou, and synced lyrics beat plain text. Matching is keyed on the track's
@@ -144,7 +144,7 @@ off in **Settings -> Lyrics -> Lyrics sources**.
 In the Classic player's lyrics page, the source chip at the bottom shows where
 the lyrics came from. Tap it to see every provider's answer for that song, pick
 one, search by title, or nudge the timing. The pick sticks for that song. A lyric
-from Limusic Lyrics can be voted up or down or reported from the same sheet.
+from Topify Lyrics can be voted up or down or reported from the same sheet.
 
 ---
 
@@ -155,7 +155,7 @@ the room only relays play/pause, seeks, track changes and the queue. Open it fro
 the icon in Home's header, start a room and share the code, or join with
 someone's code. The host approves every join.
 
-Rooms run on the same relay as Limusic desktop, so a phone can join a room hosted
+Rooms run on the same relay as Topify desktop, so a phone can join a room hosted
 on a computer and the other way round. A room on a self-hosted relay shares an
 invite of the form `CODE@host`, and pasting that joins it there.
 
@@ -163,7 +163,7 @@ invite of the form `CODE@host`, and pasting that joins it there.
 
 ## Play Anywhere
 
-Link the phone to Limusic on your computer once and the two control each other.
+Link the phone to Topify on your computer once and the two control each other.
 On the computer, open **Settings -> Devices -> Link a phone** and it shows a code.
 On the phone, open **Settings -> Devices** and type it in. The link stays until
 you unlink it on either side.
@@ -192,7 +192,7 @@ Needs JDK 21 and the Android SDK.
 ```
 
 The APKs land in `androidApp/build/outputs/apk/debug/`. Release builds sign with
-your own key: point `limusic.signing` in `local.properties` at a properties file
+your own key: point `topify.signing` in `local.properties` at a properties file
 holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
 ---
@@ -213,11 +213,11 @@ holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=simohypers%2Flimusic-android&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=simohypers%2Ftopify-android&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=simohypers/limusic-android&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=simohypers/limusic-android&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=simohypers/limusic-android&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&legend=top-left" />
  </picture>
 </a>
 
@@ -225,7 +225,7 @@ holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
 ## Support
 
-Limusic is free and stays free. If it earned a coffee,
+Topify is free and stays free. If it earned a coffee,
 [ko-fi.com/simohypers](https://ko-fi.com/simohypers) is where to leave one.
 
 ---

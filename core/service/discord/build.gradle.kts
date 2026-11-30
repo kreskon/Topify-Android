@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.simohypers.limusic.discord"
+        namespace = "com.kreskon.topify.discord"
         compileSdk = 37
         minSdk = 26
         withHostTest {}

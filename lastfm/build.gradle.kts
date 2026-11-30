@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.simohypers.limusic.lastfm"
+        namespace = "com.kreskon.topify.lastfm"
         compileSdk = 37
         minSdk = 26
         withHostTest {}

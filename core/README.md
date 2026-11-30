@@ -1,2 +1,2 @@
 # core
-Limusic's core modules
+Topify's core modules

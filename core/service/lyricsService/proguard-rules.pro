@@ -37,5 +37,5 @@
 -dontwarn kotlinx.serialization.internal.ClassValueReferences
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
--keep class com.simohypers.limusic.lyrics.parser.** { *; }
--keep class com.simohypers.limusic.lyrics.models.** { *; }
+-keep class com.kreskon.topify.lyrics.parser.** { *; }
+-keep class com.kreskon.topify.lyrics.models.** { *; }

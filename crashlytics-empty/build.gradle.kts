@@ -11,7 +11,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.simohypers.limusic.crashlytics"
+    namespace = "com.kreskon.topify.crashlytics"
     compileSdk = 37
 
     defaultConfig {

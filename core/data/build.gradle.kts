@@ -22,7 +22,7 @@ kotlin {
     // which platforms this KMP module supports.
     // See: https://kotlinlang.org/docs/multiplatform-discover-project.html#targets
     android {
-        namespace = "com.simohypers.limusic.data"
+        namespace = "com.kreskon.topify.data"
         compileSdk = 37
         minSdk = 26
         // Runs commonTest on the JVM, as core/common and core/domain do.

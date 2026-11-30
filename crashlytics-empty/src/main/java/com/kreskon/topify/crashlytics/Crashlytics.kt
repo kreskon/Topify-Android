@@ -1,0 +1,17 @@
+package com.kreskon.topify.crashlytics
+
+import android.content.Context
+import com.kreskon.topify.domain.data.player.PlayerError
+import com.kreskon.topify.logger.Logger
+
+// Sent crash to Sentry
+fun reportCrash(throwable: Throwable) {
+    Logger.e("Crashlytics", "NON-SENTRY crash: ${throwable.localizedMessage}")
+}
+
+fun configCrashlytics(applicationContext: Context, dsn: String) {
+    Logger.d("Crashlytics", "NON-SENTRY start app")
+}
+
+// The player already logs its error under "Player Error"; nothing is sent anywhere.
+fun pushPlayerError(error: PlayerError) = Unit

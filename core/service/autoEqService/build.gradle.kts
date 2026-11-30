@@ -8,7 +8,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.simohypers.limusic.autoeq"
+        namespace = "com.kreskon.topify.autoeq"
         compileSdk = 37
         minSdk = 26
     }

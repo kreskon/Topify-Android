@@ -1,14 +1,14 @@
 import java.util.Properties
 
 // The app's signing key lives outside the repo. local.properties names its properties file as
-// limusic.signing (storeFile, storePassword, keyAlias, keyPassword). Without it, debug builds use
+// topify.signing (storeFile, storePassword, keyAlias, keyPassword). Without it, debug builds use
 // the default debug key and release builds are unsigned.
-val limusicSigning: Properties? =
+val topifySigning: Properties? =
     rootProject
         .file("local.properties")
         .takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
-        ?.getProperty("limusic.signing")
+        ?.getProperty("topify.signing")
         ?.let { File(it) }
         ?.takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
@@ -33,11 +33,11 @@ plugins {
 android {
     val abis = arrayOf("armeabi-v7a", "arm64-v8a", "x86_64")
 
-    namespace = "com.simohypers.limusic"
+    namespace = "com.kreskon.topify"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.limusic.android"
+        applicationId = "com.kreskon.topify"
         minSdk = 26
         targetSdk = 36
         versionName =
@@ -61,8 +61,8 @@ android {
     }
 
     signingConfigs {
-        limusicSigning?.let { props ->
-            create("limusic") {
+        topifySigning?.let { props ->
+            create("topify") {
                 storeFile = file(props.getProperty("storeFile"))
                 storePassword = props.getProperty("storePassword")
                 keyAlias = props.getProperty("keyAlias")
@@ -79,7 +79,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("limusic")
+            signingConfig = signingConfigs.findByName("topify")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -97,8 +97,8 @@ android {
         }
         debug {
             isMinifyEnabled = false
-            // The id stays com.limusic.android in every build type: it is the installed app.
-            signingConfig = signingConfigs.findByName("limusic") ?: signingConfigs.getByName("debug")
+            // The id stays com.kreskon.topify in every build type: it is the installed app.
+            signingConfig = signingConfigs.findByName("topify") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -173,7 +173,7 @@ dependencies {
 
     implementation(projects.composeApp)
     implementation(projects.data)
-    // dropIdleConnections on a network change (LimusicApplication).
+    // dropIdleConnections on a network change (TopifyApplication).
     implementation(projects.ktorExt)
 
     implementation(projects.crashlyticsEmpty)

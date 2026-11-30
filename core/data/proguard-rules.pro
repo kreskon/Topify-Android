@@ -114,7 +114,7 @@
 -keep interface com.liskovsoft.** { *; }
 -keep class com.eclipsesource.v8.** { *; }
 -keep class com.liskovsoft.**
--keep class com.simohypers.limusic.kotlinytmusicscraper.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.** { *; }
 
 
 ## Rules for NewPipeExtractor
@@ -122,28 +122,28 @@
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
 
--keep class com.simohypers.limusic.data.di.loader.LoaderKt { *; }
--keep class com.simohypers.limusic.data.mapping.MappingKt { *; }
--keep class com.simohypers.limusic.data.extension.** { *; }
+-keep class com.kreskon.topify.data.di.loader.LoaderKt { *; }
+-keep class com.kreskon.topify.data.mapping.MappingKt { *; }
+-keep class com.kreskon.topify.data.extension.** { *; }
 
--keep class com.simohypers.limusic.kotlinytmusicscraper.extension.** { *; }
--keep class com.simohypers.limusic.kotlinytmusicscraper.models.** { *; }
--keep class com.simohypers.limusic.kotlinytmusicscraper.parser.** { *; }
--keep class com.simohypers.limusic.kotlinytmusicscraper.pages.** { *; }
--keep class com.simohypers.limusic.kotlinytmusicscraper.utils.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.extension.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.models.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.parser.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.pages.** { *; }
+-keep class com.kreskon.topify.kotlinytmusicscraper.utils.** { *; }
 
--keep class com.simohypers.limusic.lyrics.parser.** { *; }
--keep class com.simohypers.limusic.lyrics.models.** { *; }
+-keep class com.kreskon.topify.lyrics.parser.** { *; }
+-keep class com.kreskon.topify.lyrics.models.** { *; }
 
--dontwarn com.simohypers.limusic.kotlinytmusicscraper.YouTube$SearchFilter$Companion
--dontwarn com.simohypers.limusic.kotlinytmusicscraper.YouTube$SearchFilter
--dontwarn com.simohypers.limusic.kotlinytmusicscraper.YouTube
--dontwarn com.simohypers.limusic.media3.di.Media3ServiceModuleKt
--dontwarn com.simohypers.limusic.media3.exoplayer.ExoPlayerAdapter
--dontwarn com.simohypers.limusic.lyrics.AppleMusicClient
--dontwarn com.simohypers.limusic.lyrics.domain.Lyrics$LyricsX$Line
--dontwarn com.simohypers.limusic.lyrics.domain.Lyrics$LyricsX
--dontwarn com.simohypers.limusic.lyrics.domain.Lyrics
+-dontwarn com.kreskon.topify.kotlinytmusicscraper.YouTube$SearchFilter$Companion
+-dontwarn com.kreskon.topify.kotlinytmusicscraper.YouTube$SearchFilter
+-dontwarn com.kreskon.topify.kotlinytmusicscraper.YouTube
+-dontwarn com.kreskon.topify.media3.di.Media3ServiceModuleKt
+-dontwarn com.kreskon.topify.media3.exoplayer.ExoPlayerAdapter
+-dontwarn com.kreskon.topify.lyrics.AppleMusicClient
+-dontwarn com.kreskon.topify.lyrics.domain.Lyrics$LyricsX$Line
+-dontwarn com.kreskon.topify.lyrics.domain.Lyrics$LyricsX
+-dontwarn com.kreskon.topify.lyrics.domain.Lyrics
 
 -keep class org.apache.commons.io.** { *; }
 
