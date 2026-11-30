@@ -19,27 +19,41 @@ import com.kreskon.topify.expect.ui.fileFontFamily
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.FontResource
 import topify.composeapp.generated.resources.Res
-import topify.composeapp.generated.resources.dm_sans
+import topify.composeapp.generated.resources.exo_2
 import topify.composeapp.generated.resources.google_sans
 import topify.composeapp.generated.resources.ibm_plex_sans
+import topify.composeapp.generated.resources.inter
+import topify.composeapp.generated.resources.jetbrains_mono
 import topify.composeapp.generated.resources.montserrat
-import topify.composeapp.generated.resources.outfit
-import topify.composeapp.generated.resources.oxanium
+import topify.composeapp.generated.resources.nunito
+import topify.composeapp.generated.resources.onest
+import topify.composeapp.generated.resources.open_sans
+import topify.composeapp.generated.resources.roboto_condensed
+import topify.composeapp.generated.resources.syne
 
 /**
- * The bundled faces (all OFL, licences in files/fonts), desktop's font list. The variable ones are
- * subset to Latin, Greek, Cyrillic and Vietnamese; other scripts fall back to the system font.
+ * The bundled faces (all OFL, licences in files/fonts), desktop's font list: every one has
+ * Cyrillic, and no two share a style. All are variable in weight; a script a face lacks falls back
+ * to the system font. A dropped one is mapped over in [Appearance.migrate].
  */
 enum class AppFont(
     val label: String,
     internal val res: FontResource?,
+    // Whether the font rows list it.
+    val offered: Boolean = true,
 ) {
-    OXANIUM("Oxanium", Res.font.oxanium),
-    IBM_PLEX_SANS("IBM Plex Sans", Res.font.ibm_plex_sans),
+    ONEST("Onest", Res.font.onest),
+    INTER("Inter", Res.font.inter),
+    OPEN_SANS("Open Sans", Res.font.open_sans),
     MONTSERRAT("Montserrat", Res.font.montserrat),
-    OUTFIT("Outfit", Res.font.outfit),
-    DM_SANS("DM Sans", Res.font.dm_sans),
-    GOOGLE_SANS("Google Sans", Res.font.google_sans),
+    NUNITO("Nunito", Res.font.nunito),
+    IBM_PLEX_SANS("IBM Plex Sans", Res.font.ibm_plex_sans),
+    ROBOTO_CONDENSED("Roboto Condensed", Res.font.roboto_condensed),
+    EXO_2("Exo 2", Res.font.exo_2),
+    JETBRAINS_MONO("JetBrains Mono", Res.font.jetbrains_mono),
+
+    // Material You's own face, not offered on its own, as on desktop.
+    GOOGLE_SANS("Google Sans", Res.font.google_sans, offered = false),
     SYSTEM("System", null),
 }
 
@@ -61,6 +75,22 @@ fun rememberFontFamily(id: String): FontFamily {
         },
     )
 }
+
+/**
+ * The wordmark's face, desktop's `font-brand`: Syne ExtraBold, for the name "Topify" only. It has no
+ * Cyrillic and is not offered as a UI font. Pass [FontWeight.ExtraBold] along with it.
+ */
+@OptIn(ExperimentalTextApi::class)
+@Composable
+fun brandFontFamily(): FontFamily =
+    FontFamily(
+        Font(
+            Res.font.syne,
+            FontWeight.ExtraBold,
+            FontStyle.Normal,
+            variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraBold.weight)),
+        ),
+    )
 
 /** The name a loaded font file goes by: its file name without the extension, as on desktop. */
 fun fontFileLabel(path: String): String = path.substringAfterLast('/').substringBeforeLast('.')
@@ -86,7 +116,7 @@ fun typo(
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     forceDark: Boolean = LocalForceDarkText.current,
     // Outside AppTheme (previews) nothing provides the pair, so build one here.
-    fonts: AppFonts = LocalAppFonts.current ?: AppFonts(rememberFontFamily(AppFont.OXANIUM.name), rememberFontFamily(AppFont.IBM_PLEX_SANS.name)),
+    fonts: AppFonts = LocalAppFonts.current ?: AppFonts(rememberFontFamily(AppFont.ONEST.name), rememberFontFamily(AppFont.ONEST.name)),
 ): Typography {
     // Titles were pure white, everything else muted gray (#A8A8A8) in the old dark-only palette.
     // forceDark keeps that; otherwise both come from the scheme (theme-aware light/dark).

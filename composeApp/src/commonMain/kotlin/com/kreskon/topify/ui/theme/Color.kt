@@ -5,51 +5,52 @@ import androidx.compose.ui.graphics.Color
 // ===== Brand =====
 
 /**
- * Seed for the generated schemes (a custom colour the user has not picked yet). Topify's crimson,
- * the desktop app's `--primary` in its dark palette.
+ * Seed for the generated schemes (a custom colour the user has not picked yet). Topify's pink, the
+ * deeper of the app icon's two: the desktop app's `--primary` in its light palette.
  */
-val seed = Color(0xFFA50036)
+val seed = Color(0xFFEB1287)
 
 // ===== Topify palette =====
-// Converted from the desktop app's default theme tokens (ui/src/routes/layout.css, oklch with the
-// neutral hue 326). The neutrals carry a faint magenta tint; the accent is a crimson.
+// Converted from the desktop app's default theme tokens (ui/src/routes/layout.css, oklch with every
+// `--tint-*` at 0). The neutrals are pure greys; the accent is the app icon's pink.
 
 internal object TopifyDark {
-    val background = Color(0xFF0C090C)
+    val background = Color(0xFF0A0A0A)
     val foreground = Color(0xFFFAFAFA)
-    val card = Color(0xFF1D161D)
-    val primary = Color(0xFFFF2056) // the desktop's sidebar-primary: bright enough for text and icons
-    val onPrimary = Color(0xFFFFFFFF)
-    val primaryContainer = Color(0xFFA50036) // the desktop's --primary, used as a fill
-    val onPrimaryContainer = Color(0xFFFFF1F2)
-    val secondary = Color(0xFF292629)
-    val muted = Color(0xFF2B212B)
-    val mutedForeground = Color(0xFFA89EA8)
-    val ring = Color(0xFF7A697A)
+    val card = Color(0xFF171717) // the desktop's --popover: a phone's cards have no border to set them apart
+    val primary = Color(0xFFFF54A5) // the icon's bright pink
+    val onPrimary = Color(0xFF130B0E) // near-black: white on the bright pink is under 3:1
+    val primaryContainer = Color(0xFFEB1287) // the icon's deep pink, used as a fill
+    val onPrimaryContainer = Color(0xFFFFFFFF)
+    val secondary = Color(0xFF232323)
+    val muted = Color(0xFF242424)
+    val mutedForeground = Color(0xFFA1A1A1)
+    val ring = Color(0xFF6F6F6F)
     val border = Color(0x1AFFFFFF)
     val destructive = Color(0xFFFF6467)
 
-    // Surface ramp at the card's hue, darkest to lightest.
-    val surfaceLowest = Color(0xFF080408)
-    val surfaceLow = Color(0xFF120C12)
-    val surface = Color(0xFF161116)
-    val surfaceHigh = Color(0xFF1C171C)
-    val surfaceHighest = Color(0xFF262126)
+    // Surface ramp, darkest to lightest: a step under the page, then the desktop's --sidebar,
+    // --card, --popover and --secondary.
+    val surfaceLowest = Color(0xFF060606)
+    val surfaceLow = Color(0xFF101010)
+    val surface = Color(0xFF141414)
+    val surfaceHigh = Color(0xFF171717)
+    val surfaceHighest = Color(0xFF232323)
 }
 
 internal object TopifyLight {
     val background = Color(0xFFFFFFFF)
-    val foreground = Color(0xFF0C090C)
-    val primary = Color(0xFFC70036)
-    val onPrimary = Color(0xFFFFF1F2)
-    val primaryContainer = Color(0xFFFFE1E6)
-    val onPrimaryContainer = Color(0xFFA50036)
-    val secondary = Color(0xFFF4F4F4)
-    val onSecondary = Color(0xFF1A171A)
-    val muted = Color(0xFFF3F1F3)
-    val mutedForeground = Color(0xFF7A697A)
-    val border = Color(0xFFE7E4E7)
-    val ring = Color(0xFFA89EA8)
+    val foreground = Color(0xFF0A0A0A)
+    val primary = Color(0xFFEB1287) // the icon's deep pink: white reads on it, and it reads on white
+    val onPrimary = Color(0xFFFFFFFF)
+    val primaryContainer = Color(0xFFFFDCE9)
+    val onPrimaryContainer = Color(0xFF9B0058)
+    val secondary = Color(0xFFF3F3F3)
+    val onSecondary = Color(0xFF181818)
+    val muted = Color(0xFFF0F0F0)
+    val mutedForeground = Color(0xFF6C6C6C)
+    val border = Color(0xFFE4E4E4)
+    val ring = Color(0xFFA2A2A2)
     val destructive = Color(0xFFE7000B)
 }
 
@@ -72,18 +73,45 @@ internal class Palette(
     val destructive: Long,
 )
 
-internal val CatppuccinLight =
-    Palette(0xFFEFF1F5, 0xFF4C4F69, 0xFFFFFFFF, 0xFF8839EF, 0xFFFFFFFF, 0xFFCCD0DA, 0xFF4C4F69, 0xFFDCE0E8, 0xFF6C6F85, 0xFFBCC0CC, 0xFF8839EF, 0xFFD20F39)
-internal val CatppuccinDark =
-    Palette(0xFF181825, 0xFFCDD6F4, 0xFF1E1E2E, 0xFFCBA6F7, 0xFF1E1E2E, 0xFF585B70, 0xFFCDD6F4, 0xFF292C3C, 0xFFA6ADC8, 0xFF313244, 0xFFCBA6F7, 0xFFF38BA8)
-internal val CaffeineLight =
-    Palette(0xFFF9F9F9, 0xFF202020, 0xFFFCFCFC, 0xFF644A40, 0xFFFFFFFF, 0xFFFFDFB5, 0xFF582D1D, 0xFFEFEFEF, 0xFF646464, 0xFFD8D8D8, 0xFF644A40, 0xFFE54D2E)
-internal val CaffeineDark =
-    Palette(0xFF111111, 0xFFEEEEEE, 0xFF191919, 0xFFFFE0C2, 0xFF081A1B, 0xFF393028, 0xFFFFE0C2, 0xFF222222, 0xFFB4B4B4, 0xFF201E18, 0xFFFFE0C2, 0xFFE54D2E)
-internal val NeonLight =
-    Palette(0xFFF8F9FA, 0xFF0C0C1D, 0xFFFFFFFF, 0xFFFF00C8, 0xFFFFFFFF, 0xFFF0F0FF, 0xFF0C0C1D, 0xFFF0F0FF, 0xFF0C0C1D, 0xFFDFE6E9, 0xFFFF00C8, 0xFFFF3D00)
-internal val NeonDark =
-    Palette(0xFF0C0C1D, 0xFFECEFF4, 0xFF1E1E3F, 0xFFFF00C8, 0xFFFFFFFF, 0xFF1E1E3F, 0xFFECEFF4, 0xFF151530, 0xFF8085A6, 0xFF2E2E5E, 0xFFFF00C8, 0xFFFF3D00)
+// The colours are popular open palettes under Topify's own names, the source above each pair
+// (credits in THIRD-PARTY-NOTICES.md). Accent and muted text are darkened in light mode where
+// needed to read at 4.5:1 on the background, as on desktop.
+
+// Lo-fi: after Catppuccin (Latte / Mocha), MIT.
+internal val LofiLight =
+    Palette(0xFFEFF1F5, 0xFF4C4F69, 0xFFF9F9FB, 0xFF8839EF, 0xFFEFF1F5, 0xFFD9DCE4, 0xFF4C4F69, 0xFFD9DCE4, 0xFF696C82, 0xFFCCD0DA, 0xFF8839EF, 0xFFD20F39)
+internal val LofiDark =
+    Palette(0xFF1E1E2E, 0xFFCDD6F4, 0xFF262738, 0xFFCBA6F7, 0xFF1E1E2E, 0xFF313244, 0xFFCDD6F4, 0xFF313244, 0xFFA6ADC8, 0xFF313244, 0xFFCBA6F7, 0xFFF38BA8)
+
+// Nocturne: after Dracula / Alucard, MIT.
+internal val NocturneLight =
+    Palette(0xFFFFFBEB, 0xFF1F1F1F, 0xFFFFFDF6, 0xFF644AC9, 0xFFFFFBEB, 0xFFE4E3E4, 0xFF1F1F1F, 0xFFE4E3E4, 0xFF6C664B, 0xFFE6E2D0, 0xFF644AC9, 0xFFCB3A2A)
+internal val NocturneDark =
+    Palette(0xFF282A36, 0xFFF8F8F2, 0xFF323442, 0xFFBD93F9, 0xFF282A36, 0xFF44475A, 0xFFF8F8F2, 0xFF44475A, 0xFF9BA6C4, 0xFF44475A, 0xFFBD93F9, 0xFFFF5555)
+
+// City Pop: after Tokyo Night (Night, MIT; the light Day variant from tokyonight.nvim, Apache-2.0).
+internal val CityPopLight =
+    Palette(0xFFE1E2E7, 0xFF3760BF, 0xFFE9E9ED, 0xFF0761CA, 0xFFFFFFFF, 0xFFD0D5E3, 0xFF3760BF, 0xFFD0D5E3, 0xFF50609D, 0xFFC4C8DA, 0xFF0761CA, 0xFFF52A65)
+internal val CityPopDark =
+    Palette(0xFF1A1B26, 0xFFC0CAF5, 0xFF1F2335, 0xFF7AA2F7, 0xFF1A1B26, 0xFF292E42, 0xFFC0CAF5, 0xFF292E42, 0xFF858DB4, 0xFF292E42, 0xFF7AA2F7, 0xFFF7768E)
+
+// Vinyl: after Gruvbox, MIT/X11.
+internal val VinylLight =
+    Palette(0xFFFBF1C7, 0xFF3C3836, 0xFFF9F5D7, 0xFFAF3A03, 0xFFFBF1C7, 0xFFEBDBB2, 0xFF3C3836, 0xFFEBDBB2, 0xFF76695E, 0xFFE0D1AC, 0xFFAF3A03, 0xFF9D0006)
+internal val VinylDark =
+    Palette(0xFF282828, 0xFFEBDBB2, 0xFF32302F, 0xFFFE8019, 0xFF282828, 0xFF3C3836, 0xFFEBDBB2, 0xFF3C3836, 0xFFA89984, 0xFF3C3836, 0xFFFE8019, 0xFFFB4934)
+
+// Ambient: after Nord, MIT.
+internal val AmbientLight =
+    Palette(0xFFECEFF4, 0xFF2E3440, 0xFFF7F9FB, 0xFF4A6C96, 0xFFECEFF4, 0xFFDDE2EC, 0xFF2E3440, 0xFFDDE2EC, 0xFF4C566A, 0xFFD8DEE9, 0xFF4A6C96, 0xFFBF616A)
+internal val AmbientDark =
+    Palette(0xFF2E3440, 0xFFECEFF4, 0xFF343B49, 0xFF88C0D0, 0xFF2E3440, 0xFF3B4252, 0xFFECEFF4, 0xFF3B4252, 0xFFA0A8B7, 0xFF3B4252, 0xFF88C0D0, 0xFFBF616A)
+
+// Acoustic: after Everforest, MIT.
+internal val AcousticLight =
+    Palette(0xFFFDF6E3, 0xFF5C6A72, 0xFFFEFBF1, 0xFF677900, 0xFFFDF6E3, 0xFFEFEBD4, 0xFF5C6A72, 0xFFEFEBD4, 0xFF64726C, 0xFFE6E2CC, 0xFF677900, 0xFFF85552)
+internal val AcousticDark =
+    Palette(0xFF2D353B, 0xFFD3C6AA, 0xFF313B40, 0xFFA7C080, 0xFF2D353B, 0xFF3D484D, 0xFFD3C6AA, 0xFF3D484D, 0xFF9DA9A0, 0xFF3D484D, 0xFFA7C080, 0xFFE67E80)
 
 // ponytail: desktop's AMOLED cards are black and set apart by borders. Phone cards have no border,
 // so the card takes AMOLED's secondary grey (#171717) instead; the page stays #000000.
@@ -99,7 +127,7 @@ internal val MaterialYouSeed = Color(0xFF6750A4)
 // ===== Semantic colors (not derivable from the color scheme) =====
 
 /** Liked/favorite state (heart buttons, favorite tiles). */
-val favoriteColor = Color(0xFFFF2056)
+val favoriteColor = Color(0xFFFF54A5)
 
 /** Currently playing lyric line: plain white, as on the desktop app. */
 val lyricActiveColor = Color(0xFFFFFFFF)

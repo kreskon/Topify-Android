@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -37,6 +38,7 @@ import com.kreskon.topify.extension.ultraThinBarStyle
 import com.kreskon.topify.ui.component.RippleIconButton
 import com.kreskon.topify.ui.icon.ArrowBackIosNew
 import com.kreskon.topify.ui.icon.TopifyIcons
+import com.kreskon.topify.ui.theme.brandFontFamily
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.utils.VersionManager
 import dev.chrisbanes.haze.HazeInput
@@ -75,7 +77,12 @@ fun CreditScreen(
                     .clip(CircleShape),
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Text(text = stringResource(Res.string.app_name), style = typo().titleLarge)
+        Text(
+            text = stringResource(Res.string.app_name),
+            style = typo().titleLarge,
+            fontFamily = brandFontFamily(),
+            fontWeight = FontWeight.ExtraBold,
+        )
         Text(
             text = stringResource(Res.string.version_format, VersionManager.getVersionName()),
             style = typo().bodySmall,
@@ -111,6 +118,8 @@ fun CreditScreen(
             Text(
                 text = stringResource(Res.string.app_name),
                 style = typo().titleMedium,
+                fontFamily = brandFontFamily(),
+                fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 modifier =
                     Modifier

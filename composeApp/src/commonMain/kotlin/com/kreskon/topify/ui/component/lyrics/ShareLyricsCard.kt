@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kreskon.topify.ui.theme.brandFontFamily
 import org.jetbrains.compose.resources.painterResource
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.mono
@@ -179,7 +180,8 @@ internal fun ShareCardSignature(
             text = "Topify",
             color = content.copy(alpha = 0.68f),
             fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
+            fontFamily = brandFontFamily(),
+            fontWeight = FontWeight.ExtraBold,
         )
     }
 }

@@ -1310,7 +1310,7 @@ class SharedViewModel(
     fun getYouTubeLoggedIn() = dataStoreManager.loggedIn
 
     // Both start from the stored value, read once up front, so a cold start's first frame already
-    // has the user's theme instead of the defaults' crimson and dark. MainActivity's getString in
+    // has the user's theme instead of the defaults' pink and dark. MainActivity's getString in
     // onCreate has loaded the settings file by then, so the read is from memory.
     val themeMode: StateFlow<String> = dataStoreManager.themeMode.stateInStored()
 
@@ -1322,6 +1322,13 @@ class SharedViewModel(
             dataStoreManager.customThemeColor,
         ) { raw, source, hex -> Appearance.parse(raw, source, hex) }
             .stateInStored()
+
+    // A pick on a preset that has since been renamed or removed is stored again as what it became.
+    init {
+        viewModelScope.launch {
+            Appearance.migrate(dataStoreManager.getString(Appearance.KEY).first())?.let { dataStoreManager.putString(Appearance.KEY, it) }
+        }
+    }
 
     private fun <T> Flow<T>.stateInStored(): StateFlow<T> = stateIn(viewModelScope, SharingStarted.Eagerly, runBlocking { first() })
 

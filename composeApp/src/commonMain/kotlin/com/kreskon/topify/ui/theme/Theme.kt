@@ -105,7 +105,7 @@ fun parseThemeColorHex(hex: String): Color? {
     return argb.toLongOrNull(16)?.let { Color(it) }
 }
 
-/** Topify's dark palette as a Material 3 scheme: tinted near-black neutrals and a crimson accent. */
+/** Topify's dark palette as a Material 3 scheme: pure near-black greys and the app icon's pink. */
 internal val TopifyDarkColorScheme: ColorScheme =
     darkColorScheme(
         primary = TopifyDark.primary,
@@ -144,7 +144,7 @@ internal val TopifyDarkColorScheme: ColorScheme =
         surfaceContainerHighest = TopifyDark.surfaceHighest,
     )
 
-/** Topify's light palette: white, faintly tinted greys and the same crimson. */
+/** Topify's light palette: white, pure greys and the icon's deeper pink. */
 internal val TopifyLightColorScheme: ColorScheme =
     lightColorScheme(
         primary = TopifyLight.primary,
@@ -402,7 +402,7 @@ fun themeScheme(
         when (theme) {
             ThemePreset.DEFAULT ->
                 (if (isDark) TopifyDarkColorScheme else TopifyLightColorScheme)
-                    .let { s -> appearance.hue?.let { s.withNeutralHue(it.toDouble()) } ?: s }
+                    .let { s -> appearance.hue?.let { s.withNeutralHue(it.toDouble(), isDark) } ?: s }
             else -> (if (isDark) theme.dark else theme.light)!!.scheme(isDark)
         }
     if (accent != null) {
@@ -511,39 +511,52 @@ fun onAccent(color: Color): Color {
     return if (hsp > 0.6f) Color(0xFF171717) else Color(0xFFFAFAFA)
 }
 
-/** The Default theme's greys turned to [hue] at their own tone and chroma (desktop's `--hue`). */
-private fun ColorScheme.withNeutralHue(hue: Double): ColorScheme {
-    fun Color.h(): Color {
-        val hct = Hct.fromInt(toArgb())
-        return Color(Hct.from(hue, hct.chroma, hct.tone).toInt())
-    }
+/**
+ * The Default theme's greys given [hue] (desktop's `--hue` under `.hue-tint`). They are pure until
+ * the tint is set, so each takes the faint chroma its desktop token gets, at its own tone. White
+ * and the dark theme's near-white text stay pure, as on desktop.
+ */
+private fun ColorScheme.withNeutralHue(
+    hue: Double,
+    isDark: Boolean,
+): ColorScheme {
+    // Desktop's three `--tint-*` chromas (oklch 0.007, 0.02 and 0.034) as HCT chroma.
+    val faint = 3.5
+    val soft = 9.0
+    val strong = 14.0
+
+    fun Color.h(chroma: Double): Color = Color(Hct.from(hue, chroma, Hct.fromInt(toArgb()).tone).toInt())
+
+    fun Color.text(): Color = if (isDark) this else h(faint)
+    val fill = if (isDark) soft else faint
+    val mutedText = if (isDark) soft else strong
     return copy(
-        secondary = secondary.h(),
-        onSecondary = onSecondary.h(),
-        secondaryContainer = secondaryContainer.h(),
-        onSecondaryContainer = onSecondaryContainer.h(),
-        background = background.h(),
-        onBackground = onBackground.h(),
-        surface = surface.h(),
-        onSurface = onSurface.h(),
-        surfaceVariant = surfaceVariant.h(),
-        onSurfaceVariant = onSurfaceVariant.h(),
-        inverseSurface = inverseSurface.h(),
-        inverseOnSurface = inverseOnSurface.h(),
-        outline = outline.h(),
-        outlineVariant = outlineVariant.h(),
-        surfaceBright = surfaceBright.h(),
-        surfaceDim = surfaceDim.h(),
-        surfaceContainerLowest = surfaceContainerLowest.h(),
-        surfaceContainerLow = surfaceContainerLow.h(),
-        surfaceContainer = surfaceContainer.h(),
-        surfaceContainerHigh = surfaceContainerHigh.h(),
-        surfaceContainerHighest = surfaceContainerHighest.h(),
+        secondary = secondary.h(mutedText),
+        onSecondary = onSecondary.h(faint),
+        secondaryContainer = secondaryContainer.h(faint),
+        onSecondaryContainer = onSecondaryContainer.text(),
+        background = background.h(faint),
+        onBackground = onBackground.text(),
+        surface = surface.h(faint),
+        onSurface = onSurface.text(),
+        surfaceVariant = surfaceVariant.h(fill),
+        onSurfaceVariant = onSurfaceVariant.h(mutedText),
+        inverseSurface = inverseSurface.text(),
+        inverseOnSurface = inverseOnSurface.h(faint),
+        outline = outline.h(if (isDark) strong else soft),
+        outlineVariant = outlineVariant.h(faint),
+        surfaceBright = surfaceBright.h(fill),
+        surfaceDim = surfaceDim.h(faint),
+        surfaceContainerLowest = surfaceContainerLowest.h(faint),
+        surfaceContainerLow = surfaceContainerLow.h(faint),
+        surfaceContainer = surfaceContainer.h(fill),
+        surfaceContainerHigh = surfaceContainerHigh.h(fill),
+        surfaceContainerHighest = surfaceContainerHighest.h(fill),
     )
 }
 
-/** Where the tint slider starts on the Default theme: the hue its greys already have. */
-val DefaultNeutralHue: Float = Hct.fromInt(TopifyDark.card.toArgb()).hue.toFloat()
+/** Where the tint slider rests on the Default theme, whose greys are pure until it moves: desktop's `--hue`. */
+val DefaultNeutralHue: Float = 350f
 
 /**
  * Desktop's artwork tint: the Topify fills (background, surfaces, containers) turned to the cover's
