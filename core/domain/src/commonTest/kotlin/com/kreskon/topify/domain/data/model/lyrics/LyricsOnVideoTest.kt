@@ -5,7 +5,6 @@ import com.kreskon.topify.domain.data.model.browse.album.TwinSegment
 import com.kreskon.topify.domain.data.model.metadata.Line
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class LyricsOnVideoTest {
     @Test
@@ -20,8 +19,6 @@ class LyricsOnVideoTest {
                         Line(startTimeMs = "1000", endTimeMs = "1500", words = "<00:01.000>a<00:01.500>", background = "<00:01.00>ooh"),
                         Line(startTimeMs = "15000", endTimeMs = "0", words = "cut"),
                     ),
-                topifyId = "song",
-                revision = 7,
                 offsetMs = 120,
             )
         // A 5.477 s intro, then the song plays on, except 10..20 s of it the video drops.
@@ -32,10 +29,8 @@ class LyricsOnVideoTest {
         assertEquals("<00:06.477>ooh", l.background)
         // A line the video cut waits for where the song picks up again; an unknown end stays unknown.
         assertEquals("15477" to "0", v.lines!![1].startTimeMs to v.lines!![1].endTimeMs)
-        // Shown and pinned under the video; votes and edits there are the video's, the nudge the song's.
+        // Shown and pinned under the video; the nudge is the song's.
         assertEquals("video", v.videoId)
-        assertNull(v.topifyId)
-        assertNull(v.revision)
         assertEquals(120, v.offsetMs)
     }
 }

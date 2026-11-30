@@ -9,17 +9,7 @@ import com.kreskon.topify.domain.data.entities.LyricsEntity
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.lyrics.keptOnVideo
 import com.kreskon.topify.domain.data.model.lyrics.ontoVideo
-import com.kreskon.topify.domain.data.model.lyrics.TopifyException
-import com.kreskon.topify.domain.data.model.lyrics.TopifyRating
-import com.kreskon.topify.domain.data.model.lyrics.LyricsRecheck
 import com.kreskon.topify.domain.data.model.lyrics.LyricsSource
-import com.kreskon.topify.domain.data.model.lyrics.RECHECK_TOPIFY_SECS
-import com.kreskon.topify.domain.data.model.lyrics.RECHECK_OTHER_SECS
-import com.kreskon.topify.domain.manager.DataStoreManager
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import com.kreskon.topify.lyrics.TopifyLyrics
 import com.kreskon.topify.domain.utils.toLyricsEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -40,7 +30,6 @@ import com.kreskon.topify.logger.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
@@ -65,15 +54,7 @@ internal class LyricsCanvasRepositoryImpl(
     private val youTube: YouTube,
     private val appleMusic: AppleMusicClient,
     private val lyricsProviders: LyricsProviders,
-    private val topify: TopifyLyrics,
-    private val dataStoreManager: DataStoreManager,
 ) : LyricsCanvasRepository {
-    /** Hints go out behind the lyrics on screen; nothing waits on them. */
-    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    /** Held while an anonymous account is being made, so a vote and a report sent together make one between them. */
-    private val makingAccount = Mutex()
-
     /**
      * Video ids whose animated artwork is being searched right now, so the same track is never sent
      * to AM twice at once. Not a cancellation: the first attempt is the one that fills the cache.
@@ -106,7 +87,7 @@ internal class LyricsCanvasRepositoryImpl(
             if (kept && cached != null && cached.fetchedAt > 0 && (!cached.error || now - cached.fetchedAt < LYRICS_MISS_TTL_SECS)) {
                 return@withContext cached.takeUnless { it.error }
             }
-            if (song != null) return@withContext onVideo(videoId, song, title, artist, album, order, now)
+            if (song != null) return@withContext onVideo(videoId, song, title, artist, album, order)
             val query = LyricsQuery(videoId, title, artist, album, durationSeconds.takeIf { it > 0 })
             val sources = order.filter { it.second }.map { it.first }
             // Synced beats plain: the first synced answer down the list wins, and only when none is
@@ -115,15 +96,11 @@ internal class LyricsCanvasRepositoryImpl(
             coroutineScope {
                 // Provider i starts at i x stagger instead of after provider i-1 answers (Topify
                 // #482), so a song with no lyrics anywhere doesn't wait on every provider in turn.
-                // Answers are still read in the user's order; a hit cancels the rest. Topify takes
-                // no slot: the source after it starts alongside it, or every song Topify doesn't
-                // hold would reach the others 300 ms later than before it led the list.
-                var slot = 0
+                // Answers are still read in the user's order; a hit cancels the rest.
                 val answers =
-                    sources.map { source ->
-                        val wait = LYRICS_STAGGER_MS * (if (source == LyricsSource.TOPIFY) slot else slot++)
+                    sources.mapIndexed { slot, source ->
                         async {
-                            delay(wait)
+                            delay(LYRICS_STAGGER_MS * slot)
                             try {
                                 Result.success(withTimeout(LYRICS_PROVIDER_BUDGET_MS) { askLyricsSource(source, query, now) })
                             } catch (e: TimeoutCancellationException) {
@@ -155,7 +132,6 @@ internal class LyricsCanvasRepositoryImpl(
                 }
                 answers.forEach { it.cancel() }
                 val found = synced ?: plain
-                found?.let { hint(it, query, order) }
                 when {
                     found != null -> localDataSource.insertLyrics(found)
                     answered -> localDataSource.insertLyrics(LyricsEntity(videoId, error = true, lines = null, syncType = null, fetchedAt = now))
@@ -182,75 +158,13 @@ internal class LyricsCanvasRepositoryImpl(
             ) = askLyricsSource(source, LyricsQuery(id, title, artist, album, seconds?.takeIf { it > 0 }, searched), now)
             if (song == null || searched) return@withContext ask(videoId, durationSeconds)
             // What getLyrics shows from this source, or the video's own when the song has none.
-            if (source == LyricsSource.TOPIFY) videoOwn(videoId, now)?.let { return@withContext it }
             ask(song.videoId, song.durationSeconds)?.ontoVideo(videoId, song.twinSegments) ?: ask(videoId, durationSeconds)
         }
 
-    override suspend fun recheckLyrics(
-        videoId: String,
-        title: String,
-        artist: String,
-        durationSeconds: Int,
-        order: List<Pair<LyricsSource, Boolean>>,
-        song: Track?,
-    ): Boolean =
-        withContext(Dispatchers.IO) {
-            // A music video shows its song's row unless it keeps one of its own.
-            if (song != null && localDataSource.getSavedLyrics(videoId)?.keptOnVideo != true) {
-                return@withContext recheckLyrics(song.videoId, title, artist, song.durationSeconds ?: 0, order, null)
-            }
-            val now = Clock.System.now().epochSeconds
-            val cached = localDataSource.getSavedLyrics(videoId) ?: return@withContext false
-            val kind = LyricsRecheck.due(cached, now - cached.fetchedAt, order) ?: return@withContext false
-            // Stamped before the request leaves, not when it answers: a second look at the song
-            // meanwhile finds nothing due, and it makes this one request per song per day at most.
-            localDataSource.insertLyrics(cached.copy(fetchedAt = now))
-            // Topify's own lyric is asked about where it is filed, which needs no name; anything else
-            // asks whether Topify has the song now, under this id or another upload of it.
-            val filed = cached.topifyId?.takeIf { kind == LyricsRecheck.REVISION }
-            val answer =
-                try {
-                    if (filed != null) {
-                        topify.get(filed, cached.revision)
-                    } else {
-                        topify.get(videoId, cached.revision.takeIf { kind == LyricsRecheck.REVISION }, title, artist, durationSeconds)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Logger.d(LYRICS_TAG, "topify recheck failed: ${e.message}")
-                    null
-                }
-            // Pinned, nudged, replaced or cleared while the request was away: not the row that was due.
-            val row = localDataSource.getSavedLyrics(videoId)
-            if (row == null || row.pinned || row.provider != cached.provider || row.revision != cached.revision) return@withContext false
-            when (answer) {
-                null -> {
-                    // Offline is not "Topify doesn't have it": a week is too long to wait on that.
-                    if (kind == LyricsRecheck.ASK) localDataSource.insertLyrics(row.copy(fetchedAt = now - RECHECK_OTHER_SECS + RECHECK_TOPIFY_SECS))
-                    false
-                }
-                TopifyLyrics.Fresh.Same -> false
-                // A reviewer took Topify's lyric down: the next look walks the list again.
-                TopifyLyrics.Fresh.Gone -> {
-                    if (kind == LyricsRecheck.REVISION) localDataSource.deleteLyrics(videoId)
-                    kind == LyricsRecheck.REVISION
-                }
-                is TopifyLyrics.Fresh.New -> {
-                    val new = answer.lyric.toEntity(videoId, now)
-                    localDataSource.insertLyrics(new)
-                    // A rename shows too: the credit is read when the service answers.
-                    new.lines != row.lines || new.origin != row.origin || new.authors != row.authors
-                }
-            }
-        }
-
     /**
-     * A music video paired with [song]: a Topify lyric synced on the video itself, else the song's
-     * lyrics moved onto the video's timing. Topify can't match the two by name (their lengths
-     * differ), and any other source's lines are the song's, early by the video's intro. Only the
-     * video's own lyric is kept under it: the song's is moved again every time, so it follows the
-     * song's cache, its daily check, picks and nudges.
+     * A music video paired with [song]: the song's lyrics moved onto the video's timing, since any
+     * source's lines are the song's, early by the video's intro. The song's lyric is moved again
+     * every time, so it follows the song's cache, picks and nudges.
      */
     private suspend fun onVideo(
         videoId: String,
@@ -259,14 +173,7 @@ internal class LyricsCanvasRepositoryImpl(
         artist: String,
         album: String?,
         order: List<Pair<LyricsSource, Boolean>>,
-        now: Long,
     ): LyricsEntity? {
-        if (order.any { it.first == LyricsSource.TOPIFY && it.second }) {
-            videoOwn(videoId, now)?.let {
-                localDataSource.insertLyrics(it)
-                return it
-            }
-        }
         val moved =
             getLyrics(song.videoId, title, artist, album, song.durationSeconds ?: 0, order, null)
                 ?.ontoVideo(videoId, song.twinSegments) ?: return null
@@ -275,121 +182,6 @@ internal class LyricsCanvasRepositoryImpl(
         if (song.twinSegments.isEmpty()) localDataSource.insertLyrics(moved)
         return moved
     }
-
-    /**
-     * A Topify lyric synced on this video itself, asked for by id alone: by name the service could
-     * answer with the song, which is timed to the song.
-     */
-    private suspend fun videoOwn(
-        videoId: String,
-        now: Long,
-    ): LyricsEntity? =
-        try {
-            (topify.get(videoId) as? TopifyLyrics.Fresh.New)?.lyric?.toEntity(videoId, now)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logger.d(LYRICS_TAG, "topify (video's own) failed: ${e.message}")
-            null
-        }
-
-    override suspend fun topifyRating(videoId: String): TopifyRating? =
-        withContext(Dispatchers.IO) {
-            val videoId = filedId(videoId)
-            val token = topifyToken()
-            try {
-                topify.rating(videoId, token)
-            } catch (e: TopifyException) {
-                // The service refuses a dead session even where one is optional: ask again as nobody.
-                if (e.code != UNAUTHORIZED || token == null) throw e
-                forgetTopifyToken(token)
-                topify.rating(videoId, null)
-            }
-        }
-
-    override suspend fun topifyVote(
-        videoId: String,
-        value: Int,
-        before: TopifyRating,
-    ): TopifyRating = withContext(Dispatchers.IO) { filedId(videoId).let { id -> asContributor { topify.vote(id, value, it, before) } } }
-
-    override suspend fun topifyReport(
-        videoId: String,
-        reason: String,
-        note: String?,
-    ) = withContext(Dispatchers.IO) { filedId(videoId).let { id -> asContributor { topify.report(id, reason, note, it) } } }
-
-    /** Where Topify files the cached lyric, desktop's `filed_id`: another upload of the song, or this one. */
-    private suspend fun filedId(videoId: String) = localDataSource.getSavedLyrics(videoId)?.topifyId ?: videoId
-
-    private suspend fun topifyToken() = dataStoreManager.topifyLyricsToken.first().takeIf { it.isNotEmpty() }
-
-    private suspend fun forgetTopifyToken(token: String) =
-        makingAccount.withLock {
-            if (topifyToken() == token) dataStoreManager.setTopifyLyricsToken("")
-        }
-
-    /**
-     * The session there is, else a new anonymous account's, kept; true when it was just made. Never
-     * [refused] again: a session the service turned down, though one made meanwhile is used.
-     */
-    private suspend fun sessionOrNew(refused: String? = null): Pair<String, Boolean> =
-        makingAccount.withLock {
-            topifyToken()?.takeIf { it != refused }?.let { return@withLock it to false }
-            val token = topify.anonymous()
-            dataStoreManager.setTopifyLyricsToken(token)
-            Logger.d(LYRICS_TAG, "topify: anonymous account made")
-            token to true
-        }
-
-    /**
-     * A write as this install's account, an anonymous one made for it the first time. When the
-     * service no longer knows the session (it lasts a year), another is made and the write tried
-     * once more.
-     */
-    private suspend fun <T> asContributor(call: suspend (String) -> T): T {
-        val (token, fresh) = sessionOrNew()
-        return try {
-            call(token)
-        } catch (e: TopifyException) {
-            if (e.code != UNAUTHORIZED) throw e
-            forgetTopifyToken(token)
-            if (fresh) throw e
-            call(sessionOrNew(refused = token).first)
-        }
-    }
-
-    /**
-     * Tell Topify Lyrics a source it mirrors had this song word by word, so it fetches the lyric
-     * itself. One per song per install, since the hit is cached after; never with the Topify
-     * source off, which is the off switch.
-     */
-    private fun hint(
-        found: LyricsEntity,
-        q: LyricsQuery,
-        order: List<Pair<LyricsSource, Boolean>>,
-    ) {
-        val provider = found.provider ?: return
-        if (provider !in TopifyLyrics.MIRRORED || found.syncType != "RICH_SYNCED" || q.searched) return
-        if (order.none { it.first == LyricsSource.TOPIFY && it.second }) return
-        background.launch {
-            runCatching { topify.hint(q.videoId, provider, q.title, q.artist, q.album, q.durationSeconds) }
-                .onFailure { Logger.d(LYRICS_TAG, "topify hint failed: ${it.message}") }
-        }
-    }
-
-    private fun TopifyLyrics.Lyric.toEntity(
-        videoId: String,
-        now: Long,
-    ): LyricsEntity =
-        lyrics.toLyrics().toLyricsEntity(videoId).copy(
-            provider = LyricsSource.TOPIFY.id,
-            fetchedAt = now,
-            revision = revision,
-            origin = origin,
-            authors = authors.ifEmpty { null },
-            topifyId = filedId,
-        )
 
     override suspend fun forgetLyrics(videoId: String) = withContext(Dispatchers.IO) { localDataSource.deleteLyrics(videoId) }
 
@@ -402,8 +194,6 @@ internal class LyricsCanvasRepositoryImpl(
     ): LyricsEntity? = toLyrics()?.toLyricsEntity(videoId)?.copy(provider = source.id, fetchedAt = now)
 
     // YouTube Music needs the scraper, which the lyrics module doesn't have; the rest are there.
-    // Topify goes by video id (and the song's name, for another upload), so a title typed in the
-    // source sheet skips it.
     private suspend fun askLyricsSource(
         source: LyricsSource,
         query: LyricsQuery,
@@ -412,12 +202,6 @@ internal class LyricsCanvasRepositoryImpl(
         when (source) {
             LyricsSource.YOUTUBE ->
                 youTube.plainLyrics(query.videoId).getOrThrow()?.takeIf { it.isNotBlank() }?.let(::parseUnsyncedLyrics)?.toEntity(query.videoId, source, now)
-            LyricsSource.TOPIFY ->
-                if (query.searched) {
-                    null
-                } else {
-                    (topify.get(query.videoId, null, query.title, query.artist, query.durationSeconds) as? TopifyLyrics.Fresh.New)?.lyric?.toEntity(query.videoId, now)
-                }
             else -> lyricsProviders.ask(source.id, query)?.toEntity(query.videoId, source, now)
         }
 
@@ -667,8 +451,6 @@ internal class LyricsCanvasRepositoryImpl(
 }
 
 private const val LYRICS_TAG = "Lyrics"
-
-private const val UNAUTHORIZED = "unauthorized"
 
 /** How long a "no lyrics anywhere" verdict stops the chain from asking again. */
 private const val LYRICS_MISS_TTL_SECS = 24 * 3600L

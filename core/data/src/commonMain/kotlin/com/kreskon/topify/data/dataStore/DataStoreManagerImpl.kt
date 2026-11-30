@@ -1171,15 +1171,10 @@ internal class DataStoreManagerImpl(
         }
     }
 
-    override val topifyLyricsToken: Flow<String> =
-        settingsDataStore.data.map { preferences ->
-            preferences[TOPIFY_LYRICS_TOKEN].orEmpty()
-        }
-
-    override suspend fun setTopifyLyricsToken(token: String) {
+    override suspend fun removeObsoleteSettings() {
         withContext(Dispatchers.IO) {
             settingsDataStore.edit { settings ->
-                settings[TOPIFY_LYRICS_TOKEN] = token
+                OBSOLETE_SETTINGS.forEach { settings.remove(stringPreferencesKey(it)) }
             }
         }
     }
@@ -1356,8 +1351,19 @@ internal class DataStoreManagerImpl(
         val RICH_PRESENCE = stringPreferencesKey("rich_presence")
 
         val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
-        val TOPIFY_LYRICS_TOKEN = stringPreferencesKey("topify_lyrics_token")
         val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
+
+        /**
+         * String settings of features Topify removed, which nothing reads any more. Add a removed
+         * feature's keys here.
+         */
+        val OBSOLETE_SETTINGS =
+            listOf(
+                // The original author's lyrics service: the anonymous account's session, under the
+                // key the rebrand gave it and the original one (a restored Limusic backup).
+                "topify_lyrics_token",
+                "limusic_lyrics_token",
+            )
 
 
 

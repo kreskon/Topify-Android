@@ -126,6 +126,12 @@ actual fun getDatabaseBuilder(converters: Converters) : RoomDatabase.Builder<Mus
                             "    WHERE playlistId = OLD.playlistId AND position > OLD.position;\n" +
                             "END;",
                     )
+                    // The original author's lyrics service is gone (docs/CHANGES-TOPIFY.md), and so
+                    // are the lyrics cached from it, a hand-picked one too: a cached hit never
+                    // expires, so those songs would never ask the providers that are left. Its id
+                    // was `limusic`, and `topify` between the rebrand and the removal. On every
+                    // open rather than once, since a restored backup brings such rows back.
+                    connection.execSQL("DELETE FROM lyrics WHERE provider IN ('topify', 'limusic')")
                 }
             },
         )

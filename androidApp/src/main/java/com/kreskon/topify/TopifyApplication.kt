@@ -80,11 +80,12 @@ class TopifyApplication :
                     versionName = BuildConfig.VERSION_NAME,
                     platform = "Android ${Build.VERSION.RELEASE}",
                     isDevBuild = BuildConfig.DEBUG,
-                    lyricsServer = if (BuildConfig.DEBUG) BuildKonfig.lyricsServer else "",
                 ),
             )
             loadKoinModules(viewModelModule)
         }
+        // What features Topify removed left in the settings (the lyrics service's account).
+        applicationScope.launch { dataStoreManager.removeObsoleteSettings() }
         // provide custom configuration
         val workConfig =
             Configuration

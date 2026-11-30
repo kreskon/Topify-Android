@@ -8,19 +8,26 @@ class LyricsSourceTest {
 
     @Test
     fun orderDropsUnknownIdsAndAddsTheRest() {
-        assertEquals("topify,boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids(null))
+        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids(null))
         // SimpMusic's id, from an order saved before it went, is dropped like any unknown one.
-        // Topify, not named yet, goes first; the rest that aren't named go last.
-        assertEquals("topify,lrclib,-boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib, -boidu,simpmusic,lrclib"))
-        // Named, it stays where the user put it, on or off.
-        assertEquals("lrclib,topify,boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib,topify,boidu"))
-        assertEquals("boidu,-topify,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("boidu,-topify"))
+        // The rest that aren't named go last.
+        assertEquals("lrclib,-boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib, -boidu,simpmusic,lrclib"))
+    }
+
+    @Test
+    fun orderDropsTheRemovedLyricsService() {
+        // Under the id the rebrand gave it and the original one, on or off, wherever it stood.
+        assertEquals("lrclib,boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib,topify,boidu"))
+        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("boidu,-topify"))
+        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("limusic,boidu,unison"))
+        // Alone and switched off, it leaves nothing named: every source is on, as on a fresh install.
+        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("-limusic"))
     }
 
     @Test
     fun everySourceOffStaysOffWhenAReleaseAddsOne() {
         assertEquals(
-            "-topify,-boidu,-lyricsplus,-lrclib,-youtube,-netease,-qq,-kugou,-unison",
+            "-boidu,-lyricsplus,-lrclib,-youtube,-netease,-qq,-kugou,-unison",
             ids("-boidu,-lyricsplus,-lrclib,-youtube,-simpmusic,-netease,-qq,-kugou"),
         )
     }

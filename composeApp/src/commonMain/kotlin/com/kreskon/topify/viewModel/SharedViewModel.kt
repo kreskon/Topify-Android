@@ -16,7 +16,6 @@ import com.kreskon.topify.domain.data.entities.LocalPlaylistEntity
 import com.kreskon.topify.domain.data.entities.LyricsEntity
 import com.kreskon.topify.domain.data.model.searchResult.playlists.PlaylistsResult
 import com.kreskon.topify.domain.data.type.PlaylistType as LibraryPlaylist
-import com.kreskon.topify.domain.data.model.lyrics.TopifyRating
 import com.kreskon.topify.domain.data.model.lyrics.LyricsSource
 import com.kreskon.topify.domain.data.model.lyrics.keptOnVideo
 import com.kreskon.topify.domain.mediaservice.queue.songOfVideo
@@ -714,15 +713,9 @@ class SharedViewModel(
             val order = LyricsSource.order(dataStoreManager.lyricsProviders.first())
             val artist = lyricsArtist(song)
             val twin = songOfVideo(song.videoId)
-            suspend fun fetch() = lyricsCanvasRepository.getLyrics(song.videoId, song.title, artist, song.albumName, durationSeconds, order, twin)
-            val entity = fetch()
+            val entity = lyricsCanvasRepository.getLyrics(song.videoId, song.title, artist, song.albumName, durationSeconds, order, twin)
             if (_nowPlayingState.value?.songEntity?.videoId != song.videoId) return@launch
             showLyrics(song.videoId, entity)
-            // A cached lyric is shown at once and brought up to date behind it (Topify Lyrics).
-            if (entity != null && lyricsCanvasRepository.recheckLyrics(song.videoId, song.title, artist, durationSeconds, order, twin)) {
-                val fresh = fetch()
-                if (_nowPlayingState.value?.songEntity?.videoId == song.videoId) showLyrics(song.videoId, fresh)
-            }
         }
     }
 
@@ -744,9 +737,6 @@ class SharedViewModel(
                         lyricsProvider = LyricsSource.fromId(entity.provider),
                         offsetMs = entity.offsetMs,
                         pinned = entity.pinned,
-                        origin = entity.origin,
-                        authors = entity.authors.orEmpty(),
-                        revision = entity.revision,
                     ),
             )
         }
@@ -781,22 +771,6 @@ class SharedViewModel(
         mediaPlayerHandler.queueData.value?.data?.listTracks?.firstNotNullOfOrNull { row ->
             row.takeIf { it.videoId == videoId }?.songOfVideo()
         }
-
-    /** The votes on the song's live Topify lyric, or null when it has none. Throws TopifyException. */
-    suspend fun topifyRating(videoId: String): TopifyRating? = lyricsCanvasRepository.topifyRating(videoId)
-
-    /** Throws TopifyException; the first vote makes this install's anonymous account. */
-    suspend fun topifyVote(
-        videoId: String,
-        value: Int,
-        before: TopifyRating,
-    ): TopifyRating = lyricsCanvasRepository.topifyVote(videoId, value, before)
-
-    suspend fun topifyReport(
-        videoId: String,
-        reason: String,
-        note: String?,
-    ) = lyricsCanvasRepository.topifyReport(videoId, reason, note)
 
     /**
      * What the cache holds for [videoId]: the lyrics on screen, for the picker to keep as they are.
@@ -1545,12 +1519,6 @@ data class NowPlayingScreenData(
         val offsetMs: Int = 0,
         /** Source picked by hand or timing nudged. */
         val pinned: Boolean = false,
-        /** Topify Lyrics only: "community", or the source it mirrors. */
-        val origin: String? = null,
-        /** Topify Lyrics only: who synced a community lyric. */
-        val authors: List<String> = emptyList(),
-        /** Topify Lyrics only: the revision on screen, which votes must match. */
-        val revision: Long? = null,
     )
 
     companion object {

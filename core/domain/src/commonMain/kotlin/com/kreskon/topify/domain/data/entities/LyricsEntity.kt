@@ -23,12 +23,11 @@ data class LyricsEntity(
     @ColumnInfo(defaultValue = "0") val offsetMs: Int = 0,
     /** Picked by hand or nudged: kept when the provider order changes. */
     @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
-    /** Topify Lyrics only: the service's revision, what the daily look asks about. */
+    // The four columns below belonged to the original author's lyrics service, which Topify removed
+    // (docs/CHANGES-TOPIFY.md). Nothing reads or writes them; they stay so the table keeps
+    // upstream's schema and its migrations still apply.
     val revision: Long? = null,
-    /** Topify Lyrics only: "community", or the source it mirrors ("unison", "boidu", "lyricsplus"). */
     val origin: String? = null,
-    /** Topify Lyrics only: who synced a community lyric, oldest first, five at most. */
     val authors: List<String>? = null,
-    /** Topify Lyrics only: the id the service files it under, this song's or another upload's. */
     val topifyId: String? = null,
 )

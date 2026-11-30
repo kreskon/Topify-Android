@@ -431,12 +431,11 @@ interface DataStoreManager {
     suspend fun setRichPresenceEnabled(enabled: Boolean)
 
     /**
-     * The session of this install's anonymous Topify Lyrics account, made by the first vote or
-     * report. Empty when there is none yet.
+     * Deletes what features Topify removed left behind (see docs/CHANGES-TOPIFY.md): the lyrics
+     * service's account. Run at every start, since a restored backup brings it back; once it is
+     * gone this changes nothing.
      */
-    val topifyLyricsToken: Flow<String>
-
-    suspend fun setTopifyLyricsToken(token: String)
+    suspend fun removeObsoleteSettings()
 
     /** Last.fm session key. Has no expiry — it stays valid until the user revokes it on last.fm. */
     val lastfmSessionKey: Flow<String>
