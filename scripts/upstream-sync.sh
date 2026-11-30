@@ -48,12 +48,14 @@ REMOVED_AREAS=(
 	# the author's lyrics service ("Limusic Lyrics") and its ratings
 	'core/service/lyricsService/src/*/com/simohypers/limusic/lyrics/LimusicLyrics*'
 	'core/domain/src/*/com/simohypers/limusic/domain/data/model/lyrics/LimusicRating*'
+	'core/domain/src/*/com/simohypers/limusic/domain/data/model/lyrics/LyricsRecheck*'
 	# device link ("Play anywhere"), the pairing with the author's desktop app over their server
 	'*/com/simohypers/limusic/*/DeviceLink*'
 	'*/com/simohypers/limusic/*/DevicesSettings*'
 	'core/data/src/*/com/simohypers/limusic/data/listentogether/DeviceName*'
 	'core/media/media3/src/*/com/simohypers/limusic/media3/service/LinkSessionPlayer*'
 	'composeApp/src/*/com/simohypers/limusic/ui/component/PlayingOn*'
+	'core/data/src/commonTest/kotlin/com/simohypers/limusic/data/listentogether/PlayableStartTest.kt'
 	# donation links, and the author's Discord announcements of a release
 	'.github/FUNDING.yml'
 	'scripts/announce.sh'
