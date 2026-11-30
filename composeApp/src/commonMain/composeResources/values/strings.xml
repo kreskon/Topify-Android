@@ -725,7 +725,6 @@
     <string name="copyright_kreskon" translatable="false">©%1$s Kreskon</string>
     <string name="credit_based_on">Based on %1$s</string>
     <string name="credit_and">and %1$s</string>
-    <string name="credit_footer">%1$s · based on %2$s by %3$s</string>
     <string name="about_website">Website</string>
     <string name="about_source_code">Source code</string>
     <string name="about_based_on">Based on</string>
