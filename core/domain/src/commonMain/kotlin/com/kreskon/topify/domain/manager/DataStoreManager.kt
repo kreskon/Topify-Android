@@ -431,9 +431,9 @@ interface DataStoreManager {
     suspend fun setRichPresenceEnabled(enabled: Boolean)
 
     /**
-     * Deletes what features Topify removed left behind (see docs/CHANGES-TOPIFY.md): the lyrics
-     * service's account. Run at every start, since a restored backup brings it back; once it is
-     * gone this changes nothing.
+     * Deletes what features Topify removed left behind (see docs/CHANGES-TOPIFY.md): a device
+     * pairing, the lyrics service's account. Run at every start, since a restored backup brings
+     * them back; once they are gone this changes nothing.
      */
     suspend fun removeObsoleteSettings()
 

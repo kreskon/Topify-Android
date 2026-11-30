@@ -51,7 +51,6 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.kreskon.topify.domain.data.entities.SongEntity
-import com.kreskon.topify.domain.data.model.listentogether.LinkedDevice
 import com.kreskon.topify.domain.mediaservice.handler.MediaPlayerHandler
 import com.kreskon.topify.domain.mediaservice.handler.RepeatState
 import com.kreskon.topify.domain.utils.toSongEntity
@@ -106,7 +105,6 @@ fun TopifyMiniPlayer(
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
     val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
     val song = nowPlaying?.songEntity
-    val remoteDevice = rememberRemoteDevice()
     val progress = if (timeline.total > 0L && timeline.current >= 0L) timeline.current.toFloat() / timeline.total else 0f
     val onBackground = MaterialTheme.colorScheme.onSurface
 
@@ -306,8 +304,6 @@ fun TopifyMiniPlayer(
                 if (page == currentOrderIndex || queue.isEmpty()) {
                     MiniPlayerTrack(
                         song = song,
-                        remoteDevice = remoteDevice,
-                        isPlaying = control.isPlaying,
                         waitingForNetwork = waitingForNetwork,
                         suggested = queue.getOrNull(currentOrderIndex)?.takeIf { it.videoId == nowPlayingVideoId }?.suggested == true,
                     )
@@ -317,7 +313,7 @@ fun TopifyMiniPlayer(
                     // once it starts playing. toSongEntity calls last() on the thumbnails, hence the guard.
                     val neighbour =
                         remember(track) { track?.let { it.copy(thumbnails = it.thumbnails?.takeIf { t -> t.isNotEmpty() }).toSongEntity() } }
-                    MiniPlayerTrack(song = neighbour, remoteDevice = null, isPlaying = false, waitingForNetwork = false, suggested = track?.suggested == true)
+                    MiniPlayerTrack(song = neighbour, waitingForNetwork = false, suggested = track?.suggested == true)
                 }
             }
             IconButton(onClick = { sharedViewModel.onUIEvent(UIEvent.ToggleLike) }) {
@@ -370,13 +366,11 @@ fun TopifyMiniPlayer(
 
 /**
  * One page of the mini player: cover, title and artists. Only the playing song's page gets the
- * "Playing on" and waiting-for-network lines; a neighbour passes null and false.
+ * waiting-for-network line; a neighbour passes false.
  */
 @Composable
 private fun MiniPlayerTrack(
     song: SongEntity?,
-    remoteDevice: LinkedDevice?,
-    isPlaying: Boolean,
     waitingForNetwork: Boolean,
     // Dynamic shuffle lined this track up.
     suggested: Boolean,
@@ -416,9 +410,7 @@ private fun MiniPlayerTrack(
                     modifier = weight,
                 )
             }
-            if (remoteDevice != null) {
-                PlayingOnLabel(remoteDevice, playing = isPlaying, style = typo().bodySmall)
-            } else if (waitingForNetwork) {
+            if (waitingForNetwork) {
                 Text(
                     text = stringResource(Res.string.waiting_for_network),
                     style = typo().bodySmall,

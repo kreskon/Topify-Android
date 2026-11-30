@@ -113,8 +113,6 @@ import com.kreskon.topify.ui.component.rememberHolderPainter
 import com.kreskon.topify.ui.icon.Favorite
 import com.kreskon.topify.ui.icon.FavoriteBorder
 import com.kreskon.topify.ui.icon.Fullscreen
-import com.kreskon.topify.ui.component.PlayingOnLabel
-import com.kreskon.topify.ui.component.rememberRemoteDevice
 import com.kreskon.topify.ui.icon.Headphones
 import com.kreskon.topify.ui.icon.Lyrics
 import com.kreskon.topify.ui.icon.MoreVert
@@ -597,18 +595,13 @@ private fun TopRow(
         IconButton(onClick = actions.onDismiss) {
             Icon(state.dismissIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
         }
-        val remoteDevice = rememberRemoteDevice()
         // Song | Video takes the middle on a video, or a song with another version, as in YouTube Music.
-        if (state.canSwitchVersion && remoteDevice == null) {
+        if (state.canSwitchVersion) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 VersionSwitch(isVideo = state.screenData.isVideo && state.shouldShowVideo, onSwitch = actions.onSwitchVersion)
             }
         } else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (remoteDevice != null) {
-                PlayingOnLabel(remoteDevice, playing = state.controllerState.isPlaying, style = typo().bodyMedium)
-            } else {
-                Text(stringResource(Res.string.now_playing), style = typo().bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-            }
+            Text(stringResource(Res.string.now_playing), style = typo().bodyMedium, color = MaterialTheme.colorScheme.onBackground)
             Text(
                 text = state.screenData.playlistName,
                 style = typo().bodyMedium,
@@ -626,7 +619,7 @@ private fun TopRow(
 private fun OutputButton(state: NowPlayingContentState) {
     val outputs by koinInject<MediaPlayerHandler>().player.audioOutputs.collectAsStateWithLifecycle()
     val active = outputs.firstOrNull { it.isActive }
-    val away = state.castState.isRemote || rememberRemoteDevice() != null || (active != null && active.kind != AudioOutputKind.DEVICE_SPEAKER)
+    val away = state.castState.isRemote || (active != null && active.kind != AudioOutputKind.DEVICE_SPEAKER)
     var choosing by remember { mutableStateOf(false) }
     IconButton(onClick = { choosing = true }) {
         Icon(

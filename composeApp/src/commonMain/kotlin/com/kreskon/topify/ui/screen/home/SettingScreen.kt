@@ -11,10 +11,6 @@ import com.kreskon.topify.ui.component.SettingSheet
 import com.kreskon.topify.ui.component.SurfaceDarkColors
 import com.kreskon.topify.ui.icon.Check
 import com.kreskon.topify.ui.theme.rounded
-import topify.composeapp.generated.resources.devices_not_linked
-import topify.composeapp.generated.resources.devices
-import com.kreskon.topify.ui.icon.Computer
-import com.kreskon.topify.ui.navigation.destination.home.DevicesSettingsDestination
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -387,7 +383,6 @@ enum class SettingsSection(
     PLAYBACK(Res.string.playback, Res.string.settings_playback_hint, TopifyIcons.PlayCircle),
     LYRICS(Res.string.lyrics, Res.string.settings_lyrics_hint, TopifyIcons.Lyrics),
     INTEGRATIONS(Res.string.settings_integrations, Res.string.settings_integrations_hint, TopifyIcons.Sync),
-    DEVICES(Res.string.devices, Res.string.devices_not_linked, TopifyIcons.Computer),
     DATA(Res.string.settings_data, Res.string.settings_data_hint, TopifyIcons.DownloadForOffline),
     ABOUT(Res.string.about, Res.string.settings_about_hint, TopifyIcons.Info),
 }
@@ -627,14 +622,7 @@ fun SettingScreen(
                                     smallSubtitle = true,
                                     leading = { Icon(page.icon, contentDescription = null) },
                                     navigates = true,
-                                    onClick = {
-                                        // Devices has its own page already, so its row opens that page directly.
-                                        if (page == SettingsSection.DEVICES) {
-                                            navController.navigate(DevicesSettingsDestination)
-                                        } else {
-                                            navController.navigate(SettingsSectionDestination(page.name))
-                                        }
-                                    },
+                                    onClick = { navController.navigate(SettingsSectionDestination(page.name)) },
                                 )
                             }
                         }
@@ -1446,7 +1434,6 @@ fun SettingScreen(
                             }
                         }
                     }
-                    SettingsSection.DEVICES -> Unit
                     SettingsSection.DATA -> {
                         SettingGroup(title = stringResource(Res.string.settings_downloads)) {
                             SettingItem(

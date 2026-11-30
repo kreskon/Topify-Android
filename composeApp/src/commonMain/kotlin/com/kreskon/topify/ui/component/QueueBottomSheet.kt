@@ -85,9 +85,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.manager.DataStoreManager
-import com.kreskon.topify.domain.data.model.listentogether.LinkRemote
 import com.kreskon.topify.domain.mediaservice.handler.MediaPlayerHandler
-import com.kreskon.topify.domain.repository.DeviceLinkRepository
 import com.kreskon.topify.domain.mediaservice.handler.RepeatState
 import com.kreskon.topify.domain.mediaservice.queue.queueView
 import com.kreskon.topify.domain.utils.toSongEntity
@@ -237,12 +235,7 @@ internal fun QueueTopBar(
     val colors = rememberSurfaceDarkColors()
     val queueData by musicServiceHandler.queueData.collectAsStateWithLifecycle()
     val current by musicServiceHandler.currentSongIndex.collectAsStateWithLifecycle()
-    val ownAutoplay by dataStoreManager.endlessQueue.map { it == DataStoreManager.TRUE }.collectAsStateWithLifecycle(true)
-    // The switch is the playing device's: the computer's own while this phone controls it.
-    val deviceLink = koinInject<DeviceLinkRepository>()
-    val link by deviceLink.link.collectAsStateWithLifecycle()
-    val remoteAutoplay = link.playerQueue?.autoplay?.takeIf { link.controlling }
-    val autoplay = remoteAutoplay ?: ownAutoplay
+    val autoplay by dataStoreManager.endlessQueue.map { it == DataStoreManager.TRUE }.collectAsStateWithLifecycle(true)
     val items = queueData?.data?.listTracks.orEmpty()
     val view = remember(items, current) { queueView(items, current) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.padding(start = 4.dp, end = 8.dp)) {
@@ -273,9 +266,7 @@ internal fun QueueTopBar(
             Text(stringResource(Res.string.endless_queue), style = typo().labelSmall, color = colors.subtitle)
             Switch(
                 checked = autoplay,
-                onCheckedChange = { on ->
-                    if (remoteAutoplay != null) deviceLink.remote(LinkRemote.SetAutoplay(on)) else scope.launch { dataStoreManager.setEndlessQueue(on) }
-                },
+                onCheckedChange = { on -> scope.launch { dataStoreManager.setEndlessQueue(on) } },
                 modifier = Modifier.scale(0.75f),
             )
         }

@@ -37,7 +37,6 @@
     <string name="downloads_progress">Downloading %1$d of %2$d</string>
     <string name="downloads_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="downloads_waiting_network">Waiting for a connection</string>
-    <string name="link_playing_on">Playing on %1$s</string>
     <!-- Home-screen widget (androidApp). Kept here, with the other media surfaces' strings, because the
          widget's manifest label and picker description have to be Android resources. -->
     <string name="widget_name">Now playing</string>

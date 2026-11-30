@@ -84,7 +84,7 @@ class TopifyApplication :
             )
             loadKoinModules(viewModelModule)
         }
-        // What features Topify removed left in the settings (the lyrics service's account).
+        // What features Topify removed left in the settings: a device pairing, the lyrics service's account.
         applicationScope.launch { dataStoreManager.removeObsoleteSettings() }
         // provide custom configuration
         val workConfig =
