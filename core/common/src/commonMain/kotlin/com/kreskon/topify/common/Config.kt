@@ -153,7 +153,7 @@ object SUPPORTED_LOCATION {
 /**
  * The app's UI languages; English is the source catalog and the only one shipped so far.
  *
- * Translations come from Weblate as `composeResources/values-<code>/strings.xml`. Registering one
+ * A translation is a `composeResources/values-<code>/strings.xml`. Registering one
  * takes three edits: a name + code here, a `<locale>` in androidApp's `res/xml/locale_config.xml`,
  * and the language in androidApp's `localeFilters`. The Settings Language row only shows once there
  * are two. A stored language that is not listed here falls back to English (MainActivity).
