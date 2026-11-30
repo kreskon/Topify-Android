@@ -75,8 +75,12 @@ const val DISCORD_CONFIG_KEY = "discord_rpc_config"
 const val APP_NAME = "Topify"
 const val APP_URL = "https://github.com/kreskon/Topify-Android"
 
-/** The badge Discord draws over the artwork's corner. Served from the desktop repo, like desktop. */
-const val BADGE_URL = "https://raw.githubusercontent.com/kreskon/Topify/master/src-tauri/icons/128x128.png"
+/**
+ * The badge Discord draws over the artwork's corner: desktop's, served from its repo. The mark at
+ * about half size on a dark disc, because Discord crops the small image to a circle and the
+ * full-bleed app icon crowded the corner.
+ */
+const val BADGE_URL = "https://raw.githubusercontent.com/kreskon/Topify/master/assets/discord/badge.png"
 
 private const val SONG_URL = "https://music.youtube.com/watch?v="
 private const val ARTIST_URL = "https://music.youtube.com/channel/"
