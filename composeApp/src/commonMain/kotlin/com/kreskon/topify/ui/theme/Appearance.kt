@@ -54,7 +54,7 @@ data class Appearance(
     val theme: ThemePreset = ThemePreset.DEFAULT,
     // "RRGGBB", [WALLPAPER], or null for the theme's own accent.
     val accent: String? = null,
-    // Hue (HCT, 0-360) of the Default theme's greys.
+    // Hue (HCT, 0-360) the Default theme's greys are tinted with; null leaves them pure.
     val hue: Float? = null,
     // Corner radius in dp, desktop's Roundness; null for the theme's own.
     val radius: Float? = null,
