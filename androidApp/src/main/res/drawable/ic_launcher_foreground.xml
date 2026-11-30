@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Built by scripts/logo-assets.mjs from TopifyMark.kt's pieces: edit those, not this. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.15652"
+        android:scaleY="0.15652"
+        android:translateX="32.86957"
+        android:translateY="32.86957">
+        <path android:pathData="M100 0H185V85H100ZM185 0A85 85 0 0 1 270 85H185ZM155 85H270V170H185V115A30 30 0 0 0 155 85ZM85 185H170V270H85ZM85 270A85 85 0 0 1 0 185H85ZM0 100H85V155A30 30 0 0 0 115 185H0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="sweep"
+                    android:centerX="135"
+                    android:centerY="135">
+                    <item android:offset="0" android:color="#FE50A3" />
+                    <item android:offset="0.265" android:color="#EB1287" />
+                    <item android:offset="0.545" android:color="#C2026B" />
+                    <item android:offset="0.625" android:color="#C2026B" />
+                    <item android:offset="0.625" android:color="#FE8EBE" />
+                    <item android:offset="0.705" android:color="#FE8EBE" />
+                    <item android:offset="0.985" android:color="#FF54A5" />
+                    <item android:offset="1" android:color="#FE50A3" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- The desktop icon's gloss: light at the top, a little shade at the bottom. -->
+        <path android:pathData="M100 0H185V85H100ZM185 0A85 85 0 0 1 270 85H185ZM155 85H270V170H185V115A30 30 0 0 0 155 85ZM85 185H170V270H85ZM85 270A85 85 0 0 1 0 185H85ZM0 100H85V155A30 30 0 0 0 115 185H0Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="0"
+                    android:endX="0"
+                    android:endY="270">
+                    <item android:offset="0" android:color="#3DFFFFFF" />
+                    <item android:offset="0.5" android:color="#00FFFFFF" />
+                    <item android:offset="1" android:color="#29000000" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

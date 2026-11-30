@@ -24,7 +24,7 @@
     <shortcut
         android:shortcutId="library"
         android:enabled="true"
-        android:icon="@drawable/round_library_music_24"
+        android:icon="@drawable/library_big_24"
         android:shortcutShortLabel="@string/library">
         <intent
             android:targetClass="com.kreskon.topify.MainActivity"
