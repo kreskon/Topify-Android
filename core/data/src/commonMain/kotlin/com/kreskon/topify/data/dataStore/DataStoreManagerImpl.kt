@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.kreskon.topify.common.SELECTED_LANGUAGE
 import com.kreskon.topify.common.SUPPORTED_LANGUAGE
+import com.kreskon.topify.data.RemovedFeatures
 import com.kreskon.topify.domain.data.model.network.ProxyConfiguration
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.domain.manager.DataStoreManager.Values.FALSE
@@ -1174,7 +1175,7 @@ internal class DataStoreManagerImpl(
     override suspend fun removeObsoleteSettings() {
         withContext(Dispatchers.IO) {
             settingsDataStore.edit { settings ->
-                OBSOLETE_SETTINGS.forEach { settings.remove(stringPreferencesKey(it)) }
+                RemovedFeatures.OBSOLETE_SETTINGS.forEach { settings.remove(stringPreferencesKey(it)) }
             }
         }
     }
@@ -1352,22 +1353,6 @@ internal class DataStoreManagerImpl(
 
         val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
         val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
-
-        /**
-         * String settings of features Topify removed, which nothing reads any more. Add a removed
-         * feature's keys here.
-         */
-        val OBSOLETE_SETTINGS =
-            listOf(
-                // The original author's lyrics service: the anonymous account's session, under the
-                // key the rebrand gave it and the original one (a restored Limusic backup).
-                "topify_lyrics_token",
-                "limusic_lyrics_token",
-                // Device link: the pairing secret, the last room and this phone's id in it.
-                "device_link",
-                "device_link_last_room",
-                "device_id",
-            )
 
 
 

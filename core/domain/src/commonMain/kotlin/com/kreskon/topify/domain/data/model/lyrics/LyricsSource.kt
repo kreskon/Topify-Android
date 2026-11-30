@@ -26,8 +26,8 @@ enum class LyricsSource(
          * `-id` for one switched off. Whatever it doesn't name (all of them on a fresh install, or a
          * provider a later release adds) follows in the default order, switched on, unless every
          * source it names is off: someone who wanted no lyrics doesn't get a new provider asked.
-         * An id no release knows any more is dropped: `simpmusic`, and `limusic` or `topify`, the
-         * original author's lyrics service that Topify removed.
+         * An id no release knows any more is dropped: `simpmusic`, and the id of the original
+         * author's lyrics service, which Topify removed (docs/CHANGES-TOPIFY.md).
          */
         fun order(setting: String?): List<Pair<LyricsSource, Boolean>> {
             val out = mutableListOf<Pair<LyricsSource, Boolean>>()
