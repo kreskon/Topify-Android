@@ -36,7 +36,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.TimeSource
 
 /** Topify's Discord application, shared with desktop: its name is what follows "Listening to". */
-const val APP_ID = "1525891596804161727"
+const val APP_ID = "1576610171684262032"
 
 private const val TAG = "Discord"
 

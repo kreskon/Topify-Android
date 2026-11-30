@@ -76,7 +76,7 @@ const val APP_NAME = "Topify"
 const val APP_URL = "https://github.com/kreskon/Topify-Android"
 
 /** The badge Discord draws over the artwork's corner. Served from the desktop repo, like desktop. */
-const val BADGE_URL = "https://raw.githubusercontent.com/kreskon/Topify/master/src-tauri/icons/128x128.png"
+const val BADGE_URL = "https://raw.githubusercontent.com/kreskon/Topify/master/assets/discord/badge.png"
 
 private const val SONG_URL = "https://music.youtube.com/watch?v="
 private const val ARTIST_URL = "https://music.youtube.com/channel/"
