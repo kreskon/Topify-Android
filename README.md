@@ -1,254 +1,183 @@
 <div align="center">
 
-<img src="./assets/banner.webp" alt="Topify Banner" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/header-dark.png">
+  <img alt="Topify" src="assets/readme/header-light.png" width="440">
+</picture>
 
-# Topify for Android
+### YouTube Music, made for your phone.
 
-**A native Android YouTube Music client. Kotlin + Jetpack Compose, ad-free.**
+Native Kotlin and Jetpack Compose, no ads in your music.
 
-<p align="center">
-  <a href="https://github.com/kreskon/Topify-Android/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/kreskon/Topify-Android?display_name=release&style=for-the-badge&color=a10935"></a>
-  <img alt="License" src="https://img.shields.io/github/license/kreskon/Topify-Android?style=for-the-badge&color=1881cc">
-  <a href="https://limusic.app"><img alt="Website" src="https://img.shields.io/badge/WEBSITE-topify-e5486e?style=for-the-badge"></a>
-  <a href="https://discord.gg/jWWydPV3FF"><img alt="Discord" src="https://img.shields.io/badge/DISCORD-join-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://ko-fi.com/simohypers"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/KO--FI-support-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white"></a>
-  <br>
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android_8.0+-3DDC84?style=for-the-badge&logo=android&logoColor=white">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
-  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white">
-</p>
+**[Download](https://github.com/kreskon/Topify-Android/releases/latest)** &nbsp;·&nbsp; [Topify for desktop](https://github.com/kreskon/Topify) &nbsp;·&nbsp; [Website](https://kreskon.github.io/Topify/) &nbsp;·&nbsp; [What's new](https://github.com/kreskon/Topify-Android/releases)
 
-**Topify for Android** is the phone side of [Topify](https://github.com/kreskon/Topify).
-It talks directly to YouTube's internal API and plays through Media3: no backend server, no ads
-in the audio. It started as a fork of [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by
-maxrave-dev and its contributors, cut down and rebuilt to work like the desktop app.
+[![Release](https://img.shields.io/github/v/release/kreskon/Topify-Android?style=flat-square&label=release&color=ff54a5)](https://github.com/kreskon/Topify-Android/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/kreskon/Topify-Android/total?style=flat-square&color=2a2730)](https://github.com/kreskon/Topify-Android/releases)
+[![Android 8.0+](https://img.shields.io/badge/Android%208.0%2B-2a2730?style=flat-square)](#download)
+[![License](https://img.shields.io/github/license/kreskon/Topify-Android?style=flat-square&color=2a2730)](LICENSE)
+
+<br>
+
+<img alt="Home, with Shortcuts and Quick picks" src="assets/readme/screens/home.png" width="250">&nbsp;
+<img alt="The player" src="assets/readme/screens/player.png" width="250">&nbsp;
+<img alt="Lyrics synced line by line" src="assets/readme/screens/lyrics.png" width="250">
 
 </div>
 
----
-
-## Features
-
-- **Ad-free playback**: streams come straight from YouTube's API, ads never do
-- **Search & browse**: songs, albums, artists, playlists and the YTM home feed, with Quick picks up top
-- **A Home you arrange**: pin library items as Shortcuts, then set the card size, mood chips and section order in Edit Home
-- **Sign in** with your YouTube Music account, several accounts at once with switching between them
-- **Your library, on YouTube Music**: likes, follows and saves go to your account; playlists, albums, artists and songs in the desktop's tabs; create, edit, sort and delete playlists. Signed out, everything stays on the phone and moves over later with one tap
-- **Queue** with radio and autoplay that work like the desktop's: history above what's playing, no duplicates if you want, shuffle that sticks across queues
-- **Synced lyrics**: word by word where the source has the timings, a source picker and timing nudge per song, providers in the order you choose
-- **Downloads**: tap a playlist or album and it's on the phone; download the whole library at once, keep it downloaded as it grows, Wi-Fi only if you like
-- **Music videos**: optional, the video plays instead of the cover
-- **Three player styles**: Topify's Classic, Material 3 Expressive and Immersive, with animated album covers where a song has them
-- **Colors from the cover**: the playing artwork tints the whole app
-- **Themes**: Default, Catppuccin, Caffeine, AMOLED, Neon and Material You, light or dark, with your own accent, fonts and corner roundness
-- **Sound**: loudness normalization, crossfade (beta), a ten-band equalizer, playback speed and pitch, and a sleep timer
-- **Last.fm scrobbling**: approve once in the browser, then a live card shows what each play scrobbles as, with timing settings and rules that clean up titles
-- **Discord Rich Presence**: sign in with Discord, then tap the live card preview to choose what it shows
-- **Listen Together**: the same rooms as Topify desktop, so phones and computers listen in sync
-- **Play anywhere**: link the phone to Topify on your computer, control either one from the other and move the music between them
-- **Home-screen widget**: play, pause and skip without opening the app, laid out to fit the size you give it
-- **Android Auto**, lock screen and notification controls, and playback that keeps going in the background
-
----
-
-## Screenshots
+<br>
 
 <table>
-  <tr>
-    <td><img src="assets/screenshots/home.webp" width="250" alt="Home with Shortcuts and Listen again"></td>
-    <td><img src="assets/screenshots/search.webp" width="250" alt="Search with recent searches and moods"></td>
-    <td><img src="assets/screenshots/library.webp" width="250" alt="Library with pinned collections and playlists"></td>
-  </tr>
-  <tr>
-    <td><img src="assets/screenshots/playlist.webp" width="250" alt="A playlist page"></td>
-    <td><img src="assets/screenshots/artist.webp" width="250" alt="An artist page"></td>
-    <td><img src="assets/screenshots/appearance.webp" width="250" alt="Appearance settings with themes and accent colors"></td>
-  </tr>
-  <tr>
-    <td><img src="assets/screenshots/player-classic.webp" width="250" alt="The Classic player"></td>
-    <td><img src="assets/screenshots/queue.webp" width="250" alt="The queue with autoplay"></td>
-    <td><img src="assets/screenshots/lyrics.webp" width="250" alt="Synced lyrics with romanization"></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="assets/screenshots/player-classic-cover.webp" width="250" alt="The Classic player, colors from the cover"><br><sub>Classic</sub></td>
-    <td align="center"><img src="assets/screenshots/player-expressive.webp" width="250" alt="The Material 3 Expressive player"><br><sub>Material 3 Expressive</sub></td>
-    <td align="center"><img src="assets/screenshots/player-immersive.webp" width="250" alt="The Immersive style player"><br><sub>Immersive</sub></td>
-  </tr>
+<tr>
+<td width="33%" valign="top">
+
+### Listening
+
+Ad-free, straight from YouTube Music. Search, browse, and let radio and autoplay keep the queue going.
+Music videos when you want them. Normalization, crossfade (beta), a ten-band EQ, speed, pitch, sleep timer.
+
+</td>
+<td width="33%" valign="top">
+
+### Lyrics
+
+Synced lyrics from eight sources, word by word where they have it. Pick another source or nudge the
+timing for one song, and read Japanese, Korean, Chinese or Cyrillic in Latin letters.
+
+</td>
+<td width="33%" valign="top">
+
+### Your library
+
+Sign in with one account or several. Likes, playlists, albums and artists sync with YouTube Music;
+signed out, they stay on the phone and move over later with one tap.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Offline & on the go
+
+Download a playlist with one tap, or keep the whole library downloaded, Wi-Fi only if you like.
+Home-screen widget, Android Auto, lock screen controls. Updates itself.
+
+</td>
+<td valign="top">
+
+### Make it yours
+
+Nine themes, light and dark, colors from the playing cover or your wallpaper, your own accent and
+fonts. Three player styles, and a Home you arrange around your Shortcuts.
+
+</td>
+<td valign="top">
+
+### Connected
+
+Last.fm scrobbling with a live look at what each play sends, and Discord Rich Presence with a card
+you change by tapping it.
+
+</td>
+</tr>
 </table>
 
----
+<div align="center">
 
-<h2 align="center">Download & Install</h2>
+<img alt="The library" src="assets/readme/screens/library.png" width="250">&nbsp;
+<img alt="The nine themes in Settings" src="assets/readme/screens/themes.png" width="250">&nbsp;
+<img alt="Search" src="assets/readme/screens/search.png" width="250">
 
-<p align="center">
-  <a href="https://github.com/kreskon/Topify-Android/releases/latest">
-    <img src="https://img.shields.io/badge/GitHub_Releases-100000?style=for-the-badge&logo=github&logoColor=white" height="40">
-  </a>
-</p>
+<sub>Library &nbsp;·&nbsp; Nine themes &nbsp;·&nbsp; Search</sub>
 
-| File | For | Size |
-|---|---|---|
-| `-arm64-v8a.apk` | Nearly every phone from the last ten years. Pick this one if unsure | ~23 MB |
-| `-armeabi-v7a.apk` | Older 32-bit phones | ~23 MB |
-| `-x86_64.apk` | Emulators and Chromebooks | ~25 MB |
-| `-universal.apk` | Any of the above, at twice the size | ~49 MB |
+</div>
 
-Needs Android 8.0 or newer. Android asks once for permission to install apps from your browser or
-file manager. After that Topify updates itself: a banner (and a notification, if you want one)
-says when a new version is out, and Update downloads and installs it. Your library, downloads and
-sign-in stay. To get release candidates a few days early, turn on **Beta versions** in
-**Settings -> About**.
+## Download
 
----
+| File | For |
+|---|---|
+| `topify-<version>-arm64-v8a.apk` | Nearly every phone from the last ten years. Pick this one if unsure |
+| `topify-<version>-armeabi-v7a.apk` | Older 32-bit phones |
+| `topify-<version>-x86_64.apk` | Emulators and Chromebooks |
+| `topify-<version>-universal.apk` | Any of the above, at about twice the size |
 
-## Scrobbling & Discord
+All four are on the [releases page](https://github.com/kreskon/Topify-Android/releases/latest). Topify needs
+Android 8.0 or newer. Android asks once for permission to install apps from your browser or file manager;
+after that Topify updates itself. A banner, and a notification if you want one, says when a new version is
+out, and **Update** downloads and installs it. Your library, downloads and sign-in stay. To get release
+candidates a few days early, turn on **Beta versions** in **Settings ▸ About**. Releases are numbered by
+[Semantic Versioning](docs/VERSIONING.md).
 
-Both live in Settings.
+## Themes
 
-- **Last.fm**: tap Connect Last.fm, approve Topify in the browser tab that opens,
-  and come back connected. Tracks scrobble at the halfway point (or four minutes,
-  whichever comes first) unless you move the timing sliders. The page shows your
-  profile and a Now scrobbling card comparing YouTube's metadata with what Last.fm
-  gets, and the rules (the desktop's presets, or your own) fix titles before they
-  are sent. The scrobble switch pauses it without disconnecting.
-- **Discord**: tap Sign in with Discord and approve in the browser. Topify only
-  gets to set what you are listening to. The card at the top of the page is a live
-  preview: tap a part of it to change what it shows.
+Default, Lo-fi, Nocturne, City Pop, Vinyl, Ambient, Acoustic, AMOLED and Material You, each in light and
+dark (AMOLED stays black). Material You takes its colors from your wallpaper. Pick one in
+**Settings ▸ Appearance**, then change the accent, the corner roundness or the fonts on top of it; with
+**Adapt colors to artwork** on, the playing cover tints the whole app. The interface fonts on offer all
+cover Cyrillic: Onest (the default), Inter, Open Sans, Montserrat, Nunito, IBM Plex Sans, Roboto Condensed,
+Exo 2 and JetBrains Mono.
 
-Building from source? Last.fm needs your own API credentials, and they are not in
-the repo. Get a key at [last.fm/api/account/create](https://www.last.fm/api/account/create)
-and add it to `local.properties`:
-
-```
-LASTFM_API_KEY=your_key
-LASTFM_SECRET=your_secret
-```
-
-Without them everything else still builds and runs.
-
----
+The player comes in three styles, picked on the same page: Classic, Material 3 Expressive and Immersive
+(Android 12+), the last two with animated album covers where a song has one.
 
 ## Lyrics
 
-Lyrics come from Topify Lyrics, Topify's own lyrics server, then
-[Boidu](https://boidu.dev), Unison and LyricsPlus, then
-[LRCLIB](https://lrclib.net), YouTube Music's own lyrics, Netease, QQ Music and
-Kugou, and synced lyrics beat plain text. Matching is keyed on the track's
-length, because popular songs exist as several cuts and the wrong one drifts out
-of time. Results are cached on the phone, so replaying a track is instant.
+Eight sources are asked in order: [Boidu](https://boidu.dev), Unison, LyricsPlus, [LRCLIB](https://lrclib.net),
+YouTube Music's own, then Netease, QQ Music and Kugou. Synced lyrics beat plain text, and matching goes by the
+track's exact length, so the right cut of a song gets the right timing. Boidu, Unison and LyricsPlus have
+per-word timings, which is what lights a line up word by word as it's sung. Results are cached on the phone.
+Reorder the sources or switch them off in **Settings ▸ Lyrics ▸ Lyrics sources**.
 
-Boidu, Unison and LyricsPlus are the sources with per-word timings, which is what
-lets a line highlight word by word as it's sung. Change the order or switch any source
-off in **Settings -> Lyrics -> Lyrics sources**.
+In the Classic player's lyrics page, the chip at the bottom names the source. Tap it to see every source's
+answer for the song, pick one, search by title or nudge the timing; the pick sticks for that song.
+**Settings ▸ Lyrics** also romanizes Japanese, Korean, Chinese, Hindi, Punjabi and the Cyrillic languages,
+and shifts every line to make up for Bluetooth delay.
 
-In the Classic player's lyrics page, the source chip at the bottom shows where
-the lyrics came from. Tap it to see every provider's answer for that song, pick
-one, search by title, or nudge the timing. The pick sticks for that song. A lyric
-from Topify Lyrics can be voted up or down or reported from the same sheet.
+## Scrobbling & Discord
 
----
+Both live in **Settings ▸ Integrations**.
 
-## Listen Together
+- **Last.fm**: tap **Connect Last.fm** and approve Topify in your browser. Tracks scrobble at the halfway
+  point or after four minutes, Last.fm's own rule, unless you move the sliders. A Now scrobbling card puts
+  YouTube's title next to what Last.fm gets, and rules, ready-made or your own, clean titles up before
+  they're sent.
+- **Discord**: tap **Sign in with Discord** and approve in your browser. Topify only gets to set what you're
+  listening to. The card at the top of the page is a live preview: tap any part of it to change what it
+  shows. It goes away when you pause, unless you ask it to stay.
 
-Synced listening with friends. Everyone streams their own audio from YouTube;
-the room only relays play/pause, seeks, track changes and the queue. Open it from
-the icon in Home's header, start a room and share the code, or join with
-someone's code. The host approves every join.
+## Build from source
 
-Rooms run on the same relay as Topify desktop, so a phone can join a room hosted
-on a computer and the other way round. A room on a self-hosted relay shares an
-invite of the form `CODE@host`, and pasting that joins it there.
-
----
-
-## Play Anywhere
-
-Link the phone to Topify on your computer once and the two control each other.
-On the computer, open **Settings -> Devices -> Link a phone** and it shows a code.
-On the phone, open **Settings -> Devices** and type it in. The link stays until
-you unlink it on either side.
-
-While the computer plays, the phone's own player shows it, marked Playing on
-your computer's name: the mini player, the full player, the queue and the lyrics
-all drive the computer, and tapping a song or a playlist plays it there. The
-notification, the lock screen and the volume keys control it too. When the phone
-plays, the computer shows and controls the phone the same way.
-
-To move the music, tap the headphones button in the player and pick the
-computer, or This phone to bring it back. It carries on from the same song and
-position, and only one device plays at a time.
-
-It goes through the same relay as Listen Together, so the phone and the computer
-don't need to be on the same Wi-Fi.
-
----
-
-## Building from Source
-
-Needs JDK 21 and the Android SDK.
+Needs JDK 21 and the Android SDK with API level 37 (`compileSdk = 37`).
 
 ```bash
 ./gradlew :androidApp:assembleDebug
 ```
 
-The APKs land in `androidApp/build/outputs/apk/debug/`. Release builds sign with
-your own key: point `topify.signing` in `local.properties` at a properties file
-holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+The APK lands in `androidApp/build/outputs/apk/debug/`. Last.fm needs your own API key from
+[last.fm/api/account/create](https://www.last.fm/api/account/create) in `local.properties`
+(`LASTFM_API_KEY=…` and `LASTFM_SECRET=…`); without it the rest builds and runs, with Last.fm hidden.
+Release builds sign with your own key: point `topify.signing` in `local.properties` at a properties file
+holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. The version lives in
+`gradle/libs.versions.toml`, see [docs/VERSIONING.md](docs/VERSIONING.md).
 
----
+## How it works
 
-## How It Works, Briefly
-
-- SimpMusic's Kotlin client speaks YouTube's InnerTube API. Streams are resolved
-  the way the desktop app does it: the web client with a PoToken first, then the
-  VISIONOS and TVHTML5_SIMPLY identities when one fails.
-- The PoToken comes from BotGuard, run in a hidden WebView. The signature cipher
-  and the `n` parameter are solved on the phone in QuickJS, and never sent to a
-  third-party server.
-- Audio goes through Media3 ExoPlayer with an on-disk cache, inside a foreground
-  service whose media session drives the notification, lock screen and Android Auto.
-- Your library, downloads and lyrics cache live in a Room database on the phone.
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=simohypers%2Ftopify-android&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=simohypers/topify-android&type=date&legend=top-left" />
- </picture>
-</a>
-
----
-
-## Support
-
-Topify is free and stays free. If it earned a coffee,
-[ko-fi.com/simohypers](https://ko-fi.com/simohypers) is where to leave one.
-
----
-
-## Credits
-
-- [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by maxrave-dev and its
-  contributors: the app this one grew from, and most of its code
-- [NewPipe](https://github.com/TeamNewPipe/NewPipe): the PoToken minter, ported to this app
-
----
-
-## Disclaimer
-
-This project is not affiliated with, funded, authorized, endorsed by, or in
-any way associated with YouTube, Google LLC, or any of their affiliates and
-subsidiaries.
-
-All trademarks, service marks, and intellectual property rights referenced in
-this project belong to their respective owners.
-
----
+- A Kotlin client, grown from SimpMusic's, speaks YouTube's InnerTube API. Streams resolve the way the
+  desktop app does it: the web client with a PoToken first, then the VISIONOS and TVHTML5_SIMPLY clients
+  when one fails.
+- The PoToken comes from BotGuard, run in a hidden WebView. The signature cipher and the `n` parameter are
+  solved on the phone in QuickJS, never on a third-party server.
+- Audio plays through Media3 ExoPlayer with an on-disk cache, inside a foreground service whose media session
+  drives the notification, the lock screen and Android Auto.
+- The interface is Jetpack Compose. Your library, downloads and lyrics cache live in a Room database on the
+  phone.
 
 ## License
 
-[GPL-3.0](LICENSE), the license of SimpMusic, which this app is built on.
+[GPL-3.0](LICENSE). Topify for Android is based on [Limusic for Android](https://github.com/SimoHypers/limusic-android)
+by SimoHypers and its contributors, itself a fork of [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by
+maxrave-dev and its contributors (both GPL-3.0). The PoToken minter is ported from
+[NewPipe](https://github.com/TeamNewPipe/NewPipe). The fonts, the theme palettes and the other third-party
+parts come from the projects listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Topify is not affiliated with, endorsed by, or associated with YouTube or Google. All trademarks belong to
+their owners.
