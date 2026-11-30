@@ -165,6 +165,12 @@ class ListenTogetherClient(
         }
         connectionJob =
             launch {
+                // No server saved and no default one: nothing to connect to, and nothing to retry.
+                if (serverUrl().ifBlank { DEFAULT_SERVER_URL }.isBlank()) {
+                    Logger.w(TAG, "No Listen Together server to connect to")
+                    _events.emit(ListenTogetherEvent.Disconnected("Listen Together is not available", willRetry = false))
+                    return@launch
+                }
                 try {
                     openAndRun()
                 } catch (e: CancellationException) {
@@ -381,8 +387,12 @@ class ListenTogetherClient(
     }
 
     companion object {
-        /** Topify desktop's default server, so Android and desktop land in the same rooms. */
-        const val DEFAULT_SERVER_URL = "wss://sync.limusic.app/ws"
+        /**
+         * The server a room is on when none is saved. Empty until Topify runs its own, as on
+         * desktop: the only one there is belongs to the original author. With none saved either,
+         * connecting fails before any I/O.
+         */
+        const val DEFAULT_SERVER_URL = ""
 
         /** Desktop pings every 25s; the server's idle limit is 90s. */
         private val PING_INTERVAL = 25.seconds
