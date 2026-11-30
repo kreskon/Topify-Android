@@ -38,6 +38,7 @@ import com.kreskon.topify.ui.component.RippleIconButton
 import com.kreskon.topify.ui.icon.ArrowBackIosNew
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.theme.typo
+import com.kreskon.topify.utils.TopifyCredits
 import com.kreskon.topify.utils.VersionManager
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -84,18 +85,28 @@ fun CreditScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // GPL-3.0 "Appropriate Legal Notices" (sections 0 and 5(d)): both copyright lines, no
-        // warranty, may be shared under the license, and where to read it. Keep all four.
+        // GPL-3.0 "Appropriate Legal Notices" (sections 0 and 5(d)): the copyright lines, no
+        // warranty, may be shared under the license, and where to read it. Keep all of them.
+        // Topify's line covers Kreskon's changes only: the two under it are the notices of the apps
+        // it is a fork of, as their authors wrote them, each next to its app's name.
+        val year = now().year.toString()
         Text(
             text =
-                stringResource(Res.string.copyright, now().year.toString()) + "\n" +
-                    stringResource(Res.string.copyright_topify, now().year.toString()) + "\n\n" +
+                stringResource(Res.string.app_name) + " " + stringResource(Res.string.copyright_kreskon, year) + "\n" +
+                    stringResource(Res.string.credit_based_on, TopifyCredits.LIMUSIC + " " + stringResource(Res.string.copyright_topify, year)) + "\n" +
+                    stringResource(Res.string.credit_and, TopifyCredits.SIMPMUSIC + " " + stringResource(Res.string.copyright, year)) + "\n\n" +
                     stringResource(Res.string.credit_license),
             style = typo().bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp),
         )
+        TextButton(onClick = { openUrl(TopifyCredits.LIMUSIC_URL) }) {
+            Text(text = TopifyCredits.LIMUSIC)
+        }
+        TextButton(onClick = { openUrl(TopifyCredits.SIMPMUSIC_URL) }) {
+            Text(text = TopifyCredits.SIMPMUSIC)
+        }
         TextButton(onClick = { openUrl("https://www.gnu.org/licenses/gpl-3.0.html") }) {
             Text(text = stringResource(Res.string.view_license))
         }

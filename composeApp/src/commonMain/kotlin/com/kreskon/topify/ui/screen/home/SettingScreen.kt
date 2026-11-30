@@ -139,6 +139,7 @@ import com.kreskon.topify.ui.theme.md_theme_dark_primary
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.expect.ui.rememberNotificationPermission
 import com.kreskon.topify.updater.Updater
+import com.kreskon.topify.utils.TopifyCredits
 import com.kreskon.topify.utils.VersionManager
 import com.kreskon.topify.viewModel.ImportViewModel
 import com.kreskon.topify.viewModel.SettingAlertState
@@ -176,6 +177,9 @@ import com.kreskon.topify.domain.mediaservice.queue.STICKY_SHUFFLE_KEY
 import org.koin.compose.viewmodel.koinViewModel
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.about
+import topify.composeapp.generated.resources.about_based_on
+import topify.composeapp.generated.resources.about_source_code
+import topify.composeapp.generated.resources.about_website
 import topify.composeapp.generated.resources.animated_artwork_info
 import topify.composeapp.generated.resources.app_log
 import topify.composeapp.generated.resources.app_log_description
@@ -1937,8 +1941,29 @@ fun SettingScreen(
                                 title = stringResource(Res.string.author),
                                 value = stringResource(Res.string.developer_name),
                                 onClick = {
-                                    uriHandler.openUri("https://github.com/SimoHypers")
+                                    uriHandler.openUri(TopifyCredits.DEVELOPER_URL)
                                 },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_website),
+                                onClick = { uriHandler.openUri(TopifyCredits.WEBSITE_URL) },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_source_code),
+                                onClick = { uriHandler.openUri(TopifyCredits.SOURCE_URL) },
+                            )
+                        }
+                        // Topify is a fork: the apps it is built on, each with its author and its source.
+                        SettingGroup(title = stringResource(Res.string.about_based_on)) {
+                            SettingItem(
+                                title = TopifyCredits.LIMUSIC,
+                                value = TopifyCredits.LIMUSIC_AUTHOR,
+                                onClick = { uriHandler.openUri(TopifyCredits.LIMUSIC_URL) },
+                            )
+                            SettingItem(
+                                title = TopifyCredits.SIMPMUSIC,
+                                value = TopifyCredits.SIMPMUSIC_AUTHOR,
+                                onClick = { uriHandler.openUri(TopifyCredits.SIMPMUSIC_URL) },
                             )
                         }
                         SettingGroup(title = stringResource(Res.string.updates)) {

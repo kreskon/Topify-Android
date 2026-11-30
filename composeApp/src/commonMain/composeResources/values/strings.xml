@@ -717,10 +717,18 @@
     <string name="settings_data_hint">Downloads, cache, history, backup</string>
     <string name="settings_downloads">Downloads</string>
     <string name="settings_about_hint">Version, credits, app log</string>
-    <string name="developer_name" translatable="false">SimoHypers</string>
+    <string name="developer_name" translatable="false">Kreskon</string>
     <string name="credit_license">Topify comes with no warranty. You may share and change it under the GNU General Public License v3.</string>
     <string name="view_license">View license</string>
+    <!-- The copyright notice of the app this one is a fork of, as its author wrote it. Kreskon's own is copyright_kreskon. -->
     <string name="copyright_topify" translatable="false">©%1$s SimoHypers</string>
+    <string name="copyright_kreskon" translatable="false">©%1$s Kreskon</string>
+    <string name="credit_based_on">Based on %1$s</string>
+    <string name="credit_and">and %1$s</string>
+    <string name="credit_footer">%1$s · based on %2$s by %3$s</string>
+    <string name="about_website">Website</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_based_on">Based on</string>
     <string name="ltd_alone_hint">Nobody else yet. Share the code above to fill the room.</string>
     <string name="ltd_approve">Let in</string>
     <string name="ltd_connecting">Connecting…</string>
