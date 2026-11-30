@@ -1,0 +1,48 @@
+# Versioning
+
+Topify for Android follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.PATCH`, tagged `vMAJOR.MINOR.PATCH`. It started over at `0.1.0` when it was taken from Limusic for Android 1.1.0-rc.7; its numbers have nothing to do with upstream's.
+
+## Which number goes up
+
+While the version is `0.y.z` (initial development, as now):
+
+| What the release brings | Bump | Example |
+|---|---|---|
+| Bug fixes only (`fix:`, `perf:`, ported upstream fixes) | PATCH | 0.2.0 → 0.2.1 |
+| Anything new: a feature, a setting, a new look or theme (`feat:`) | MINOR | 0.2.1 → 0.3.0 |
+| Something that breaks what users had (`feat!:`, a removed feature, settings that do not carry over) | MINOR, said loudly in the notes | 0.3.0 → 0.4.0 |
+
+From `1.0.0` on, the usual rules: a breaking change bumps MAJOR, a feature MINOR, a fix PATCH.
+`1.0.0` is cut once Topify is stable enough to promise that.
+
+Rules that always hold:
+
+- A bump resets everything to its right: 0.2.3 → 0.3.0, never 0.3.3.
+- A published version is never reused or moved. A broken release is fixed by the next one.
+- The version only goes up: `scripts/release.sh` refuses one that is not above the newest published release, because installed apps are never offered a lower one, and Android refuses to install a lower `versionCode` over a higher one.
+- The commit types decide the bump: the highest one since the last release wins (`feat` over `fix`).
+
+## Release candidates
+
+A version with a suffix is a pre-release: `0.3.0-rc.1`, `0.3.0-rc.2`, then `0.3.0`. Only the form `X.Y.Z-rc.N` is allowed, because the `versionCode` is built from it. An RC is published as a prerelease, never Latest, and the in-app updater offers it only with Settings > Updates > Beta versions turned on.
+
+## Where the version lives
+
+One place: `version-name` in `gradle/libs.versions.toml`. The app's `versionName` and the version it reports (BuildKonfig) are read from it, and the `versionCode` is computed from it by `versionCodeOf` in `androidApp/build.gradle.kts`, so the two can never disagree:
+
+```
+versionCode = MAJOR * 1000000 + MINOR * 10000 + PATCH * 100 + (N for X.Y.Z-rc.N, 99 for a release)
+```
+
+| version-name | versionCode |
+|---|---|
+| 0.1.0-rc.1 | 10001 |
+| 0.1.0-rc.2 | 10002 |
+| 0.1.0 | 10099 |
+| 0.1.1 | 10199 |
+| 0.2.0 | 20099 |
+| 1.0.0 | 1000099 |
+
+Every RC ranks below its release and above the release before it, so Android takes each one as an update. MINOR and PATCH stay below 100 and N below 99; the build fails past that.
+
+The release commit is `chore: release X.Y.Z` on `master`; `dev` gets it by merging `master` back. `scripts/release.sh` then publishes the tag from `origin/master` and dispatches `.github/workflows/android-release.yml`, which refuses to build a tag that is not `v` + `version-name`.
