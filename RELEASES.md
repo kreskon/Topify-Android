@@ -11,19 +11,19 @@ How a version gets out, in short (the rules are in [docs/VERSIONING.md](docs/VER
 
 ## Status
 
-Updated 2026-11-30, 20:10.
+Updated 2026-11-30.
 
 - [x] Repository created and pushed (`master` and `dev`), signing key, Last.fm keys and the
       certificate digest set as secrets and variables.
-- [ ] GitHub has not registered the workflows yet: Actions lists none and the pushes have no events,
-      so checks, the release build and the upstream sync can't run. Waiting for GitHub to finish
-      processing the first push.
-- [ ] The upstream sync brings Limusic's newest fix into `dev`: bf87c76 "place the next track again
-      when crossfade turns on or off mid-song".
-- [ ] **0.1.0-rc.1**, the first beta for phones: APKs for arm64-v8a, armeabi-v7a, x86_64 and universal.
+- [x] GitHub registered the workflows (it took about 40 minutes after the repository was created).
+- [x] The upstream sync brought Limusic's newest fix into `dev` (#2): bf87c76 "place the next track
+      again when crossfade turns on or off mid-song".
+- [x] **0.1.0-rc.1**, the first beta for phones: APKs for arm64-v8a, armeabi-v7a, x86_64 and universal.
 - [ ] On a phone: install, sign in, Discord sign-in, Last.fm, lyrics, downloads, the in-app updater.
 - [ ] **0.1.0** for everyone.
 
 ## Published
 
-None yet.
+| Version | Date | Channel | Notes |
+|---|---|---|---|
+| [0.1.0-rc.1](https://github.com/kreskon/Topify-Android/releases/tag/v0.1.0-rc.1) | 2026-11-30 | beta | The first build: Limusic for Android 1.1.0-rc.7 as Topify, plus Limusic's crossfade fix bf87c76 |
