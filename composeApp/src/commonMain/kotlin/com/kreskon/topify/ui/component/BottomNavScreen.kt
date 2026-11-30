@@ -5,6 +5,7 @@ import com.kreskon.topify.ui.icon.Album
 import com.kreskon.topify.ui.icon.DownloadForOffline
 import com.kreskon.topify.ui.icon.Favorite
 import com.kreskon.topify.ui.icon.Home
+import com.kreskon.topify.ui.icon.LibraryBig
 import com.kreskon.topify.ui.icon.LibraryMusic
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.icon.PeopleAlt
@@ -53,7 +54,7 @@ sealed class BottomNavScreen(
 
     data object Search : BottomNavScreen("search", 1, SearchDestination, Res.string.search, TopifyIcons.Search)
 
-    data object Library : BottomNavScreen("library", 2, LibraryDestination, Res.string.library, TopifyIcons.LibraryMusic)
+    data object Library : BottomNavScreen("library", 2, LibraryDestination, Res.string.library, TopifyIcons.LibraryBig)
 
     data object LikedSongs : BottomNavScreen("liked_songs", 3, LikedSongsDestination, Res.string.liked_songs, TopifyIcons.Favorite)
 
