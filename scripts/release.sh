@@ -8,10 +8,11 @@
 # prerelease and never marked Latest.
 #
 # Usage:  scripts/release.sh "$(cat notes.md)"
-# BEFORE running: merge dev into master, bump version-name in gradle/libs.versions.toml there (which
-# number: docs/VERSIONING.md), commit it as `chore: release X.Y.Z` and push master. The release is
-# tagged from origin/master, so the preflight refuses unless HEAD is exactly that. Afterwards, merge
-# master back into dev.
+# BEFORE running a release: merge dev into master, bump version-name in gradle/libs.versions.toml there
+# (which number: docs/VERSIONING.md), commit it as `chore: release X.Y.Z` and push master; afterwards
+# merge master back into dev. A release candidate (X.Y.Z-rc.N) is cut from dev instead: bump and
+# commit `chore: release X.Y.Z-rc.N` on dev and push it. Either way the tag is cut from the remote
+# branch, so the preflight refuses unless HEAD is exactly that.
 #
 # Requires: `gh` authed, the signing secrets set on the repo (see the workflow header).
 set -euo pipefail
@@ -43,6 +44,8 @@ VERSION="$(sed -n 's/^version-name *= *"\(.*\)"/\1/p' gradle/libs.versions.toml)
   || die "version-name '$VERSION' must be X.Y.Z or X.Y.Z-rc.N (the versionCode is built from it)"
 TAG="v$VERSION"
 RC=0; [[ "$VERSION" != *-* ]] || RC=1
+# A release ships from master; a release candidate is a test build of dev for the beta channel.
+[ "$RC" = 0 ] || BRANCH=dev
 echo "==> Releasing $TAG$([ "$RC" = 0 ] || echo " (release candidate, prerelease)")"
 
 echo "==> Preflight…"

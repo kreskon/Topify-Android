@@ -24,7 +24,7 @@ Rules that always hold:
 
 ## Release candidates
 
-A version with a suffix is a pre-release: `0.3.0-rc.1`, `0.3.0-rc.2`, then `0.3.0`. Only the form `X.Y.Z-rc.N` is allowed, because the `versionCode` is built from it. An RC is published as a prerelease, never Latest, and the in-app updater offers it only with Settings > Updates > Beta versions turned on.
+A version with a suffix is a pre-release: `0.3.0-rc.1`, `0.3.0-rc.2`, then `0.3.0`. Only the form `X.Y.Z-rc.N` is allowed, because the `versionCode` is built from it. An RC is published as a prerelease, never Latest, and the in-app updater offers it only with Settings > About > Beta versions turned on (on by default for an install that is itself an RC). An RC is cut from `dev` with a `chore: release X.Y.Z-rc.N` commit there; the release that follows is cut from `master` once `dev` is merged in. Ported upstream fixes reach the beta channel first.
 
 ## Where the version lives
 
