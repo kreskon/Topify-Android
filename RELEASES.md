@@ -11,7 +11,7 @@ How a version gets out, in short (the rules are in [docs/VERSIONING.md](docs/VER
 
 ## Status
 
-Updated 2026-11-30.
+Updated 2026-11-30, 20:10.
 
 - [x] Repository created and pushed (`master` and `dev`), signing key, Last.fm keys and the
       certificate digest set as secrets and variables.
