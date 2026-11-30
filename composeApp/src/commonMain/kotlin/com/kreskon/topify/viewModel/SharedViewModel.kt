@@ -1323,6 +1323,13 @@ class SharedViewModel(
         ) { raw, source, hex -> Appearance.parse(raw, source, hex) }
             .stateInStored()
 
+    // A pick on a preset that has since been renamed or removed is stored again as what it became.
+    init {
+        viewModelScope.launch {
+            Appearance.migrate(dataStoreManager.getString(Appearance.KEY).first())?.let { dataStoreManager.putString(Appearance.KEY, it) }
+        }
+    }
+
     private fun <T> Flow<T>.stateInStored(): StateFlow<T> = stateIn(viewModelScope, SharingStarted.Eagerly, runBlocking { first() })
 
     fun setAppearance(appearance: Appearance) {

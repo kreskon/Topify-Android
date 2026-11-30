@@ -20,7 +20,7 @@ class AppearanceTest {
 
     @Test
     fun storedPicksWinAndSurviveUnknownValues() {
-        val picked = Appearance(theme = ThemePreset.NEON, accent = "2563EB", radius = 12f, fontFiles = listOf("/f/a.ttf"))
+        val picked = Appearance(theme = ThemePreset.VINYL, accent = "2563EB", radius = 12f, fontFiles = listOf("/f/a.ttf"))
         assertEquals(picked, Appearance.parse(Appearance.encode(picked), DataStoreManager.THEME_COLOR_CUSTOM, "FF000000"))
         // A preset this build doesn't know falls back to Default instead of dropping everything.
         val future = Appearance.parse("""{"theme":"TOKYO_NIGHT","accent":"16A34A"}""", DataStoreManager.THEME_COLOR_DEFAULT, "")
@@ -29,9 +29,32 @@ class AppearanceTest {
     }
 
     @Test
+    fun renamedAndRemovedThemesCarryOver() {
+        fun stored(theme: String) = Appearance.parse("""{"theme":"$theme","accent":"16A34A"}""", DataStoreManager.THEME_COLOR_DEFAULT, "")
+        assertEquals(ThemePreset.LOFI, stored("CATPPUCCIN").theme, "Catppuccin carries over to its renamed theme")
+        assertEquals(ThemePreset.DEFAULT, stored("CAFFEINE").theme, "Caffeine is gone")
+        assertEquals(ThemePreset.DEFAULT, stored("NEON").theme, "Neon is gone")
+        assertEquals(ThemePreset.AMOLED, stored("AMOLED").theme, "a theme that still exists stays")
+        assertEquals(ThemePreset.MATERIAL_YOU, stored("MATERIAL_YOU").theme, "a theme that still exists stays")
+        assertEquals(ThemePreset.CITY_POP, stored("CITY_POP").theme, "a new theme is kept")
+        assertEquals("16A34A", stored("CATPPUCCIN").accent, "the overrides come along")
+    }
+
+    @Test
+    fun migratedPickIsWrittenBackOnce() {
+        val migrated = Appearance.migrate("""{"theme":"CATPPUCCIN","accent":"16A34A"}""")
+        assertEquals("""{"theme":"LOFI","accent":"16A34A"}""", migrated)
+        assertEquals("""{"theme":"DEFAULT"}""", Appearance.migrate("""{"theme":"NEON"}"""))
+        assertNull(Appearance.migrate(migrated), "a migrated pick is current")
+        assertNull(Appearance.migrate("""{"theme":"TOKYO_NIGHT"}"""), "a preset this build doesn't know is left alone")
+        assertNull(Appearance.migrate(null), "nothing stored, nothing to migrate")
+        assertNull(Appearance.migrate("not json"))
+    }
+
+    @Test
     fun resetKeepsThemeAndLoadedFonts() {
-        val picked = Appearance(ThemePreset.CATPPUCCIN, "E11D48", 200f, 3f, "OUTFIT", null, listOf("/f/a.ttf"))
-        assertEquals(Appearance(ThemePreset.CATPPUCCIN, fontFiles = listOf("/f/a.ttf")), picked.reset())
+        val picked = Appearance(ThemePreset.LOFI, "E11D48", 200f, 3f, "MONTSERRAT", null, listOf("/f/a.ttf"))
+        assertEquals(Appearance(ThemePreset.LOFI, fontFiles = listOf("/f/a.ttf")), picked.reset())
         assertEquals(true, picked.reset().isPlain)
     }
 
