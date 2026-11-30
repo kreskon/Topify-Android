@@ -40,7 +40,7 @@ fun codeOf(
 ) = invite.substringBefore('@').uppercase().filter { it.isLetterOrDigit() }.take(length)
 
 /**
- * One box per character of a code: a Listen Together room (8) or a device-link pairing code (6).
+ * One box per character of a code: a Listen Together room's (8).
  * Typing keeps letters and digits; a pasted desktop invite (`CODE@host`) is kept whole so its
  * server still applies, with the boxes showing its code.
  */

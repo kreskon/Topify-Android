@@ -11,10 +11,6 @@ import com.kreskon.topify.ui.component.SettingSheet
 import com.kreskon.topify.ui.component.SurfaceDarkColors
 import com.kreskon.topify.ui.icon.Check
 import com.kreskon.topify.ui.theme.rounded
-import topify.composeapp.generated.resources.devices_not_linked
-import topify.composeapp.generated.resources.devices
-import com.kreskon.topify.ui.icon.Computer
-import com.kreskon.topify.ui.navigation.destination.home.DevicesSettingsDestination
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -143,6 +139,7 @@ import com.kreskon.topify.ui.theme.md_theme_dark_primary
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.expect.ui.rememberNotificationPermission
 import com.kreskon.topify.updater.Updater
+import com.kreskon.topify.utils.TopifyCredits
 import com.kreskon.topify.utils.VersionManager
 import com.kreskon.topify.viewModel.ImportViewModel
 import com.kreskon.topify.viewModel.SettingAlertState
@@ -180,6 +177,9 @@ import com.kreskon.topify.domain.mediaservice.queue.STICKY_SHUFFLE_KEY
 import org.koin.compose.viewmodel.koinViewModel
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.about
+import topify.composeapp.generated.resources.about_based_on
+import topify.composeapp.generated.resources.about_source_code
+import topify.composeapp.generated.resources.about_website
 import topify.composeapp.generated.resources.animated_artwork_info
 import topify.composeapp.generated.resources.app_log
 import topify.composeapp.generated.resources.app_log_description
@@ -387,7 +387,6 @@ enum class SettingsSection(
     PLAYBACK(Res.string.playback, Res.string.settings_playback_hint, TopifyIcons.PlayCircle),
     LYRICS(Res.string.lyrics, Res.string.settings_lyrics_hint, TopifyIcons.Lyrics),
     INTEGRATIONS(Res.string.settings_integrations, Res.string.settings_integrations_hint, TopifyIcons.Sync),
-    DEVICES(Res.string.devices, Res.string.devices_not_linked, TopifyIcons.Computer),
     DATA(Res.string.settings_data, Res.string.settings_data_hint, TopifyIcons.DownloadForOffline),
     ABOUT(Res.string.about, Res.string.settings_about_hint, TopifyIcons.Info),
 }
@@ -627,14 +626,7 @@ fun SettingScreen(
                                     smallSubtitle = true,
                                     leading = { Icon(page.icon, contentDescription = null) },
                                     navigates = true,
-                                    onClick = {
-                                        // Devices has its own page already, so its row opens that page directly.
-                                        if (page == SettingsSection.DEVICES) {
-                                            navController.navigate(DevicesSettingsDestination)
-                                        } else {
-                                            navController.navigate(SettingsSectionDestination(page.name))
-                                        }
-                                    },
+                                    onClick = { navController.navigate(SettingsSectionDestination(page.name)) },
                                 )
                             }
                         }
@@ -1446,7 +1438,6 @@ fun SettingScreen(
                             }
                         }
                     }
-                    SettingsSection.DEVICES -> Unit
                     SettingsSection.DATA -> {
                         SettingGroup(title = stringResource(Res.string.settings_downloads)) {
                             SettingItem(
@@ -1950,8 +1941,29 @@ fun SettingScreen(
                                 title = stringResource(Res.string.author),
                                 value = stringResource(Res.string.developer_name),
                                 onClick = {
-                                    uriHandler.openUri("https://github.com/SimoHypers")
+                                    uriHandler.openUri(TopifyCredits.DEVELOPER_URL)
                                 },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_website),
+                                onClick = { uriHandler.openUri(TopifyCredits.WEBSITE_URL) },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_source_code),
+                                onClick = { uriHandler.openUri(TopifyCredits.SOURCE_URL) },
+                            )
+                        }
+                        // Topify is a fork: the apps it is built on, each with its author and its source.
+                        SettingGroup(title = stringResource(Res.string.about_based_on)) {
+                            SettingItem(
+                                title = TopifyCredits.LIMUSIC,
+                                value = TopifyCredits.LIMUSIC_AUTHOR,
+                                onClick = { uriHandler.openUri(TopifyCredits.LIMUSIC_URL) },
+                            )
+                            SettingItem(
+                                title = TopifyCredits.SIMPMUSIC,
+                                value = TopifyCredits.SIMPMUSIC_AUTHOR,
+                                onClick = { uriHandler.openUri(TopifyCredits.SIMPMUSIC_URL) },
                             )
                         }
                         SettingGroup(title = stringResource(Res.string.updates)) {

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.kreskon.topify.common.SELECTED_LANGUAGE
 import com.kreskon.topify.common.SUPPORTED_LANGUAGE
+import com.kreskon.topify.data.RemovedFeatures
 import com.kreskon.topify.domain.data.model.network.ProxyConfiguration
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.domain.manager.DataStoreManager.Values.FALSE
@@ -1171,15 +1172,10 @@ internal class DataStoreManagerImpl(
         }
     }
 
-    override val topifyLyricsToken: Flow<String> =
-        settingsDataStore.data.map { preferences ->
-            preferences[TOPIFY_LYRICS_TOKEN].orEmpty()
-        }
-
-    override suspend fun setTopifyLyricsToken(token: String) {
+    override suspend fun removeObsoleteSettings() {
         withContext(Dispatchers.IO) {
             settingsDataStore.edit { settings ->
-                settings[TOPIFY_LYRICS_TOKEN] = token
+                RemovedFeatures.OBSOLETE_SETTINGS.forEach { settings.remove(stringPreferencesKey(it)) }
             }
         }
     }
@@ -1356,7 +1352,6 @@ internal class DataStoreManagerImpl(
         val RICH_PRESENCE = stringPreferencesKey("rich_presence")
 
         val LASTFM_SESSION_KEY = stringPreferencesKey("lastfm_session_key")
-        val TOPIFY_LYRICS_TOKEN = stringPreferencesKey("topify_lyrics_token")
         val LASTFM_USERNAME = stringPreferencesKey("lastfm_username")
 
 

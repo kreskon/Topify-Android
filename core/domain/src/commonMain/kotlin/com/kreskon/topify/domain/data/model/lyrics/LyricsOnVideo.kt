@@ -5,15 +5,14 @@ import com.kreskon.topify.domain.data.model.browse.album.TwinSegment
 import com.kreskon.topify.domain.mediaservice.queue.twinPositionMs
 
 /**
- * What a music video's cache row may hold and still be shown: its own Topify lyric, or a source
- * picked or nudged for it. Anything else was found for the video alone, before its song was known.
+ * What a music video's cache row may hold and still be shown: a source picked or nudged for it.
+ * Anything else was found for the video alone, before its song was known.
  */
-val LyricsEntity.keptOnVideo: Boolean get() = pinned || topifyId != null
+val LyricsEntity.keptOnVideo: Boolean get() = pinned
 
 /**
  * The song's lyrics on its music video [videoId]: every line and word time moved through
- * [segments] (the song's moments to the video's), the map the Song/Video switch lands by. No
- * longer the service's lyric as filed, so votes, reports and edits on the video are the video's own.
+ * [segments] (the song's moments to the video's), the map the Song/Video switch lands by.
  */
 fun LyricsEntity.ontoVideo(
     videoId: String,
@@ -37,7 +36,7 @@ fun LyricsEntity.ontoVideo(
                 background = l.background?.let(::stamps),
             )
         } ?: lines
-    return copy(videoId = videoId, lines = moved, topifyId = null, revision = null)
+    return copy(videoId = videoId, lines = moved)
 }
 
 private val STAMP = Regex("""<(\d{1,2}):(\d{2})\.(\d{2,3})>""")

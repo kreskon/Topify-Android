@@ -335,7 +335,7 @@ class LyricsProviders {
         const val LRCLIB = "https://lrclib.net/api"
 
         // LRCLIB asks integrations to say who they are; the others get the same.
-        const val USER_AGENT = "Topify Android (https://github.com/kreskon/Topify)"
+        const val USER_AGENT = "Topify Android (https://github.com/kreskon/Topify-Android)"
     }
 }
 
@@ -345,7 +345,7 @@ internal const val MATCH_TOLERANCE_SECS = 5.0
 internal data class LyricWord(
     val text: String,
     val startMs: Long,
-    /** Background vocals. Only Topify Lyrics marks them. */
+    /** Background vocals. Only the removed lyrics service marked them (docs/CHANGES-TOPIFY.md). */
     val bg: Boolean = false,
     /** When the singer lets go of it; null when the source only times starts. */
     val endMs: Long? = null,
@@ -357,7 +357,7 @@ internal data class LyricLine(
     val endMs: Long? = null,
     val text: String,
     val words: List<LyricWord>? = null,
-    /** The singer, `v1`, `v2`... Only Topify Lyrics sends it. */
+    /** The singer, `v1`, `v2`... Only the removed lyrics service sent it (docs/CHANGES-TOPIFY.md). */
     val agent: String? = null,
 )
 

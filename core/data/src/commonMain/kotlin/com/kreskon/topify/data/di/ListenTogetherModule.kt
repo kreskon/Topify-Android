@@ -2,13 +2,10 @@ package com.kreskon.topify.data.di
 
 import com.kreskon.topify.common.AppIdentity
 import com.kreskon.topify.common.Config
-import com.kreskon.topify.data.listentogether.DeviceLinkBridge
-import com.kreskon.topify.data.listentogether.DeviceLinkRepositoryImpl
 import com.kreskon.topify.data.listentogether.ListenTogetherPlaybackBridge
 import com.kreskon.topify.data.listentogether.ListenTogetherPrefs
 import com.kreskon.topify.data.listentogether.ListenTogetherRepositoryImpl
 import com.kreskon.topify.data.listentogether.elapsedRealtime
-import com.kreskon.topify.domain.repository.DeviceLinkRepository
 import com.kreskon.topify.domain.repository.ListenTogetherRepository
 import com.kreskon.topify.domain.manager.DataStoreManager
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
-import com.kreskon.topify.listentogether.DeviceLinkSession
 import com.kreskon.topify.listentogether.ListenTogetherClient
 import com.kreskon.topify.listentogether.ListenTogetherSession
 
@@ -60,27 +56,5 @@ val listenTogetherModule =
                 handler = get(LOCAL_PLAYER_HANDLER),
                 scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
             ).also { it.start() }
-        }
-
-        // The device link (phone remote + Continue here): its own socket, apart from Listen
-        // Together's. `createdAtStart` does nothing for a module loaded this way (see Loader.kt):
-        // MainActivity's onStart injects the repository, which builds and starts the bridge.
-        single { DeviceLinkSession(userAgent = get<AppIdentity>().userAgent, elapsedRealtime = ::elapsedRealtime) }
-        single {
-            DeviceLinkBridge(
-                session = get(),
-                handler = get(LOCAL_PLAYER_HANDLER),
-                dataStore = get(),
-                scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
-            ).also { it.start() }
-        }
-        single<DeviceLinkRepository> {
-            DeviceLinkRepositoryImpl(
-                session = get(),
-                bridge = get(),
-                dataStore = get(),
-                handler = get(LOCAL_PLAYER_HANDLER),
-                scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
-            )
         }
     }

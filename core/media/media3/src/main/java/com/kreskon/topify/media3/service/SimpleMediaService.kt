@@ -26,13 +26,6 @@ import com.kreskon.topify.media3.extension.toCommandButton
 import com.kreskon.topify.media3.utils.CoilBitmapLoader
 import com.kreskon.topify.media3.utils.sizeLimitedForSession
 import com.kreskon.topify.domain.data.player.GenericCommandButton
-import com.kreskon.topify.domain.repository.DeviceLinkRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -54,16 +47,7 @@ internal class SimpleMediaService :
 
     private val simpleMediaServiceHandler: MediaPlayerHandler by inject<MediaPlayerHandler>()
 
-    private val deviceLink: DeviceLinkRepository by inject<DeviceLinkRepository>()
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    // The phone's own player's buttons, kept for when the session is its again.
-    private var localButtons: List<GenericCommandButton> = emptyList()
     private var shownButtons: List<GenericCommandButton>? = null
-    private var controlling = false
-
-    /** The session's player while this phone controls a linked computer (see [LinkSessionPlayer]). */
-    private val linkPlayer by lazy { LinkSessionPlayer(mainLooper, deviceLink) { getString(R.string.link_playing_on, it) } }
 
     private val binder = MusicBinder()
 
@@ -119,36 +103,7 @@ internal class SimpleMediaService :
                 )
         }
 
-        simpleMediaServiceHandler.onUpdateNotification = { list ->
-            localButtons = list
-            if (!controlling) showButtons(list)
-        }
-
-        // Spotify Connect style: while the computer plays for this phone, the notification, lock
-        // screen, headset buttons and volume keys are its remote. Swapping the session's player is
-        // all it takes; the local player stays as it was, paused.
-        serviceScope.launch {
-            // The app's handler is the remote-aware one: while remote, its like, shuffle and
-            // repeat are the computer's.
-            combine(deviceLink.link, simpleMediaServiceHandler.controlState) { link, control -> link to control }.collect { (link, control) ->
-                linkPlayer.update(link)
-                controlling = link.controlling
-                val wanted = if (link.controlling) linkPlayer else player
-                mediaSession?.let { if (it.player !== wanted) it.player = wanted }
-                // No Radio while remote: it would start one on this phone.
-                showButtons(
-                    if (link.controlling) {
-                        listOf(
-                            GenericCommandButton.Like(control.isLiked),
-                            GenericCommandButton.Shuffle(isShuffled = control.isShuffle),
-                            GenericCommandButton.Repeat(repeatState = control.repeatState),
-                        )
-                    } else {
-                        localButtons
-                    },
-                )
-            }
-        }
+        simpleMediaServiceHandler.onUpdateNotification = { list -> showButtons(list) }
 
         val sessionToken = SessionToken(this, ComponentName(this, SimpleMediaService::class.java))
         val controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
@@ -189,8 +144,6 @@ internal class SimpleMediaService :
             try {
                 // Release MediaSession (don't release player - CrossfadeExoPlayerAdapter manages it)
                 mediaSession?.run {
-                    // This phone's player, never the session's: that may be the computer's remote,
-                    // and closing the app on the phone must not pause the computer.
                     this@SimpleMediaService.player.pause()
                     this@SimpleMediaService.player.playWhenReady = false
                     // Don't call this.player.release() - CrossfadeExoPlayerAdapter manages player lifecycle
@@ -208,7 +161,6 @@ internal class SimpleMediaService :
 
     @UnstableApi
     override fun onDestroy() {
-        serviceScope.cancel()
         super.onDestroy()
         Logger.d("Service", "Simple Media Service Destroyed")
         if (simpleMediaServiceHandler.shouldReleaseOnTaskRemoved()) {

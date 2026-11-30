@@ -58,9 +58,7 @@ import com.kreskon.topify.ui.icon.MusicCast
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.icon.Smartphone
 import com.kreskon.topify.ui.icon.Speaker
-import com.kreskon.topify.ui.icon.Computer
 import com.kreskon.topify.ui.theme.typo
-import com.kreskon.topify.domain.repository.DeviceLinkRepository
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -73,11 +71,6 @@ import topify.composeapp.generated.resources.audio_output_playing_here
 import topify.composeapp.generated.resources.audio_output_system_default
 import topify.composeapp.generated.resources.audio_output_usb
 import topify.composeapp.generated.resources.audio_output_wired
-import topify.composeapp.generated.resources.devices
-import topify.composeapp.generated.resources.devices_offline
-import topify.composeapp.generated.resources.devices_online
-import topify.composeapp.generated.resources.devices_paused
-import topify.composeapp.generated.resources.devices_playing
 
 /**
  * [ImmersiveOutputSheet] wired straight to the player, for the Now Playing styles that only need
@@ -130,9 +123,6 @@ internal fun ImmersiveOutputSheet(
     val cast = rememberCastReceivers(discover = true)
     // Devices coming and going update the list on their own; the system's own route changing does not.
     LaunchedEffect(Unit) { onRefresh() }
-    // Linked Topify devices, Spotify Connect style: while one plays, the phone's outputs aren't.
-    val deviceLink = koinInject<DeviceLinkRepository>()
-    val link by deviceLink.link.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -166,7 +156,7 @@ internal fun ImmersiveOutputSheet(
                     modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
                 )
                 outputs.forEach { output ->
-                    val playingHere = output.isActive && !castState.isRemote && !link.controlling
+                    val playingHere = output.isActive && !castState.isRemote
                     OutputRow(
                         icon = output.icon(),
                         name = output.displayName(),
@@ -177,8 +167,6 @@ internal fun ImmersiveOutputSheet(
                             // Coming back from a receiver: end the Cast session first, or the pick
                             // would route a local player that is not the one playing.
                             if (castState.isRemote) cast.disconnect()
-                            // Picking this phone's sound while the computer plays brings the music here.
-                            if (link.controlling) deviceLink.playOn(null)
                             onSelectOutput(output)
                             closeSheet()
                         },
@@ -204,44 +192,6 @@ internal fun ImmersiveOutputSheet(
                             selected = receiver.isConnected,
                             colors = colors,
                             onClick = { if (!receiver.isConnected) cast.connect(receiver.id) },
-                        )
-                    }
-                }
-                if (link.paired && link.devices.isNotEmpty()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                        thickness = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
-                    )
-                    Text(
-                        text = stringResource(Res.string.devices),
-                        style = typo().bodySmall,
-                        color = colors.subtitle,
-                        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 20.dp, top = 4.dp),
-                    )
-                    link.devices.forEach { device ->
-                        val isPlayer = device.id == link.player?.id
-                        val selected = isPlayer && link.controlling
-                        OutputRow(
-                            icon = TopifyIcons.Computer,
-                            name = device.name,
-                            status =
-                                stringResource(
-                                    when {
-                                        !device.online -> Res.string.devices_offline
-                                        isPlayer && link.isPlaying -> Res.string.devices_playing
-                                        isPlayer -> Res.string.devices_paused
-                                        else -> Res.string.devices_online
-                                    },
-                                ),
-                            selected = selected,
-                            colors = colors,
-                            onClick = {
-                                if (!selected && device.online) {
-                                    deviceLink.playOn(device.id)
-                                    closeSheet()
-                                }
-                            },
                         )
                     }
                 }

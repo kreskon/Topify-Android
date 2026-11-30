@@ -15,8 +15,6 @@ import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.dsl.module
-import com.kreskon.topify.common.AppIdentity
-import com.kreskon.topify.lyrics.TopifyLyrics
 import com.kreskon.topify.lyrics.LyricsProviders
 import com.kreskon.topify.lyrics.AppleMusicClient
 import kotlin.time.ExperimentalTime
@@ -65,11 +63,6 @@ val databaseModule =
 
         single {
             LyricsProviders()
-        }
-
-        // A debug build can point at a local copy of the server (AppIdentity.lyricsServer).
-        single {
-            TopifyLyrics(get<AppIdentity>().lyricsServer.ifBlank { TopifyLyrics.URL })
         }
 
         // Not created at start, unlike the rest: nothing needs it until someone opens the AutoEq

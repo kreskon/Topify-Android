@@ -58,7 +58,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.lyrics_about_boidu
-import topify.composeapp.generated.resources.lyrics_about_topify
 import topify.composeapp.generated.resources.lyrics_about_kugou
 import topify.composeapp.generated.resources.lyrics_about_lrclib
 import topify.composeapp.generated.resources.lyrics_about_lyricsplus
@@ -95,12 +94,11 @@ enum class LyricsKind(
 
 /** The best a source can give, as desktop's Settings badges it. */
 private val LyricsSource.bestKind
-    get() = if (this in setOf(LyricsSource.TOPIFY, LyricsSource.BOIDU, LyricsSource.UNISON, LyricsSource.LYRICSPLUS)) LyricsKind.WORDS else LyricsKind.SYNCED
+    get() = if (this in setOf(LyricsSource.BOIDU, LyricsSource.UNISON, LyricsSource.LYRICSPLUS)) LyricsKind.WORDS else LyricsKind.SYNCED
 
 private val LyricsSource.about
     get() =
         when (this) {
-            LyricsSource.TOPIFY -> Res.string.lyrics_about_topify
             LyricsSource.BOIDU -> Res.string.lyrics_about_boidu
             LyricsSource.UNISON -> Res.string.lyrics_about_unison
             LyricsSource.LYRICSPLUS -> Res.string.lyrics_about_lyricsplus

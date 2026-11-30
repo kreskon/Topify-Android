@@ -169,8 +169,6 @@ buildkonfig {
         buildConfigField(STRING, "lastfmSecret", secrets.getProperty("LASTFM_SECRET") ?: "")
         // A local test server for the updater (http://127.0.0.1:PORT over adb reverse). Debug builds only.
         buildConfigField(STRING, "updateBase", secrets.getProperty("topify.updateBase") ?: "")
-        // A local Topify Lyrics server (http://localhost:PORT over adb reverse). Debug builds only.
-        buildConfigField(STRING, "lyricsServer", secrets.getProperty("topify.lyricsServer") ?: "")
     }
 }
 

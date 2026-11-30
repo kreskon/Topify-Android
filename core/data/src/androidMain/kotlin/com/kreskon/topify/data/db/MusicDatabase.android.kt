@@ -7,6 +7,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.kreskon.topify.common.DB_NAME
+import com.kreskon.topify.data.RemovedFeatures
 import com.kreskon.topify.domain.data.entities.PairSongLocalPlaylist
 import com.kreskon.topify.domain.data.entities.SetVideoIdEntity
 import com.kreskon.topify.logger.Logger
@@ -126,6 +127,10 @@ actual fun getDatabaseBuilder(converters: Converters) : RoomDatabase.Builder<Mus
                             "    WHERE playlistId = OLD.playlistId AND position > OLD.position;\n" +
                             "END;",
                     )
+                    // The original author's lyrics service is gone (docs/CHANGES-TOPIFY.md), and so
+                    // are the lyrics cached from it. On every open rather than once, since a
+                    // restored backup brings such rows back.
+                    connection.execSQL(RemovedFeatures.DROP_CACHED_LYRICS)
                 }
             },
         )

@@ -96,7 +96,7 @@ import com.kreskon.topify.media3.R as MediaR
 
 /**
  * The home-screen player, one layout per shape (see [Widget]). It shows what the notification
- * shows, the app's handler, so it is the linked computer's track while this phone controls one.
+ * shows, the app's handler.
  *
  * Play goes to the playback service as a media button, the notification's own path: it starts the
  * app if it was killed, and with nothing loaded it resumes the saved queue, which is the song the

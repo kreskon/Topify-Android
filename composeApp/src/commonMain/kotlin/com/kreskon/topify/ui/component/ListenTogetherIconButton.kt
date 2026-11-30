@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kreskon.topify.common.Features
 import com.kreskon.topify.domain.repository.ListenTogetherRepository
 import com.kreskon.topify.ui.icon.Groups
 import com.kreskon.topify.ui.icon.TopifyIcons
@@ -29,6 +30,8 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun ListenTogetherIconButton(onClick: () -> Unit) {
+    // Off until Topify has a sync server: Home and Library then show no entry at all.
+    if (!Features.LISTEN_TOGETHER) return
     val repository = koinInject<ListenTogetherRepository>()
     val room by repository.room.collectAsStateWithLifecycle()
 

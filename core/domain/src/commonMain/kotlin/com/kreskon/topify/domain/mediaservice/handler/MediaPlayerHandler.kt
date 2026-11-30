@@ -101,8 +101,8 @@ interface MediaPlayerHandler {
     fun backToPrevious()
 
     /**
-     * Sets shuffle outright rather than cycling it (a playlist or album page's shuffle menu, a
-     * linked computer). [ShuffleMode.Dynamic] where the queue has no playlist radio is plain shuffle.
+     * Sets shuffle outright rather than cycling it (a playlist or album page's shuffle menu).
+     * [ShuffleMode.Dynamic] where the queue has no playlist radio is plain shuffle.
      */
     fun setShuffle(mode: ShuffleMode)
 

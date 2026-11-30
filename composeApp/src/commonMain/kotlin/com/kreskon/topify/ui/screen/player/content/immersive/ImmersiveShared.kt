@@ -78,6 +78,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.kreskon.topify.domain.mediaservice.handler.ControlState
 import com.kreskon.topify.domain.mediaservice.handler.RepeatState
+import com.kreskon.topify.common.Features
 import com.kreskon.topify.domain.repository.ListenTogetherRepository
 import com.kreskon.topify.Platform
 import com.kreskon.topify.expect.ui.DeviceVolumeController
@@ -819,7 +820,9 @@ internal fun ImmersiveActionRow(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // A quarter of the spare width at each end, the rest between. SpaceEvenly
         // over the full row pushed the two glyphs out to the gutters, away from the capsule.
-        val content = DOCK_BUTTON_SIZE * 2 + CAPSULE_SEGMENT_WIDTH * 2 + 1.dp
+        // The capsule is the headphones alone while Listen Together is switched off.
+        val capsule = if (Features.LISTEN_TOGETHER) CAPSULE_SEGMENT_WIDTH * 2 + 1.dp else CAPSULE_SEGMENT_WIDTH
+        val content = DOCK_BUTTON_SIZE * 2 + capsule
         val edgeInset = ((maxWidth - content) / 4).coerceAtLeast(0.dp)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
@@ -853,19 +856,21 @@ internal fun ImmersiveActionRow(
                     highlighted = false,
                     onClick = onOpenOutput,
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                ImmersiveCapsuleSegment(
-                    icon = TopifyIcons.Groups,
-                    iconSize = 24.dp,
-                    highlighted = room.inRoom,
-                    onClick = onOpenListenTogether,
-                )
+                if (Features.LISTEN_TOGETHER) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.20f)),
+                    )
+                    ImmersiveCapsuleSegment(
+                        icon = TopifyIcons.Groups,
+                        iconSize = 24.dp,
+                        highlighted = room.inRoom,
+                        onClick = onOpenListenTogether,
+                    )
+                }
             }
             ImmersiveDockButton(
                 icon = TopifyIcons.QueueMusic,
