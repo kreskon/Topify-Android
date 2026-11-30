@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.kreskon.topify.domain.manager.DataStoreManager
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -24,8 +25,8 @@ enum class ThemePreset(
     val alwaysDark: Boolean = false,
     // The palettes set colours only, as on desktop: the type stays the default's, so the font rows
     // decide it in every theme. Material You alone brings its own.
-    val body: AppFont = AppFont.OXANIUM,
-    val heading: AppFont = AppFont.IBM_PLEX_SANS,
+    val body: AppFont = AppFont.ONEST,
+    val heading: AppFont = AppFont.ONEST,
     // Likewise the corner radius, desktop's --radius in dp (1rem = 16).
     val radius: Float = DEFAULT_RADIUS,
 ) {
@@ -92,13 +93,20 @@ data class Appearance(
          */
         private val MOVED_THEMES = mapOf("CATPPUCCIN" to "LOFI", "CAFFEINE" to "DEFAULT", "NEON" to "DEFAULT")
 
-        /** What a stored pick becomes now that the presets have changed; anything else stays as it is. */
+        /** Bundled fonts that were dropped for having no Cyrillic: in a Russian UI they never showed. */
+        private val DROPPED_FONTS = setOf("OXANIUM", "OUTFIT", "DM_SANS")
+
+        /**
+         * What a stored pick becomes now that the presets and the bundled fonts have changed: a font
+         * row on a dropped font goes back to following the theme. Anything else stays as it is.
+         */
         private fun migrated(stored: JsonObject): JsonObject =
             JsonObject(
                 stored.mapValues { (key, value) ->
                     val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapValues value
                     when (key) {
                         "theme" -> MOVED_THEMES[text]?.let { JsonPrimitive(it) } ?: value
+                        "fontBody", "fontHeading" -> if (text in DROPPED_FONTS) JsonNull else value
                         else -> value
                     }
                 },

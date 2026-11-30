@@ -52,6 +52,21 @@ class AppearanceTest {
     }
 
     @Test
+    fun droppedFontsGoBackToTheTheme() {
+        fun stored(json: String) = Appearance.parse(json, DataStoreManager.THEME_COLOR_DEFAULT, "")
+        val look = stored("""{"fontBody":"OXANIUM","fontHeading":"MONTSERRAT","fontFiles":["/f/a.ttf"]}""")
+        assertNull(look.fontBody, "Oxanium (no Cyrillic) is dropped")
+        assertEquals(AppFont.ONEST.name, look.bodyFont, "the row follows the theme again")
+        assertEquals("MONTSERRAT", look.fontHeading, "a bundled font that stays is kept")
+        assertEquals(listOf("/f/a.ttf"), look.fontFiles)
+        assertNull(stored("""{"fontHeading":"OUTFIT"}""").fontHeading, "Outfit (no Cyrillic) is dropped")
+        assertNull(stored("""{"fontHeading":"DM_SANS"}""").fontHeading, "DM Sans (no Cyrillic) is dropped")
+        assertEquals("/f/a.ttf", stored("""{"fontBody":"/f/a.ttf"}""").fontBody, "a user's own font file is kept")
+        assertEquals("""{"fontBody":null,"fontHeading":"INTER"}""", Appearance.migrate("""{"fontBody":"OUTFIT","fontHeading":"INTER"}"""))
+        assertNull(Appearance.migrate("""{"fontBody":"INTER"}"""), "no override on a dropped font, nothing to migrate")
+    }
+
+    @Test
     fun resetKeepsThemeAndLoadedFonts() {
         val picked = Appearance(ThemePreset.LOFI, "E11D48", 200f, 3f, "MONTSERRAT", null, listOf("/f/a.ttf"))
         assertEquals(Appearance(ThemePreset.LOFI, fontFiles = listOf("/f/a.ttf")), picked.reset())

@@ -97,6 +97,7 @@ import topify.composeapp.generated.resources.all
 import topify.composeapp.generated.resources.app_log
 import topify.composeapp.generated.resources.copied_to_clipboard
 import topify.composeapp.generated.resources.error
+import topify.composeapp.generated.resources.jetbrains_mono
 import topify.composeapp.generated.resources.log_empty
 import topify.composeapp.generated.resources.log_errors
 import topify.composeapp.generated.resources.log_export_failed
@@ -109,7 +110,6 @@ import topify.composeapp.generated.resources.log_paused
 import topify.composeapp.generated.resources.log_search_hint
 import topify.composeapp.generated.resources.log_stack_trace_lines
 import topify.composeapp.generated.resources.share
-import topify.composeapp.generated.resources.space_mono_regular
 
 private val POLL_INTERVAL = 1.seconds
 
@@ -132,7 +132,7 @@ fun AppLogScreen(
     navController: NavController,
 ) {
     val scope = rememberCoroutineScope()
-    val mono = FontFamily(Font(Res.font.space_mono_regular))
+    val mono = FontFamily(Font(Res.font.jetbrains_mono))
     val onSurface = MaterialTheme.colorScheme.onSurface
     val isDesktop = getPlatform() == Platform.Desktop
 

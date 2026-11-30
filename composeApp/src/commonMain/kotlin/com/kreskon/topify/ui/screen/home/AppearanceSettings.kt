@@ -748,7 +748,7 @@ private fun FontSheet(
     SettingSheet(title = title, onDismiss = onDismiss) { colors ->
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
             FontOption(stringResource(Res.string.appearance_font_theme, themeFont.label), themeFont.name, current == null, colors.content) { onPick(null) }
-            AppFont.entries.forEach { font ->
+            AppFont.entries.filter { it.offered }.forEach { font ->
                 FontOption(font.label, font.name, current == font.name, colors.content) { onPick(font.name) }
             }
             if (files.isNotEmpty()) {
