@@ -18,7 +18,7 @@ Native Kotlin and Jetpack Compose, no ads in your music.
 
 <br>
 
-<img alt="Home, with Shortcuts and Quick picks" src="assets/readme/screens/home.png" width="250">&nbsp;
+<img alt="Home, with Shortcuts and mixes for the mood" src="assets/readme/screens/home.png" width="250">&nbsp;
 <img alt="The player" src="assets/readme/screens/player.png" width="250">&nbsp;
 <img alt="Lyrics synced line by line" src="assets/readme/screens/lyrics.png" width="250">
 
@@ -84,7 +84,7 @@ you change by tapping it.
 <div align="center">
 
 <img alt="The library" src="assets/readme/screens/library.png" width="250">&nbsp;
-<img alt="The nine themes in Settings" src="assets/readme/screens/themes.png" width="250">&nbsp;
+<img alt="Themes in Settings" src="assets/readme/screens/themes.png" width="250">&nbsp;
 <img alt="Search" src="assets/readme/screens/search.png" width="250">
 
 <sub>Library &nbsp;·&nbsp; Nine themes &nbsp;·&nbsp; Search</sub>
