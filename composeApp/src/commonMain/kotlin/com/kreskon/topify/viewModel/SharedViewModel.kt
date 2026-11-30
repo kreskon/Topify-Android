@@ -1310,7 +1310,7 @@ class SharedViewModel(
     fun getYouTubeLoggedIn() = dataStoreManager.loggedIn
 
     // Both start from the stored value, read once up front, so a cold start's first frame already
-    // has the user's theme instead of the defaults' crimson and dark. MainActivity's getString in
+    // has the user's theme instead of the defaults' pink and dark. MainActivity's getString in
     // onCreate has loaded the settings file by then, so the read is from memory.
     val themeMode: StateFlow<String> = dataStoreManager.themeMode.stateInStored()
 

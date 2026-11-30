@@ -488,7 +488,7 @@ interface DataStoreManager {
         const val THEME_COLOR_WALLPAPER = "WALLPAPER"
         const val THEME_COLOR_CUSTOM = "CUSTOM"
 
-        const val DEFAULT_THEME_COLOR_HEX = "FFA50036"
+        const val DEFAULT_THEME_COLOR_HEX = "FFEB1287"
 
         // The stored values keep the styles' first names, so saved picks and backups still read.
         const val NOW_PLAYING_STYLE_SPOTIFY = "SPOTIFY"

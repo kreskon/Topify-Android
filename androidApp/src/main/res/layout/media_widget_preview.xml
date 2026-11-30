@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_preview_shape"
-    android:backgroundTint="#FF161116"
+    android:backgroundTint="#FF141414"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="8dp">
@@ -13,11 +13,11 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="@drawable/widget_preview_shape"
-        android:backgroundTint="#FF262126"
+        android:backgroundTint="#FF232323"
         android:contentDescription="@null"
         android:padding="12dp"
         android:src="@drawable/mono"
-        android:tint="#FFA89EA8" />
+        android:tint="#FFA1A1A1" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -41,7 +41,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/widget_description"
-            android:textColor="#FFA89EA8"
+            android:textColor="#FFA1A1A1"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -57,11 +57,11 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:background="@drawable/widget_preview_shape"
-        android:backgroundTint="#FFFF2056"
+        android:backgroundTint="#FFFF54A5"
         android:contentDescription="@null"
         android:padding="9dp"
         android:src="@drawable/rounded_play_arrow_24"
-        android:tint="#FFFFFFFF" />
+        android:tint="#FF130B0E" />
 
     <ImageView
         android:layout_width="40dp"

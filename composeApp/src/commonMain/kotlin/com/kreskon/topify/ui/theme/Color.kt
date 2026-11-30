@@ -5,51 +5,52 @@ import androidx.compose.ui.graphics.Color
 // ===== Brand =====
 
 /**
- * Seed for the generated schemes (a custom colour the user has not picked yet). Topify's crimson,
- * the desktop app's `--primary` in its dark palette.
+ * Seed for the generated schemes (a custom colour the user has not picked yet). Topify's pink, the
+ * deeper of the app icon's two: the desktop app's `--primary` in its light palette.
  */
-val seed = Color(0xFFA50036)
+val seed = Color(0xFFEB1287)
 
 // ===== Topify palette =====
-// Converted from the desktop app's default theme tokens (ui/src/routes/layout.css, oklch with the
-// neutral hue 326). The neutrals carry a faint magenta tint; the accent is a crimson.
+// Converted from the desktop app's default theme tokens (ui/src/routes/layout.css, oklch with every
+// `--tint-*` at 0). The neutrals are pure greys; the accent is the app icon's pink.
 
 internal object TopifyDark {
-    val background = Color(0xFF0C090C)
+    val background = Color(0xFF0A0A0A)
     val foreground = Color(0xFFFAFAFA)
-    val card = Color(0xFF1D161D)
-    val primary = Color(0xFFFF2056) // the desktop's sidebar-primary: bright enough for text and icons
-    val onPrimary = Color(0xFFFFFFFF)
-    val primaryContainer = Color(0xFFA50036) // the desktop's --primary, used as a fill
-    val onPrimaryContainer = Color(0xFFFFF1F2)
-    val secondary = Color(0xFF292629)
-    val muted = Color(0xFF2B212B)
-    val mutedForeground = Color(0xFFA89EA8)
-    val ring = Color(0xFF7A697A)
+    val card = Color(0xFF171717) // the desktop's --popover: a phone's cards have no border to set them apart
+    val primary = Color(0xFFFF54A5) // the icon's bright pink
+    val onPrimary = Color(0xFF130B0E) // near-black: white on the bright pink is under 3:1
+    val primaryContainer = Color(0xFFEB1287) // the icon's deep pink, used as a fill
+    val onPrimaryContainer = Color(0xFFFFFFFF)
+    val secondary = Color(0xFF232323)
+    val muted = Color(0xFF242424)
+    val mutedForeground = Color(0xFFA1A1A1)
+    val ring = Color(0xFF6F6F6F)
     val border = Color(0x1AFFFFFF)
     val destructive = Color(0xFFFF6467)
 
-    // Surface ramp at the card's hue, darkest to lightest.
-    val surfaceLowest = Color(0xFF080408)
-    val surfaceLow = Color(0xFF120C12)
-    val surface = Color(0xFF161116)
-    val surfaceHigh = Color(0xFF1C171C)
-    val surfaceHighest = Color(0xFF262126)
+    // Surface ramp, darkest to lightest: a step under the page, then the desktop's --sidebar,
+    // --card, --popover and --secondary.
+    val surfaceLowest = Color(0xFF060606)
+    val surfaceLow = Color(0xFF101010)
+    val surface = Color(0xFF141414)
+    val surfaceHigh = Color(0xFF171717)
+    val surfaceHighest = Color(0xFF232323)
 }
 
 internal object TopifyLight {
     val background = Color(0xFFFFFFFF)
-    val foreground = Color(0xFF0C090C)
-    val primary = Color(0xFFC70036)
-    val onPrimary = Color(0xFFFFF1F2)
-    val primaryContainer = Color(0xFFFFE1E6)
-    val onPrimaryContainer = Color(0xFFA50036)
-    val secondary = Color(0xFFF4F4F4)
-    val onSecondary = Color(0xFF1A171A)
-    val muted = Color(0xFFF3F1F3)
-    val mutedForeground = Color(0xFF7A697A)
-    val border = Color(0xFFE7E4E7)
-    val ring = Color(0xFFA89EA8)
+    val foreground = Color(0xFF0A0A0A)
+    val primary = Color(0xFFEB1287) // the icon's deep pink: white reads on it, and it reads on white
+    val onPrimary = Color(0xFFFFFFFF)
+    val primaryContainer = Color(0xFFFFDCE9)
+    val onPrimaryContainer = Color(0xFF9B0058)
+    val secondary = Color(0xFFF3F3F3)
+    val onSecondary = Color(0xFF181818)
+    val muted = Color(0xFFF0F0F0)
+    val mutedForeground = Color(0xFF6C6C6C)
+    val border = Color(0xFFE4E4E4)
+    val ring = Color(0xFFA2A2A2)
     val destructive = Color(0xFFE7000B)
 }
 
@@ -99,7 +100,7 @@ internal val MaterialYouSeed = Color(0xFF6750A4)
 // ===== Semantic colors (not derivable from the color scheme) =====
 
 /** Liked/favorite state (heart buttons, favorite tiles). */
-val favoriteColor = Color(0xFFFF2056)
+val favoriteColor = Color(0xFFFF54A5)
 
 /** Currently playing lyric line: plain white, as on the desktop app. */
 val lyricActiveColor = Color(0xFFFFFFFF)
