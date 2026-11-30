@@ -33,7 +33,7 @@ Native Kotlin and Jetpack Compose, no ads in your music.
 ### Listening
 
 Ad-free, straight from YouTube Music. Search, browse, and let radio and autoplay keep the queue going.
-Music videos when you want them. Normalization, crossfade (beta), a ten-band EQ, speed, pitch, sleep timer.
+Music videos when you want them. Normalization, crossfade, a ten-band EQ, speed, pitch, sleep timer.
 
 </td>
 <td width="33%" valign="top">
