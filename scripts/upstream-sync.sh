@@ -1,0 +1,546 @@
+#!/usr/bin/env bash
+# Cherry-picks upstream Limusic for Android's bug fixes onto an `upstream/fixes-<date>` branch,
+# opens or updates its pull request, and rewrites the tracking issue.
+# `.github/workflows/upstream-sync.yml` runs it every six hours and explains why; this file is how.
+#
+# Locally, from a clean tree at the repo root, with `git fetch origin` done:
+#   DRY_RUN=true bash scripts/upstream-sync.sh
+# does everything except push, open the pull request and edit the issue. It still cherry-picks, on
+# a local `upstream/fixes-*` branch that it leaves checked out. A dry run calls no GitHub API, so it
+# needs no `gh` and works before the repository exists: it starts from origin/dev as if no sync pull
+# request were open, and does not list upstream's open bugs.
+set -euo pipefail
+
+REPO=${GITHUB_REPOSITORY:-kreskon/Topify-Android}
+UPSTREAM=SimoHypers/limusic-android
+# Fixes land on dev, where a test build checks them, and reach master with a release: upstream
+# often fixes on its own dev first, so a pick can be fresh and untried.
+BASE=dev
+# A pick is authored by Topify's maintainer and names its upstream author in an "Original author:"
+# line, so upstream's authors credited there are not listed as Topify contributors.
+PORT_AUTHOR='webwispxyz <287988161+webwispxyz@users.noreply.github.com>'
+DRY_RUN=${DRY_RUN:-false}
+SKIP_FILE=.github/upstream-skip.txt
+ISSUE_TITLE='Upstream Limusic: fixes to port by hand and open bugs'
+LABEL=upstream
+# A bug fix is a conventional subject typed fix, perf or security; scope and `!` are optional.
+FIX_RE='^(fix|perf|security)(\([^)]*\))?!?:'
+SERVER=${GITHUB_SERVER_URL:-https://github.com}
+RUN_URL="$SERVER/$REPO/actions/runs/${GITHUB_RUN_ID:-0}"
+SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
+# The one line of a body that changes on every rewrite. Bodies are compared without it, so a run
+# that found nothing new leaves the pull request and the issue unedited.
+STAMP='Last change: [run'
+TMP=$(mktemp -d)
+
+# Topify moved every package from com/simohypers/limusic to com/kreskon/topify, so an upstream fix
+# names paths that are not here. Rename detection finds the moved file a change belongs to, and
+# directory rename detection puts a file the fix adds into the moved directory: its default,
+# `conflict`, would stop on every new file. The limit is high so that thousands of moved files never
+# turn rename detection off.
+PICK=(git -c merge.renameLimit=100000 -c merge.directoryRenames=true cherry-pick -x)
+
+# What Topify removed, under upstream's paths. A fix that touches only these is reported as not
+# applicable and not picked. A fix that also touches something Topify kept is picked as usual, and
+# its removed half makes it conflict, so it lands in the issue. Bash globs, where `*` crosses `/`.
+# Add to this when another area goes.
+REMOVED_AREAS=(
+	# the author's lyrics service ("Limusic Lyrics") and its ratings
+	'core/service/lyricsService/src/*/com/simohypers/limusic/lyrics/LimusicLyrics*'
+	'core/domain/src/*/com/simohypers/limusic/domain/data/model/lyrics/LimusicRating*'
+	# device link ("Play anywhere"), the pairing with the author's desktop app over their server
+	'*/com/simohypers/limusic/*/DeviceLink*'
+	'*/com/simohypers/limusic/*/DevicesSettings*'
+	'core/data/src/*/com/simohypers/limusic/data/listentogether/DeviceName*'
+	'core/media/media3/src/*/com/simohypers/limusic/media3/service/LinkSessionPlayer*'
+	'composeApp/src/*/com/simohypers/limusic/ui/component/PlayingOn*'
+	# donation links, and the author's Discord announcements of a release
+	'.github/FUNDING.yml'
+	'scripts/announce.sh'
+)
+
+group() { echo "::group::$*"; }
+endgroup() { echo "::endgroup::"; }
+
+# Text safe for a Markdown table cell: `|` would end the cell, and `@name` or `#123` would mention
+# someone or link one of our own issues. A zero-width space after `@` and `#` stops both.
+md() { sed -e 's/|/\\|/g' -e $'s/[@#]/&\xe2\x80\x8b/g' <<<"$1"; }
+
+commit_link() { echo "[\`${1:0:8}\`](https://github.com/$UPSTREAM/commit/$1)"; }
+
+# The upstream SHAs named by `cherry picked from commit` trailers in a message on stdin.
+trailers() { sed -n 's/^(cherry picked from commit \([0-9a-f]\{40\}\))$/\1/p'; }
+
+# A picked message with its closing keywords made harmless: upstream's "Closes #788" names
+# upstream's issue, but merged here it would close Topify's #788. GitHub's keywords are close,
+# fix and resolve in any tense and case, an optional colon, then the number. They become
+# "Upstream issue: limusic-android 788": plain text with no `#` and no `owner/repo`, so GitHub
+# links it nowhere, closes nothing, and puts no line on upstream's issue either. A reference
+# already naming a repository ("Fixes owner/repo#9") is left alone.
+upstream_refs() {
+	perl -pe 's{\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s*#(\d+)\b}{Upstream issue: limusic-android $1}gi'
+}
+
+# Fails the run before it touches anything if upstream_refs stops doing what it says.
+self_test() {
+	local got want
+	got=$(upstream_refs <<'EOF'
+Closes #788
+fixes #12 and RESOLVES: #5
+Fixed #7.
+closes#4, prefix#3, hotfix #2
+Refs #779
+Fixes kreskon/Topify-Android#9
+EOF
+)
+	want="Upstream issue: limusic-android 788
+Upstream issue: limusic-android 12 and Upstream issue: limusic-android 5
+Upstream issue: limusic-android 7.
+Upstream issue: limusic-android 4, prefix#3, hotfix #2
+Refs #779
+Fixes kreskon/Topify-Android#9"
+	if [ "$got" != "$want" ]; then
+		echo "::error::upstream_refs self-test failed"
+		diff <(echo "$want") <(echo "$got") || true
+		exit 1
+	fi
+	echo "Self-test: upstream_refs rewrites closing keywords (6 cases) ok"
+}
+
+# The skip list, read once from the checked-out ref (master on a schedule) before any branch
+# switch, so the newest decisions win over whatever an older sync branch carries.
+skip_sha=() skip_sha_why=() skip_re=() skip_re_why=()
+load_skips() {
+	local line
+	while IFS= read -r line || [ -n "$line" ]; do
+		line=${line%$'\r'}
+		[[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+		if [[ $line =~ ^[[:space:]]*([0-9a-f]{7,40})[[:space:]]+#[[:space:]]*(.+)$ ]]; then
+			skip_sha+=("${BASH_REMATCH[1]}") skip_sha_why+=("${BASH_REMATCH[2]}")
+		elif [[ $line =~ ^[[:space:]]*/(.+)/[[:space:]]+#[[:space:]]*(.+)$ ]]; then
+			skip_re+=("${BASH_REMATCH[1]}") skip_re_why+=("${BASH_REMATCH[2]}")
+		else
+			echo "::error file=$SKIP_FILE::Cannot read '$line'. Want '<sha> # reason' or '/regex/ # reason'."
+			exit 1
+		fi
+	done <"$SKIP_FILE"
+	echo "Skip list: ${#skip_sha[@]} commits, ${#skip_re[@]} subject patterns"
+}
+
+# Prints the skip list's reason and succeeds when it names this commit.
+skip_reason() {
+	local sha=$1 subject=$2 i
+	for i in "${!skip_sha[@]}"; do
+		[[ $sha == "${skip_sha[$i]}"* ]] && { echo "${skip_sha_why[$i]}"; return 0; }
+	done
+	for i in "${!skip_re[@]}"; do
+		[[ $subject =~ ${skip_re[$i]} ]] && { echo "${skip_re_why[$i]}"; return 0; }
+	done
+	return 1
+}
+
+# Succeeds when every path the commit touches is in REMOVED_AREAS.
+removed_only() {
+	local path pat hit
+	while IFS= read -r path; do
+		hit=
+		for pat in "${REMOVED_AREAS[@]}"; do
+			# shellcheck disable=SC2053 # the pattern is a glob on purpose
+			[[ $path == $pat ]] && { hit=1; break; }
+		done
+		[ -n "$hit" ] || return 1
+	done < <(git diff-tree --no-commit-id --name-only -r "$1")
+}
+
+# Why an upstream commit is not picked, as "<verdict>\t<detail>"; nothing when it should be.
+declare -A covered=()
+verdict() {
+	local sha=$1 subject=$2 body=$3 id why reverted
+	for id in "$sha" $(trailers <<<"$body"); do
+		[ -n "${covered[$id]:-}" ] && { echo "already"; return; }
+	done
+	why=$(skip_reason "$sha" "$subject") && { printf 'skipped\t%s\n' "$why"; return; }
+	# A revert of a fix we took is picked whatever its subject says, or we would keep the bug.
+	reverted=$(sed -n 's/^This reverts commit \([0-9a-f]\{40\}\).*/\1/p' <<<"$body" | head -n1)
+	if [[ ! $subject =~ $FIX_RE ]] && { [ -z "$reverted" ] || [ -z "${covered[$reverted]:-}" ]; }; then
+		echo "not-fix"
+		return
+	fi
+	removed_only "$sha" && { echo "n/a"; return; }
+	if [ -n "$(git diff-tree --no-commit-id --name-only -r "$sha" -- .github/workflows)" ]; then
+		printf 'manual\t%s\n' 'touches `.github/workflows/`, which the workflow token may not push'
+	fi
+}
+
+# Moves a file the last pick added to Topify's path when it still has upstream's (a package
+# directory Topify never had, or a `Limusic` file name), runs rebrand.pl over the files the pick
+# touched and upstream_refs over its message, then amends the pick to PORT_AUTHOR with its upstream
+# author named in the message.
+fixup_head() {
+	local added _deleted path ours files=() old new upstream_author
+	while IFS= read -r -d '' path; do
+		ours=$(perl "$TMP/rebrand.pl" --path "$path")
+		if [ "$ours" != "$path" ]; then
+			mkdir -p "$(dirname "$ours")"
+			git mv -- "$path" "$ours"
+			echo "Moved $path -> $ours"
+		fi
+	done < <(git diff-tree -z --no-commit-id --name-only --diff-filter=A -r HEAD)
+	# The index against the pick's parent, so a file moved above is seen at its new path.
+	while IFS=$'\t' read -r -d '' added _deleted path; do
+		# `-` is a binary file, and a deleted file has nothing left to rebrand.
+		if [ "$added" != - ] && [ -f "$path" ]; then files+=("$path"); fi
+	done < <(git diff --cached -z --no-renames --numstat HEAD^)
+	if [ ${#files[@]} -gt 0 ]; then
+		perl "$TMP/rebrand.pl" "${files[@]}"
+		if ! git diff --quiet -- "${files[@]}"; then
+			echo "Rebranded:"
+			git diff --stat -- "${files[@]}"
+			git add -- "${files[@]}"
+		fi
+	fi
+	old=$(git log -1 --format=%B HEAD)
+	new=$(upstream_refs <<<"$old")
+	if [ "$new" != "$old" ]; then
+		echo "Closing keywords now name upstream:"
+		# diff exits 1 when the two differ, which is the case here.
+		diff <(echo "$old") <(echo "$new") | sed -n 's/^> /  /p' || true
+	fi
+	upstream_author=$(git log -1 --format=%an HEAD)
+	printf '%s\nOriginal author: %s (Limusic)\n' "$new" "$upstream_author" >"$TMP/msg"
+	git commit --quiet --amend --cleanup=verbatim --author="$PORT_AUTHOR" -F "$TMP/msg"
+}
+
+# A Markdown table of upstream commits from "<sha>" lines on stdin, with a third column taken from
+# the named associative array (or "Here", our commit's short SHA, when the name is `here`).
+commit_table() {
+	local third=$1 sha ours
+	local -n cells=$2
+	echo "| Upstream | Subject | $third |"
+	echo "|---|---|---|"
+	while read -r sha ours; do
+		echo "| $(commit_link "$sha") | $(md "$(git log -1 --format=%s "$sha")") | ${ours:-${cells[$sha]:-}} |"
+	done
+}
+
+na_list() {
+	local sha
+	[ ${#not_applicable[@]} -gt 0 ] || { echo "None."; return; }
+	for sha in "${not_applicable[@]}"; do
+		echo "- $(commit_link "$sha") $(md "$(git log -1 --format=%s "$sha")")"
+	done
+}
+
+conflict_table() {
+	[ ${#conflicts[@]} -gt 0 ] || { echo "None."; return; }
+	printf '%s\n' "${conflicts[@]}" | commit_table Why conflict_why
+}
+
+# "<upstream sha> <our short sha>" for every pick on the branch, oldest first.
+branch_picks() {
+	local ours up
+	for ours in $(git rev-list --reverse "origin/$BASE..HEAD"); do
+		up=$(git log -1 --format=%B "$ours" | trailers | tail -n1)
+		if [ -n "$up" ]; then echo "$up ${ours:0:8}"; fi
+	done
+}
+
+pr_body() {
+	local -A none=()
+	echo "<!-- upstream-sync -->"
+	echo "_Opened by [upstream-sync.yml]($SERVER/$REPO/blob/$BASE/.github/workflows/upstream-sync.yml), whose runs rewrite this description. $STAMP]($RUN_URL)._"
+	echo
+	echo "Bug fixes from upstream [Limusic for Android](https://github.com/$UPSTREAM), cherry-picked with \`-x\` in upstream order, each naming its upstream author in an \`Original author:\` line. Git's rename detection carried each change from upstream's \`com/simohypers/limusic\` paths to Topify's \`com/kreskon/topify\` ones, \`scripts/rebrand.pl\` went over the files each pick touched, and closing keywords in the messages became plain \`Upstream issue: limusic-android N\`, so merging closes no Topify issue. An upstream fix can lean on code Topify changed or removed, so review and test it like any other change. Do not squash: the \`cherry picked from commit\` trailers are how the sync knows a fix is here."
+	echo
+	echo "Pushes by a workflow start no other workflow, so the sync dispatches \`checks.yml\` on this branch after each of its pushes; a push by a person runs the checks as usual."
+	echo
+	echo "### Picked ($(branch_picks | wc -l | tr -d ' '))"
+	branch_picks | commit_table Here none
+	echo
+	echo "### Conflicts, not picked (${#conflicts[@]})"
+	[ -n "${issue_number:-}" ] && echo "Tracked for porting by hand in #$issue_number."
+	conflict_table
+	echo
+	echo "### Not applicable (${#not_applicable[@]})"
+	echo "Fixes that touch only what Topify removed (\`REMOVED_AREAS\` in \`scripts/upstream-sync.sh\`)."
+	na_list
+}
+
+issue_body() {
+	local pr=none
+	[ -z "${pr_number:-}" ] || pr="#$pr_number"
+	echo "<!-- upstream-sync -->"
+	echo "_Kept by [upstream-sync.yml]($SERVER/$REPO/blob/$BASE/.github/workflows/upstream-sync.yml), whose runs rewrite this description: record decisions in \`$SKIP_FILE\`, not here. $STAMP]($RUN_URL)._"
+	echo
+	echo "Upstream \`dev\` is at $(commit_link "$(git rev-parse limusic/dev)"), \`master\` at $(commit_link "$(git rev-parse limusic/master)"). Open sync pull request: $pr."
+	echo
+	echo "### Fixes to port by hand (${#conflicts[@]})"
+	echo "These did not cherry-pick cleanly onto \`$BASE\` (or the open sync branch). Port one with \`git -c merge.directoryRenames=true cherry-pick -x <sha>\`, resolve, move any file it added under \`com/simohypers/limusic\` to \`com/kreskon/topify\`, run \`perl scripts/rebrand.pl\` over the files it touched and commit it as yourself with an \`Original author: <name> (Limusic)\` line, so its trailer marks it done; or add it to \`$SKIP_FILE\` with the reason Topify does not need it. Either way it leaves this list on the next run."
+	echo
+	conflict_table
+	echo
+	echo "### Not applicable (${#not_applicable[@]})"
+	echo "Fixes that touch only what Topify removed. Nothing to do; listed so that none goes unseen."
+	echo
+	na_list
+	echo
+	echo "### Open upstream bugs ($bug_count)"
+	echo "Open issues labelled \`bug\` in [$UPSTREAM](https://github.com/$UPSTREAM), newest first. Their fixes arrive through the sync once upstream lands them."
+	echo
+	if [ "$DRY_RUN" = true ]; then
+		echo "Not fetched in a dry run."
+	elif [ "$bug_count" -gt 0 ]; then
+		cat "$TMP/bugs.md"
+	else
+		echo "None."
+	fi
+}
+
+# True when the file and the current body differ at most in the STAMP line.
+same_body() {
+	diff -q <(grep -vF "$STAMP" "$1") <(tr -d '\r' <<<"$2" | grep -vF "$STAMP") >/dev/null
+}
+
+# --- Upstream and the skip list ---------------------------------------------------------------
+
+group "Self-test"
+self_test
+endgroup
+
+group "Fetch upstream $UPSTREAM"
+git remote get-url limusic >/dev/null 2>&1 || git remote add limusic "https://github.com/$UPSTREAM.git"
+git fetch --no-tags limusic '+refs/heads/master:refs/remotes/limusic/master' '+refs/heads/dev:refs/remotes/limusic/dev'
+echo "limusic/dev    $(git rev-parse --short limusic/dev)"
+echo "limusic/master $(git rev-parse --short limusic/master)"
+# Topify's history starts at one commit importing Limusic, so it shares no commits with upstream.
+# That commit's Limusic-Base trailer names the upstream commit it was taken at: upstream's history
+# up to there is already here.
+limusic_base=$(git log -n1 --grep='^Limusic-Base: ' --format=%B "origin/$BASE" |
+	sed -n 's/^Limusic-Base: \([0-9a-f]\{40\}\)$/\1/p')
+if [ -z "$limusic_base" ] || ! git cat-file -e "$limusic_base^{commit}" 2>/dev/null; then
+	echo "::error::origin/$BASE has no Limusic-Base trailer naming a fetched upstream commit"
+	exit 1
+fi
+echo "Limusic base   ${limusic_base:0:8}"
+cp scripts/rebrand.pl "$TMP/rebrand.pl"
+load_skips
+endgroup
+
+# --- The branch: the open sync PR's, an orphan from a run that could not open one, or a new one ---
+
+group "Choose the branch"
+pr_number= pr_url= branch=
+if [ "$DRY_RUN" != true ]; then
+	prs=$(gh pr list -R "$REPO" --state open --base "$BASE" --limit 100 --json number,headRefName,url)
+	read -r pr_number branch pr_url < <(jq -r '[.[] | select(.headRefName | startswith("upstream/fixes-"))] |
+		sort_by(.number) | first | select(.) | "\(.number) \(.headRefName) \(.url)"' <<<"$prs") || true
+fi
+if [ -n "$pr_number" ]; then
+	echo "Adding to $branch, the branch of the open $pr_url"
+else
+	branch=
+	if [ "$DRY_RUN" != true ]; then
+		for b in $(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/upstream/fixes-*'); do
+			if [ "$(gh pr list -R "$REPO" --head "$b" --state all --json number --jq length)" = 0 ]; then
+				branch=$b
+				echo "Reusing $b: an earlier run pushed it but opened no pull request for it"
+				break
+			fi
+		done
+	fi
+	if [ -z "$branch" ]; then
+		branch="upstream/fixes-$(date -u +%Y-%m-%d)"
+		if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+			branch="$branch-${GITHUB_RUN_NUMBER:-$(date -u +%H%M)}"
+		fi
+		echo "New branch $branch from origin/$BASE"
+	fi
+fi
+if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+	git switch --quiet -C "$branch" "origin/$branch"
+else
+	git switch --quiet -C "$branch" "origin/$BASE"
+fi
+endgroup
+
+# --- What is already here, and what upstream has that we do not --------------------------------
+
+group "Classify upstream commits"
+# Already here: named by a trailer on dev or the branch, or the same patch (`git cherry`).
+for sha in $(git log --format=%B HEAD "origin/$BASE" | trailers); do covered[$sha]=1; done
+for sha in $({
+	git cherry HEAD limusic/dev "$limusic_base"
+	git cherry HEAD limusic/master "$limusic_base"
+} | sed -n 's/^- //p'); do
+	covered[$sha]=1
+done
+mapfile -t commits < <(git rev-list --reverse --date-order --no-merges limusic/dev limusic/master \
+	"^$limusic_base")
+to_pick=() conflicts=() not_applicable=()
+declare -A conflict_why=() tally=()
+for sha in "${commits[@]}"; do
+	subject=$(git log -1 --format=%s "$sha")
+	body=$(git log -1 --format=%B "$sha")
+	IFS=$'\t' read -r v detail <<<"$(verdict "$sha" "$subject" "$body")" || true
+	v=${v:-pick}
+	tally[$v]=$((${tally[$v]:-0} + 1))
+	printf '%-8s %s %s%s\n' "$v" "${sha:0:8}" "$subject" "${detail:+  ($detail)}"
+	case $v in
+	pick)
+		to_pick+=("$sha")
+		# So an upstream cherry-pick of the same fix (dev to master) is not picked twice.
+		for id in "$sha" $(trailers <<<"$body"); do covered[$id]=1; done
+		;;
+	n/a) not_applicable+=("$sha") ;;
+	manual) conflicts+=("$sha") conflict_why[$sha]=$detail ;;
+	esac
+done
+endgroup
+for v in "${!tally[@]}"; do echo "$v: ${tally[$v]}"; done | sort
+
+# --- Cherry-pick ---------------------------------------------------------------------------------
+
+picked_now=()
+for sha in "${to_pick[@]}"; do
+	group "Cherry-pick ${sha:0:8} $(git log -1 --format=%s "$sha")"
+	if "${PICK[@]}" "$sha"; then
+		fixup_head
+		picked_now+=("$sha")
+	else
+		files=$(git diff --name-only --diff-filter=U | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')
+		git cherry-pick --abort
+		if [ -n "$files" ]; then
+			conflicts+=("$sha") conflict_why[$sha]="conflict in $files"
+			echo "::warning::${sha:0:8} conflicts in $files; it goes to the tracking issue"
+		else
+			echo "::notice::${sha:0:8} is already in Topify (its pick is empty); add it to $SKIP_FILE"
+		fi
+	fi
+	endgroup
+done
+ahead=$(git rev-list --count "origin/$BASE..HEAD")
+echo "Picked ${#picked_now[@]} this run; $branch is $ahead commits ahead of $BASE; ${#conflicts[@]} conflicts, ${#not_applicable[@]} not applicable"
+
+group "Open upstream bugs"
+if [ "$DRY_RUN" = true ]; then
+	echo '[]' >"$TMP/bugs.json"
+	echo "Dry run: upstream's open bugs are not fetched"
+else
+	gh issue list -R "$UPSTREAM" --label bug --state open --limit 500 --json number,title,createdAt >"$TMP/bugs.json"
+fi
+bug_count=$(jq length "$TMP/bugs.json")
+# Bugs a pick here already addresses, though upstream keeps them open until a release: a picked
+# commit's "Closes #N" or "Refs #N", or what upstream_refs writes ("Upstream issue:
+# limusic-android N"), names upstream's issue N. As {"N": "<our short sha>"}.
+fixed_here=$(git log -z --format='%h %B' HEAD "origin/$BASE" ^limusic/dev ^limusic/master |
+	perl -0ne 'next unless /^\(cherry picked from commit /m; my ($h) = /^(\S+)/;
+		print "$1 $h\n" while /\b(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\s+#|upstream issue:\s*limusic-android\s+)(\d+)/gi' |
+	jq -Rn '[inputs | split(" ") | {(.[0]): .[1]}] | add // {}')
+# redirect.github.com rather than github.com: a github.com link from here would put a "mentioned
+# this issue" line on every one of upstream's issues. GitHub keeps this host for exactly that.
+jq -r --arg u "$UPSTREAM" --argjson fixed "$fixed_here" 'sort_by(.createdAt) | reverse | .[] |
+	"- [#\(.number)](https://redirect.github.com/\($u)/issues/\(.number)) \(.title | gsub("[\r\n]"; " ") | gsub("(?<c>[@#])"; "\(.c)​")) (opened \(.createdAt[:10]))\($fixed[.number | tostring] // "" | if . == "" then "" else ", named by the pick \(.) here" end)"' \
+	"$TMP/bugs.json" >"$TMP/bugs.md"
+cat "$TMP/bugs.md"
+endgroup
+
+summary() {
+	echo "## Upstream sync$([ "$DRY_RUN" = true ] && echo ' (dry run)')"
+	echo
+	echo "- Branch \`$branch\`: ${#picked_now[@]} fixes picked this run, $ahead commits ahead of \`$BASE\`"
+	echo "- Conflicts: ${#conflicts[@]}; not applicable: ${#not_applicable[@]}; open upstream bugs: $bug_count"
+	[ -n "${pr_url:-}" ] && echo "- Pull request: $pr_url"
+	[ -n "${issue_url:-}" ] && echo "- Tracking issue: $issue_url"
+	return 0
+}
+
+if [ "$DRY_RUN" = true ]; then
+	pr_body >"$TMP/pr.md"
+	issue_body >"$TMP/issue.md"
+	group "Pull request body (not sent)"; cat "$TMP/pr.md"; endgroup
+	group "Issue body (not sent)"; cat "$TMP/issue.md"; endgroup
+	{
+		summary
+		printf '\n<details><summary>Pull request body</summary>\n\n'; cat "$TMP/pr.md"; printf '\n</details>\n'
+		printf '\n<details><summary>Issue body</summary>\n\n'; cat "$TMP/issue.md"; printf '\n</details>\n'
+	} >>"$SUMMARY"
+	echo "Dry run: nothing pushed, no pull request or issue touched."
+	exit 0
+fi
+
+# --- Publish -------------------------------------------------------------------------------------
+
+status=0
+
+group "Label and tracking issue"
+labels=$(gh label list -R "$REPO" --limit 500 --json name --jq '.[].name')
+if ! grep -qx "$LABEL" <<<"$labels"; then
+	gh label create "$LABEL" -R "$REPO" --color 5319e7 --description "From upstream Limusic, kept by upstream-sync.yml"
+fi
+issues=$(gh issue list -R "$REPO" --state all --limit 1000 --json number,title,state)
+read -r issue_number issue_state < <(jq -r --arg t "$ISSUE_TITLE" '[.[] | select(.title == $t)] |
+	sort_by(.state != "OPEN", .number) | first | select(.) | "\(.number) \(.state)"' <<<"$issues") || true
+if [ -z "${issue_number:-}" ]; then
+	issue_url=$(gh issue create -R "$REPO" --title "$ISSUE_TITLE" --label "$LABEL" --body "Filled in by upstream-sync.yml in a moment.")
+	issue_number=${issue_url##*/} issue_state=OPEN
+	echo "Opened $issue_url"
+else
+	issue_url="$SERVER/$REPO/issues/$issue_number"
+	echo "Found $issue_url ($issue_state)"
+fi
+endgroup
+
+pushed=
+if [ ${#picked_now[@]} -gt 0 ]; then
+	group "Push $branch"
+	git push origin "HEAD:refs/heads/$branch"
+	pushed=1
+	endgroup
+fi
+
+if [ "$ahead" -gt 0 ]; then
+	group "Pull request"
+	pr_body >"$TMP/pr.md"
+	if [ -n "$pr_number" ]; then
+		if same_body "$TMP/pr.md" "$(gh pr view "$pr_number" -R "$REPO" --json body --jq .body)"; then
+			echo "$pr_url is up to date"
+		else
+			gh pr edit "$pr_number" -R "$REPO" --body-file "$TMP/pr.md" >/dev/null
+			echo "Updated $pr_url"
+		fi
+	elif out=$(gh pr create -R "$REPO" --base "$BASE" --head "$branch" --title "fix: upstream fixes ${branch#upstream/fixes-}" \
+		--label "$LABEL" --body-file "$TMP/pr.md" 2>&1); then
+		pr_url=$(grep -o 'https://[^ ]*/pull/[0-9]*' <<<"$out" | tail -n1)
+		pr_number=${pr_url##*/}
+		echo "Opened $pr_url"
+	else
+		echo "$out"
+		echo "::error::Could not open the pull request for $branch. If GitHub says Actions may not create pull requests, turn on Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open it by hand: $SERVER/$REPO/compare/$BASE...$branch"
+		status=1
+	fi
+	endgroup
+fi
+
+group "Update the tracking issue"
+issue_body >"$TMP/issue.md"
+if same_body "$TMP/issue.md" "$(gh issue view "$issue_number" -R "$REPO" --json body --jq .body)"; then
+	echo "$issue_url is up to date"
+else
+	gh issue edit "$issue_number" -R "$REPO" --add-label "$LABEL" --body-file "$TMP/issue.md" >/dev/null
+	echo "Updated $issue_url"
+fi
+# Closing it does not silence it for good: a new fix to port by hand opens it again.
+if [ "$issue_state" != OPEN ] && [ ${#conflicts[@]} -gt 0 ]; then
+	gh issue reopen "$issue_number" -R "$REPO"
+fi
+endgroup
+
+if [ -n "$pushed" ]; then
+	group "Dispatch checks on $branch"
+	gh workflow run checks.yml -R "$REPO" --ref "$branch"
+	echo "Dispatched checks.yml: $SERVER/$REPO/actions/workflows/checks.yml?query=branch%3A$branch"
+	endgroup
+fi
+
+summary >>"$SUMMARY"
+exit "$status"

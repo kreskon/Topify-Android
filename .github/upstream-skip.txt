@@ -1,0 +1,11 @@
+# Upstream Limusic for Android commits that .github/workflows/upstream-sync.yml must not cherry-pick.
+#
+# One entry per line, then `#` and the reason, which is required:
+#   <sha>      # reason   a commit, 7 to 40 hex characters, matched as a prefix
+#   /<regex>/  # reason   an extended regex matched against the commit subject (no `#` in it)
+#
+# Add a fix here when Topify does not want it, or when it was ported by hand without a
+# `(cherry picked from commit ...)` trailer. Delete a line and the next run tries it again.
+
+# Version bumps carry no fix, whatever type their subject claims.
+/^[a-z]+(\([^)]*\))?!?: bump (to|version)/  # version bump
