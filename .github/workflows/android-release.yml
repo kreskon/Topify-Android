@@ -15,7 +15,9 @@ name: Android release
 #
 # Requires repo secrets:
 #   SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD
-#   LASTFM_API_KEY, LASTFM_SECRET (optional: without them the build hides Last.fm)
+#   LASTFM_API_KEY, LASTFM_API_SECRET (optional: without them the build hides Last.fm)
+# and the repo variable SIGNING_CERT_SHA256: the SHA-256 of the signing certificate, as
+# `keytool -list -v` or `apksigner verify --print-certs` prints it (colons and case do not matter).
 on:
   workflow_dispatch:
     inputs:
@@ -39,7 +41,7 @@ concurrency:
 env:
   # The certificate every installed copy was signed with. Android refuses an update signed by any
   # other key, so a build that doesn't match must never reach a release.
-  CERT_SHA256: 731e7326ea012e79a14e0df2317de14932cf0dd9b16f42ee8fb78e9e7d0906f8
+  CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
 
 jobs:
   build:
@@ -83,9 +85,14 @@ jobs:
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_API_SECRET }}
         run: |
           [ -n "$KEYSTORE" ] || { echo "::error::SIGNING_KEYSTORE_BASE64 is not set"; exit 1; }
+          # apksigner prints the digest as lowercase hex, keytool as uppercase pairs with colons.
+          CERT="$(printf '%s' "$CERT_SHA256" | tr -d ': \t\r\n' | tr 'A-F' 'a-f')"
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]] \
+            || { echo "::error::the SIGNING_CERT_SHA256 repo variable is not set to a SHA-256 digest"; exit 1; }
+          echo "CERT=$CERT" >> "$GITHUB_ENV"
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/topify.jks"
           cat > "$RUNNER_TEMP/signing.properties" <<EOF
           storeFile=$RUNNER_TEMP/topify.jks
@@ -118,7 +125,7 @@ jobs:
             apk="androidApp/build/outputs/apk/release/androidApp-$abi-release.apk"
             [ -f "$apk" ] || { echo "::error::missing $apk"; exit 1; }
             cert="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
-            [ "$cert" = "$CERT_SHA256" ] || { echo "::error::$apk is signed with $cert, not the Topify key"; exit 1; }
+            [ "$cert" = "$CERT" ] || { echo "::error::$apk is signed with $cert, not the Topify key"; exit 1; }
             cp "$apk" "out/topify-$VERSION-$abi.apk"
           done
           ls -l out
