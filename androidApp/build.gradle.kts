@@ -143,6 +143,11 @@ android {
             // dropped here. Desktop is untouched: its jars keep the resources and kuromoji's
             // default classpath resolver keeps working there.
             excludes += "com/atilika/kuromoji/ipadic/*.bin"
+            // BouncyCastle comes with PipePipeExtractor, and the lookup tables of its Picnic
+            // signatures are 1.2 MB of every APK. Nothing here signs with Picnic: R8 drops all of
+            // BouncyCastle from a release build, but a jar's resources are packaged whatever
+            // happens to its classes.
+            excludes += "org/bouncycastle/pqc/legacy/picnic/*.properties"
         }
     }
     compileOptions {
