@@ -63,7 +63,6 @@ fun TopifyNavigationBar(
     compact: Boolean = false,
     onReselect: (KClass<*>) -> Unit = {},
 ) {
-    @Suppress("RestrictedApi")
     val backStack by navController.currentBackStack.collectAsState()
     val tabEntry = backStack.indexOfLast { topifyTabIndex(it.destination, tabs) >= 0 }
     val stackTab = backStack.getOrNull(tabEntry)?.destination?.let { topifyTabIndex(it, tabs) } ?: -1

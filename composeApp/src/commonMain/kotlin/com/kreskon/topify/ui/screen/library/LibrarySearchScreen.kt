@@ -27,14 +27,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.kreskon.topify.extension.copy
 import com.kreskon.topify.common.LibraryChipType
 import com.kreskon.topify.domain.data.entities.AlbumEntity
 import com.kreskon.topify.domain.data.entities.ArtistEntity
@@ -46,6 +47,8 @@ import com.kreskon.topify.domain.data.model.searchResult.artists.ArtistsResult
 import com.kreskon.topify.domain.data.model.searchResult.playlists.PlaylistsResult
 import com.kreskon.topify.domain.data.type.ArtistType
 import com.kreskon.topify.domain.data.type.PlaylistType
+import com.kreskon.topify.domain.utils.LocalResource
+import com.kreskon.topify.extension.copy
 import com.kreskon.topify.ui.component.ArtistFullWidthItems
 import com.kreskon.topify.ui.component.CenterLoadingBox
 import com.kreskon.topify.ui.component.Chip
@@ -62,246 +65,213 @@ import com.kreskon.topify.ui.icon.PeopleAlt
 import com.kreskon.topify.ui.icon.QueueMusic
 import com.kreskon.topify.ui.navigation.destination.list.ArtistDestination
 import com.kreskon.topify.viewModel.LibraryViewModel
+import com.kreskon.topify.viewModel.SharedViewModel
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.albums
 import topify.composeapp.generated.resources.all
 import topify.composeapp.generated.resources.artists
-import topify.composeapp.generated.resources.playlists
-import topify.composeapp.generated.resources.search
 import topify.composeapp.generated.resources.no_results_found
+import topify.composeapp.generated.resources.playlists
 import topify.composeapp.generated.resources.songs
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
+import org.koin.compose.koinInject
 
-enum class LibrarySearchFilter {
-    ALL,
-    PLAYLISTS,
-    ALBUMS,
-    ARTISTS,
-    SONGS,
+enum class LibrarySearchFilter(
+    val label: StringResource,
+    val icon: ImageVector,
+) {
+    ALL(Res.string.all, TopifyIcons.GridView),
+    PLAYLISTS(Res.string.playlists, TopifyIcons.QueueMusic),
+    ALBUMS(Res.string.albums, TopifyIcons.Album),
+    ARTISTS(Res.string.artists, TopifyIcons.PeopleAlt),
+    SONGS(Res.string.songs, TopifyIcons.LibraryMusic),
+    ;
+
+    fun shows(kind: LibrarySearchFilter) = this == ALL || this == kind
 }
+
+private const val ALL_PREVIEW = 5
 
 private data class SearchState(
     val filter: LibrarySearchFilter,
     val loading: Boolean,
     val hasResults: Boolean,
-    val blank: Boolean,
 )
 
+/**
+ * Library search: songs, artists, playlists and albums of the library, narrowed by name as you type.
+ * [viewModel] is the Library page's own, so the lists it already loaded are searched without
+ * fetching them again.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibrarySearchScreen(
     innerPadding: PaddingValues,
     navController: NavController,
+    viewModel: LibraryViewModel,
     initialFilter: String? = null,
-    viewModel: LibraryViewModel = koinViewModel(),
+    sharedViewModel: SharedViewModel = koinInject(),
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable(initialFilter) {
-        mutableStateOf(
-            initialFilter?.let { val chip = LibraryChipType.fromStringValue(it); chip?.toSearchFilter() } ?: LibrarySearchFilter.ALL
-        )
+        mutableStateOf(initialFilter?.let { LibraryChipType.fromStringValue(it) }?.toSearchFilter() ?: LibrarySearchFilter.ALL)
     }
 
-    val filteredSongs by viewModel.filteredSongs.collectAsStateWithLifecycle()
-    val filteredPlaylists by viewModel.filteredPlaylists.collectAsStateWithLifecycle()
-    val filteredAlbums by viewModel.filteredAlbums.collectAsStateWithLifecycle()
-    val filteredArtists by viewModel.filteredArtists.collectAsStateWithLifecycle()
-    val isLibraryLoading by viewModel.isLibraryLoading.collectAsStateWithLifecycle()
+    val loggedIn by viewModel.youtubeLoggedIn.collectAsStateWithLifecycle(initialValue = false)
+    val songs by viewModel.songs.collectAsStateWithLifecycle()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val artists by viewModel.artists.collectAsStateWithLifecycle()
+    val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
+    val yourLocalPlaylist by viewModel.yourLocalPlaylist.collectAsStateWithLifecycle()
+    val youTubePlaylist by viewModel.youTubePlaylist.collectAsStateWithLifecycle()
+    val savedPlaylists by viewModel.savedPlaylists.collectAsStateWithLifecycle()
+    val favoritePodcasts by viewModel.favoritePodcasts.collectAsStateWithLifecycle()
+    val createdPlaylists by sharedViewModel.createdPlaylists.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlayingVideoId.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.loadAllLibraryData()
-    }
+    LaunchedEffect(Unit) { viewModel.loadAllLibraryData() }
 
-    val listState = rememberLazyListState()
-    LaunchedEffect(selectedFilter, searchQuery) {
-        listState.scrollToItem(0)
-    }
+    // Keyboards add a space after a picked suggestion.
+    val query = searchQuery.trim()
+    val wantsSongs = query.isNotEmpty() && selectedFilter.shows(LibrarySearchFilter.SONGS)
+    // Keyed on songs too: a walk cut short by a page the Songs tab still had on its way picks up again.
+    LaunchedEffect(wantsSongs, songs) { if (wantsSongs) viewModel.loadAllSongs() }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         CollectionSearchRow(
             query = searchQuery,
-            onQueryChange = { query ->
-                searchQuery = query
-                viewModel.setLibrarySearchQuery(query)
-            },
-            onClose = {
-                viewModel.setLibrarySearchQuery("")
-                navController.popBackStack()
-            },
+            onQueryChange = { searchQuery = it },
+            onClose = { navController.popBackStack() },
+            // ✕ empties the box; on an empty box it leaves, like back.
+            onClear = { if (searchQuery.isEmpty()) navController.popBackStack() else searchQuery = "" },
             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
 
-        val scrollState = rememberScrollState()
         Row(
-            modifier = Modifier
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 15.dp, vertical = 6.dp),
+            modifier =
+                Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 15.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Chip(
-                isAnimated = false,
-                isSelected = selectedFilter == LibrarySearchFilter.ALL,
-                text = stringResource(Res.string.all),
-                icon = TopifyIcons.GridView,
-            ) { selectedFilter = LibrarySearchFilter.ALL }
-
-            Chip(
-                isAnimated = false,
-                isSelected = selectedFilter == LibrarySearchFilter.PLAYLISTS,
-                text = stringResource(Res.string.playlists),
-                icon = TopifyIcons.QueueMusic,
-            ) { selectedFilter = LibrarySearchFilter.PLAYLISTS }
-
-            Chip(
-                isAnimated = false,
-                isSelected = selectedFilter == LibrarySearchFilter.ALBUMS,
-                text = stringResource(Res.string.albums),
-                icon = TopifyIcons.Album,
-            ) { selectedFilter = LibrarySearchFilter.ALBUMS }
-
-            Chip(
-                isAnimated = false,
-                isSelected = selectedFilter == LibrarySearchFilter.ARTISTS,
-                text = stringResource(Res.string.artists),
-                icon = TopifyIcons.PeopleAlt,
-            ) { selectedFilter = LibrarySearchFilter.ARTISTS }
-
-            Chip(
-                isAnimated = false,
-                isSelected = selectedFilter == LibrarySearchFilter.SONGS,
-                text = stringResource(Res.string.songs),
-                icon = TopifyIcons.LibraryMusic,
-            ) { selectedFilter = LibrarySearchFilter.SONGS }
+            LibrarySearchFilter.entries.forEach { filter ->
+                Chip(
+                    isAnimated = false,
+                    isSelected = selectedFilter == filter,
+                    text = stringResource(filter.label),
+                    icon = filter.icon,
+                ) { selectedFilter = filter }
+            }
         }
 
-        if (searchQuery.isBlank()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(Res.string.search),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        val foundSongs =
+            remember(songs, query) {
+                songs.data.orEmpty().filter { track ->
+                    track.title.contains(query, ignoreCase = true) ||
+                        track.artists?.any { it.name.contains(query, ignoreCase = true) } == true ||
+                        track.album?.name?.contains(query, ignoreCase = true) == true
+                }
             }
-        } else {
-            val showPlaylists = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.PLAYLISTS
-            val showAlbums = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.ALBUMS
-            val showArtists = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.ARTISTS
-            val showSongs = selectedFilter == LibrarySearchFilter.ALL || selectedFilter == LibrarySearchFilter.SONGS
+        val foundArtists =
+            remember(artists, subscriptions, query) {
+                (artists.data.orEmpty() + subscriptions.data.orEmpty())
+                    .distinctBy { it.channelId() }
+                    .filter { it.artistName().contains(query, ignoreCase = true) }
+            }
+        val foundPlaylists =
+            remember(yourLocalPlaylist, youTubePlaylist, createdPlaylists, savedPlaylists, favoritePodcasts, loggedIn, query) {
+                val all =
+                    libraryPlaylists(loggedIn, yourLocalPlaylist.data.orEmpty(), youTubePlaylist.data.orEmpty(), createdPlaylists, savedPlaylists) +
+                        favoritePodcasts.data.orEmpty()
+                all.distinctBy { it.playlistBrowseId() }.filter { it.playlistTitle().contains(query, ignoreCase = true) }
+            }
+        val foundAlbums =
+            remember(albums, query) {
+                albums.data.orEmpty().filter { it.playlistTitle().contains(query, ignoreCase = true) }
+            }
 
-            val hasResults = (showPlaylists && filteredPlaylists.isNotEmpty()) ||
-                    (showAlbums && filteredAlbums.isNotEmpty()) ||
-                    (showArtists && filteredArtists.isNotEmpty()) ||
-                    (showSongs && filteredSongs.isNotEmpty())
+        val filter = selectedFilter
+        val hasResults =
+            (filter.shows(LibrarySearchFilter.SONGS) && foundSongs.isNotEmpty()) ||
+                (filter.shows(LibrarySearchFilter.ARTISTS) && foundArtists.isNotEmpty()) ||
+                (filter.shows(LibrarySearchFilter.PLAYLISTS) && foundPlaylists.isNotEmpty()) ||
+                (filter.shows(LibrarySearchFilter.ALBUMS) && foundAlbums.isNotEmpty())
+        val loading = listOf(songs, albums, artists, yourLocalPlaylist).any { it is LocalResource.Loading }
 
-            AnimatedContent(
-                targetState = SearchState(
-                    filter = selectedFilter,
-                    loading = isLibraryLoading && !hasResults,
-                    hasResults = hasResults,
-                    blank = false
-                ),
-                transitionSpec = { fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200)) },
-                label = "LibrarySearchAnimation"
-            ) { state ->
-                val filter = state.filter
-                val activeShowPlaylists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.PLAYLISTS
-                val activeShowAlbums = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ALBUMS
-                val activeShowArtists = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.ARTISTS
-                val activeShowSongs = filter == LibrarySearchFilter.ALL || filter == LibrarySearchFilter.SONGS
-
-                if (state.loading) {
-                    CenterLoadingBox(modifier = Modifier.fillMaxSize())
-                } else if (!state.hasResults) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.no_results_found),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
+        AnimatedContent(
+            targetState = SearchState(filter, loading = loading && !hasResults, hasResults = hasResults),
+            transitionSpec = { fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200)) },
+            label = "LibrarySearchAnimation",
+        ) { state ->
+            when {
+                state.loading -> CenterLoadingBox(modifier = Modifier.fillMaxSize())
+                !state.hasResults -> CenteredNote(stringResource(Res.string.no_results_found), innerPadding)
+                else -> {
+                    // One per list: the outgoing and incoming lists are both on screen while they fade.
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(query) { listState.scrollToItem(0) }
+                    val headed = state.filter == LibrarySearchFilter.ALL
+                    // Before anything is typed, All is a preview of each kind; a header opens the rest.
+                    val cap = if (headed && query.isEmpty()) ALL_PREVIEW else Int.MAX_VALUE
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
                         contentPadding = innerPadding.copy(top = 0.dp),
                     ) {
-                        if (activeShowSongs && filteredSongs.isNotEmpty()) {
-                            if (filter == LibrarySearchFilter.ALL) {
+                        if (state.filter.shows(LibrarySearchFilter.SONGS) && foundSongs.isNotEmpty()) {
+                            if (headed) {
                                 item(key = "header_songs") {
-                                    LibrarySectionHeader(
-                                        icon = TopifyIcons.LibraryMusic,
-                                        title = stringResource(Res.string.songs),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
-                                        onMore = { selectedFilter = LibrarySearchFilter.SONGS },
-                                    )
+                                    SectionHeader(LibrarySearchFilter.SONGS, Modifier.animateItem()) {
+                                        selectedFilter = LibrarySearchFilter.SONGS
+                                    }
                                 }
                             }
-                            items(filteredSongs, key = { "song_${it.videoId}" }) { track ->
+                            items(foundSongs.take(cap), key = { "song_${it.videoId}" }) { track ->
                                 SongFullWidthItems(
                                     track = track,
                                     isPlaying = track.videoId == nowPlaying,
                                     modifier = Modifier.animateItem(),
-                                    onClickListener = { videoId ->
-                                        viewModel.playSong(videoId)
-                                    },
+                                    onClickListener = { videoId -> viewModel.playSong(videoId) },
                                 )
                             }
                         }
 
-                        if (activeShowArtists && filteredArtists.isNotEmpty()) {
-                            if (filter == LibrarySearchFilter.ALL) {
+                        if (state.filter.shows(LibrarySearchFilter.ARTISTS) && foundArtists.isNotEmpty()) {
+                            if (headed) {
                                 item(key = "header_artists") {
-                                    LibrarySectionHeader(
-                                        icon = TopifyIcons.PeopleAlt,
-                                        title = stringResource(Res.string.artists),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
-                                        onMore = { selectedFilter = LibrarySearchFilter.ARTISTS },
-                                    )
+                                    SectionHeader(LibrarySearchFilter.ARTISTS, Modifier.animateItem()) {
+                                        selectedFilter = LibrarySearchFilter.ARTISTS
+                                    }
                                 }
                             }
-                            items(filteredArtists, key = { "artist_${it.artistChannelId()}" }) { artist ->
+                            items(foundArtists.take(cap), key = { "artist_${it.channelId()}" }) { artist ->
                                 ArtistFullWidthItems(
                                     data = artist,
-                                    subtitle = (artist as? ArtistsResult)?.category?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.artists),
+                                    subtitle = (artist as? ArtistsResult)?.category?.takeIf { it.isNotEmpty() },
                                     modifier = Modifier.animateItem(),
                                     onClickListener = {
-                                        val id = artist.artistChannelId()
-                                        if (id.isNotEmpty()) {
-                                            navController.navigate(ArtistDestination(channelId = id))
-                                        }
+                                        val id = artist.channelId()
+                                        if (id.isNotEmpty()) navController.navigate(ArtistDestination(channelId = id))
                                     },
                                 )
                             }
                         }
 
-                        if (activeShowPlaylists && filteredPlaylists.isNotEmpty()) {
-                            if (filter == LibrarySearchFilter.ALL) {
+                        if (state.filter.shows(LibrarySearchFilter.PLAYLISTS) && foundPlaylists.isNotEmpty()) {
+                            if (headed) {
                                 item(key = "header_playlists") {
-                                    LibrarySectionHeader(
-                                        icon = TopifyIcons.QueueMusic,
-                                        title = stringResource(Res.string.playlists),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
-                                        onMore = { selectedFilter = LibrarySearchFilter.PLAYLISTS },
-                                    )
+                                    SectionHeader(LibrarySearchFilter.PLAYLISTS, Modifier.animateItem()) {
+                                        selectedFilter = LibrarySearchFilter.PLAYLISTS
+                                    }
                                 }
                             }
-                            items(filteredPlaylists, key = { "playlist_${it.playlistBrowseId()}" }) { playlist ->
+                            items(foundPlaylists.take(cap), key = { "playlist_${it.playlistBrowseId()}" }) { playlist ->
                                 PlaylistFullWidthItems(
                                     data = playlist,
                                     modifier = Modifier.animateItem(),
@@ -310,18 +280,15 @@ fun LibrarySearchScreen(
                             }
                         }
 
-                        if (activeShowAlbums && filteredAlbums.isNotEmpty()) {
-                            if (filter == LibrarySearchFilter.ALL) {
+                        if (state.filter.shows(LibrarySearchFilter.ALBUMS) && foundAlbums.isNotEmpty()) {
+                            if (headed) {
                                 item(key = "header_albums") {
-                                    LibrarySectionHeader(
-                                        icon = TopifyIcons.Album,
-                                        title = stringResource(Res.string.albums),
-                                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).animateItem(),
-                                        onMore = { selectedFilter = LibrarySearchFilter.ALBUMS },
-                                    )
+                                    SectionHeader(LibrarySearchFilter.ALBUMS, Modifier.animateItem()) {
+                                        selectedFilter = LibrarySearchFilter.ALBUMS
+                                    }
                                 }
                             }
-                            items(filteredAlbums, key = { "album_${it.playlistBrowseId()}" }) { album ->
+                            items(foundAlbums.take(cap), key = { "album_${it.playlistBrowseId()}" }) { album ->
                                 PlaylistFullWidthItems(
                                     data = album,
                                     modifier = Modifier.animateItem(),
@@ -336,26 +303,69 @@ fun LibrarySearchScreen(
     }
 }
 
-private fun ArtistType.artistChannelId(): String = when (this) {
-    is ArtistEntity -> channelId
-    is ArtistsResult -> browseId
-    else -> ""
+@Composable
+private fun SectionHeader(
+    kind: LibrarySearchFilter,
+    modifier: Modifier,
+    onMore: () -> Unit,
+) {
+    LibrarySectionHeader(
+        icon = kind.icon,
+        title = stringResource(kind.label),
+        modifier = modifier.padding(top = 4.dp, bottom = 4.dp),
+        onMore = onMore,
+    )
 }
 
-private fun PlaylistType.playlistBrowseId(): String = when (this) {
-    is LocalPlaylistEntity -> id.toString()
-    is PlaylistsResult -> browseId
-    is AlbumEntity -> browseId
-    is PlaylistEntity -> id
-    is PodcastsEntity -> podcastId
-    is AlbumsResult -> browseId
-    else -> ""
+@Composable
+private fun CenteredNote(
+    text: String,
+    innerPadding: PaddingValues,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(innerPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
+private fun PlaylistType.playlistTitle(): String =
+    when (this) {
+        is LocalPlaylistEntity -> title
+        is PlaylistsResult -> title
+        is AlbumEntity -> title
+        is PlaylistEntity -> title
+        is PodcastsEntity -> title
+        is AlbumsResult -> title
+        else -> ""
+    }
+
+private fun PlaylistType.playlistBrowseId(): String =
+    when (this) {
+        is LocalPlaylistEntity -> id.toString()
+        is PlaylistsResult -> browseId
+        is AlbumEntity -> browseId
+        is PlaylistEntity -> id
+        is PodcastsEntity -> podcastId
+        is AlbumsResult -> browseId
+        else -> ""
+    }
+
+private fun ArtistType.artistName(): String =
+    when (this) {
+        is ArtistEntity -> name
+        is ArtistsResult -> artist
+        else -> ""
+    }
+
+// Podcasts are searched with the playlists. Downloads holds albums and playlists alike, so it opens
+// on everything. shortcut: a download that isn't saved to the library isn't searched; add
+// downloadedPlaylist to the playlists and albums if someone misses it.
 private fun LibraryChipType.toSearchFilter(): LibrarySearchFilter =
     when (this) {
-        LibraryChipType.YOUR_LIBRARY -> LibrarySearchFilter.ALL
-        LibraryChipType.LOCAL_PLAYLIST, LibraryChipType.DOWNLOADED_PLAYLIST, LibraryChipType.FAVORITE_PODCAST -> LibrarySearchFilter.PLAYLISTS
+        LibraryChipType.YOUR_LIBRARY, LibraryChipType.DOWNLOADED_PLAYLIST -> LibrarySearchFilter.ALL
+        LibraryChipType.LOCAL_PLAYLIST, LibraryChipType.FAVORITE_PODCAST -> LibrarySearchFilter.PLAYLISTS
         LibraryChipType.ALBUMS -> LibrarySearchFilter.ALBUMS
         LibraryChipType.ARTISTS -> LibrarySearchFilter.ARTISTS
         LibraryChipType.SONGS -> LibrarySearchFilter.SONGS
