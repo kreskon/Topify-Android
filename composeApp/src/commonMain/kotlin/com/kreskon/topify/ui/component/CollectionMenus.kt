@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.browse.playlist.PlaylistState
 import com.kreskon.topify.domain.manager.DataStoreManager
+import com.kreskon.topify.domain.repository.PlaylistRepository
 import com.kreskon.topify.expect.ui.persistPickedImage
 import com.kreskon.topify.viewModel.AlbumUIState
 import com.kreskon.topify.viewModel.AlbumViewModel
@@ -91,7 +92,9 @@ fun PlaylistMenu(
     var saveTracks by remember { mutableStateOf<List<Track>?>(null) }
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    if (!menu && !fetching && saveTracks == null && !editing && !deleting) LaunchedEffect(Unit) { onClose() }
+    var collabChanged by remember { mutableStateOf(false) }
+    var collabBusy by remember { mutableStateOf(false) }
+    if (!menu && !fetching && saveTracks == null && !editing && !deleting && !collabBusy) LaunchedEffect(Unit) { onClose() }
 
     // Liked Music (LM) is a playlist YouTube fills from ratings: no edit, no delete.
     val own = (data.owned || isYourYouTubePlaylist) && !data.isRadio && data.id.removePrefix("VL") != "LM"
@@ -133,11 +136,36 @@ fun PlaylistMenu(
             description = loaded.description.orEmpty(),
             privacy = loaded.privacy ?: "PRIVATE",
             thumbnail = loaded.thumbnail,
-            onDismiss = { editing = false },
+            collaborative = loaded.collaborative,
+            onSetCollaboration = { enabled, makeUnlisted, rotating, onResult ->
+                collabBusy = true
+                viewModel.setPlaylistCollaboration(enabled, makeUnlisted, rotating) { link, error ->
+                    collabBusy = false
+                    // Left unlisted is a change too: the page reads its privacy again.
+                    if (error == null || error == PlaylistRepository.COLLAB_LEFT_UNLISTED) {
+                        if (editing) {
+                            collabChanged = true
+                        } else {
+                            viewModel.refresh()
+                            sharedViewModel.youTubePlaylistsChanged()
+                        }
+                    }
+                    onResult(link, error)
+                }
+            },
+            onDismiss = {
+                editing = false
+                if (collabChanged) {
+                    collabChanged = false
+                    viewModel.refresh()
+                    sharedViewModel.youTubePlaylistsChanged()
+                }
+            },
             onSave = { title, description, privacy, cover, onResult ->
                 viewModel.editPlaylist(title, description, privacy, cover) { ok ->
                     onResult(ok)
                     if (ok) {
+                        collabChanged = false
                         editing = false
                         sharedViewModel.youTubePlaylistsChanged()
                     }
