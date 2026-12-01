@@ -92,10 +92,12 @@ import com.kreskon.topify.ui.icon.Album
 import com.kreskon.topify.ui.icon.PeopleAlt
 import com.kreskon.topify.ui.icon.LibraryMusic
 import com.kreskon.topify.ui.icon.TopifyIcons
+import com.kreskon.topify.ui.icon.Search
 import com.kreskon.topify.ui.icon.Sync
 import com.kreskon.topify.ui.navigation.destination.home.ListenTogetherDestination
 import com.kreskon.topify.ui.navigation.destination.home.NotificationDestination
 import com.kreskon.topify.ui.navigation.destination.home.RecentlySongsDestination
+import com.kreskon.topify.ui.navigation.destination.library.LibrarySearchDestination
 import com.kreskon.topify.viewModel.LibraryViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import dev.chrisbanes.haze.HazeInput
@@ -474,6 +476,9 @@ fun LibraryScreen(
                         )
                     }
                 }
+            }
+            RippleIconButton(imageVector = TopifyIcons.Search, tint = MaterialTheme.colorScheme.onBackground) {
+                viewModel.openSearchWithCurrentFilter(navController, currentFilter, lockedChip)
             }
             RippleIconButton(imageVector = TopifyIcons.Add, tint = MaterialTheme.colorScheme.onBackground) {
                 showAddSheet = true
