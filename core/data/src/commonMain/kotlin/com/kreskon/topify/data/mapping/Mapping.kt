@@ -157,7 +157,8 @@ internal fun YouTubeInitialPage.toTrack(): Track {
         artists =
             listOf(
                 Artist(
-                    name = initialPage.videoDetails?.author ?: "",
+                    // An auto-generated track's channel is "<artist> - Topic"; the artist is the name.
+                    name = initialPage.videoDetails?.author?.removeSuffix(" - Topic")?.trim() ?: "",
                     id = initialPage.videoDetails?.channelId,
                 ),
             ),

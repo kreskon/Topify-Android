@@ -45,6 +45,7 @@ import com.kreskon.topify.media3.audio.SleepFadeAudioProcessor
 import com.kreskon.topify.media3.service.mediasourcefactory.isLiveStreamDetected
 import com.kreskon.topify.media3.service.mediasourcefactory.refusalReason
 import com.kreskon.topify.media3.service.mediasourcefactory.MergingMediaSourceFactory
+import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -2001,7 +2002,7 @@ internal class CrossfadeExoPlayerAdapter(
                     // again builds an HLS source instead — see LiveStreamDetectedException. Not a
                     // retry, and not counted as one: it is a different source, not the same one again.
                     if (error.isLiveStreamDetected() && currentVideoId != null) {
-                        Logger.i(TAG, "$currentVideoId is a live stream; loading it again as HLS")
+                        Logger.i(TAG, "$currentVideoId plays from HLS (live, or files cut off); loading it again as HLS")
                         coroutineScope.launch {
                             precachedPlayers.remove(currentVideoId)?.player?.release()
                             loadAndPlayTrackInternal(localCurrentMediaItemIndex, 0L, shouldPlay = true)
@@ -2238,7 +2239,10 @@ internal class CrossfadeExoPlayerAdapter(
                 currentPlayer?.currentMediaItem?.mediaId == current.mediaId &&
                 !isCurrentTrackVideo() &&
                 !isNextTrackVideo() &&
-                !isCurrentTrackLive()
+                !isCurrentTrackLive() &&
+                // An HLS audio fallback (#802) is never joined, nor joined onto: its own source only.
+                !HlsAudioFallbacks.isActive(current.mediaId) &&
+                playlist.getOrNull(getNextMediaItemIndex())?.mediaId?.let(HlsAudioFallbacks::isActive) != true
         return joinsGaplessly(crossfadeEnabled, isWithinAlbum(), crossfadeSuppressed, eligible)
     }
 
