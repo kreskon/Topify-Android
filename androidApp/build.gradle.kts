@@ -28,6 +28,7 @@ fun versionCodeOf(name: String): Int {
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -150,6 +151,18 @@ android {
     }
 }
 
+// The two build types the Baseline Profile plugin adds (nonMinifiedRelease records the profile,
+// benchmarkRelease is release made profileable for measuring) take release's signing by default.
+// They never leave the workstation, so the debug key signs them: generating a profile or
+// benchmarking must not need the app's key, and must not install over the real app unnoticed.
+androidComponents {
+    onVariants { variant ->
+        if (variant.buildType == "nonMinifiedRelease" || variant.buildType == "benchmarkRelease") {
+            variant.signingConfig.setConfig(android.signingConfigs.getByName("debug"))
+        }
+    }
+}
+
 dependencies {
     coreLibraryDesugaring(libs.desugaring)
     val debugImplementation = "debugImplementation"
@@ -177,4 +190,10 @@ dependencies {
     implementation(projects.ktorExt)
 
     implementation(projects.crashlyticsEmpty)
+
+    // Baseline Profile: :baselineprofile generates it (./gradlew :androidApp:generateBaselineProfile),
+    // AGP compiles the committed src/release/generated/baselineProfiles into the APK, and
+    // profileinstaller hands it to ART on the phone, since a sideloaded APK has no Play Store to.
+    implementation(libs.profileinstaller)
+    baselineProfile(projects.baselineprofile)
 }
