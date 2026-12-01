@@ -25,6 +25,8 @@ import com.kreskon.topify.kotlinytmusicscraper.models.body.NextBody
 import com.kreskon.topify.kotlinytmusicscraper.models.body.PlayerBody
 import com.kreskon.topify.kotlinytmusicscraper.models.body.SearchBody
 import com.kreskon.topify.kotlinytmusicscraper.models.response.DownloadProgress
+import com.kreskon.topify.kotlinytmusicscraper.parser.closeToContributionsAction
+import com.kreskon.topify.kotlinytmusicscraper.parser.createCollaborationInviteLinkAction
 import com.kreskon.topify.kotlinytmusicscraper.utils.parseCookieString
 import com.kreskon.topify.kotlinytmusicscraper.utils.sha1
 import com.kreskon.topify.ktorext.curl.CurlLogger
@@ -483,6 +485,30 @@ class Ytmusic {
             ),
         )
     }
+
+    suspend fun createPlaylistCollaborationInviteLink(playlistId: String) =
+        httpClient.post("browse/edit_playlist") {
+            ytClient(WEB_REMIX, setLogin = true)
+            setBody(
+                EditPlaylistBody(
+                    context = WEB_REMIX.toContext(locale, visitorData),
+                    playlistId = playlistId.removePrefix("VL"),
+                    actions = listOf(createCollaborationInviteLinkAction()),
+                ),
+            )
+        }
+
+    suspend fun closePlaylistToContributions(playlistId: String) =
+        httpClient.post("browse/edit_playlist") {
+            ytClient(WEB_REMIX, setLogin = true)
+            setBody(
+                EditPlaylistBody(
+                    context = WEB_REMIX.toContext(locale, visitorData),
+                    playlistId = playlistId.removePrefix("VL"),
+                    actions = listOf(closeToContributionsAction()),
+                ),
+            )
+        }
 
     suspend fun deleteYouTubePlaylist(playlistId: String) =
         httpClient.post("playlist/delete") {
