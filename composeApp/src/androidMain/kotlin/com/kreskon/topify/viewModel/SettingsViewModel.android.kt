@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import coil3.imageLoader
@@ -24,6 +25,8 @@ import com.kreskon.topify.extension.bytesToMB
 import com.kreskon.topify.extension.getSizeOfFile
 import com.kreskon.topify.extension.zipInputStream
 import com.kreskon.topify.extension.zipOutputStream
+import com.kreskon.topify.common.AudioFiles
+import com.kreskon.topify.common.DownloadFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -45,7 +48,8 @@ actual suspend fun calculateDataFraction(cacheRepository: CacheRepository): Sett
     val application: Context = getKoin().get()
     return withContext(Dispatchers.Default) {
         val playerCache = cacheRepository.getCacheSize(Config.PLAYER_CACHE)
-        val downloadCache = cacheRepository.getCacheSize(Config.DOWNLOAD_CACHE)
+        // Files in a picked folder are shared storage, not the app's own that this bar draws.
+        val downloadCache = cacheRepository.getCacheSize(Config.DOWNLOAD_CACHE) - AudioFiles.bytes()
         val canvasCache = cacheRepository.getCacheSize(Config.CANVAS_CACHE)
         val mStorageStatsManager =
             application.getSystemService(StorageStatsManager::class.java)
@@ -344,3 +348,10 @@ actual fun changeLanguageNative(code: String) {
         Logger.w("SettingsViewModel", "changeLanguageNative: $e")
     }
 }
+
+actual fun pickAudioFilesNative(uri: String?) = DownloadFolder.pick(getKoin().get(), uri)
+
+actual fun audioFilesFolderName(uri: String): String =
+    runCatching { DocumentsContract.getTreeDocumentId(android.net.Uri.parse(uri)) }
+        .getOrDefault(uri)
+        .let { id -> id.substringAfter(':').ifEmpty { id.substringBefore(':') } }
