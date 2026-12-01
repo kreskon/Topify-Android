@@ -16,6 +16,10 @@ sub rebrand {
     $s =~ s{(limusic\.app)}{$protect->($1)}ge;
     # 2. third-party projects that keep their names
     $s =~ s{(weblate\.org/[\w/-]*limusic)}{$protect->($1)}ge;
+    #    Topify's credit to the original project (utils/TopifyCredits.kt). Files that came from
+    #    upstream refer to it (SettingScreen.kt, CreditScreen.kt), so a pick that touches one
+    #    brings these names through here, and renamed they no longer compile.
+    $s =~ s{(TopifyCredits\.LIMUSIC\w*)}{$protect->($1)}ge;
     # 3. our repos and identifiers
     $s =~ s{com([./])simohypers([./])limusic}{com$1kreskon$2topify}g;
     $s =~ s{com\.limusic\.android}{com.kreskon.topify}g;
