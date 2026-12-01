@@ -770,8 +770,15 @@ fun PlaylistScreen(
             }
         }
     }
+    // Saving an edit reloads the playlist, which empties the data and takes the menu out of
+    // composition before it can report its own close. Left set, the flag would reopen the menu as
+    // soon as the data came back.
+    val menuData = uiState.data
+    LaunchedEffect(menuData == null) {
+        if (menuData == null) playlistBottomSheetShow = false
+    }
     if (playlistBottomSheetShow) {
-        uiState.data?.let { data ->
+        menuData?.let { data ->
             key(menuRequest) {
                 PlaylistMenu(
                     viewModel = viewModel,
