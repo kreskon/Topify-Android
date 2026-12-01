@@ -47,12 +47,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.kreskon.topify.data.io.readLocalImageBytes
+import com.kreskon.topify.domain.repository.PlaylistRepository
 import com.kreskon.topify.expect.copyToClipboard
 import com.kreskon.topify.expect.ui.photoPickerResult
 import com.kreskon.topify.ui.icon.Check
 import com.kreskon.topify.ui.icon.ContentCopy
 import com.kreskon.topify.ui.icon.TopifyIcons
-import com.kreskon.topify.ui.icon.RestartAlt
 import com.kreskon.topify.ui.icon.Share
 import com.kreskon.topify.ui.theme.AppThemeContent
 import com.kreskon.topify.ui.theme.typo
@@ -82,7 +82,6 @@ import topify.composeapp.generated.resources.public_playlist
 import topify.composeapp.generated.resources.public_playlist_off
 import topify.composeapp.generated.resources.public_playlist_on
 import topify.composeapp.generated.resources.public_playlist_unlisted
-import topify.composeapp.generated.resources.regenerate_invite_link
 import topify.composeapp.generated.resources.save
 import topify.composeapp.generated.resources.title
 
@@ -240,7 +239,7 @@ fun EditPlaylistBottomSheet(
                                         stringResource(
                                             when {
                                                 isPublic -> Res.string.public_playlist_on
-                                                currentRemotePrivacy == "UNLISTED" -> Res.string.public_playlist_unlisted
+                                                isCollaborative || currentRemotePrivacy == "UNLISTED" -> Res.string.public_playlist_unlisted
                                                 else -> Res.string.public_playlist_off
                                             },
                                         ),
@@ -300,6 +299,8 @@ fun EditPlaylistBottomSheet(
                                             if (wantCollab && makeUnlisted) {
                                                 currentRemotePrivacy = "UNLISTED"
                                             }
+                                        } else if (error == PlaylistRepository.COLLAB_LEFT_UNLISTED) {
+                                            currentRemotePrivacy = "UNLISTED"
                                         }
                                     }
                                 },
@@ -309,18 +310,6 @@ fun EditPlaylistBottomSheet(
                             val currentInviteLink = inviteLink
                             val copiedToast = stringResource(Res.string.invite_link_copied)
                             val inviteLabel = stringResource(Res.string.collaborate_invite_link)
-                            val fetchInviteLink = {
-                                if (!collabBusy && !saving) {
-                                    collabBusy = true
-                                    onSetCollaboration(true, false, true) { link, error ->
-                                        collabBusy = false
-                                        if (error == null && link != null) {
-                                            inviteLink = link
-                                            copied = false
-                                        }
-                                    }
-                                }
-                            }
                             if (currentInviteLink != null) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -352,25 +341,18 @@ fun EditPlaylistBottomSheet(
                                             tint = colors.content,
                                         )
                                     }
-                                    IconButton(
-                                        enabled = !collabBusy && !saving,
-                                        onClick = fetchInviteLink,
-                                    ) {
-                                        if (collabBusy) {
-                                            TopifyLoader(Modifier.size(20.dp), color = colors.content)
-                                        } else {
-                                            Icon(
-                                                imageVector = TopifyIcons.RestartAlt,
-                                                contentDescription = stringResource(Res.string.regenerate_invite_link),
-                                                tint = colors.content,
-                                            )
-                                        }
-                                    }
                                 }
                             } else {
                                 OutlinedButton(
                                     enabled = !collabBusy && !saving,
-                                    onClick = fetchInviteLink,
+                                    // Every request mints a new link and never closes the playlist.
+                                    onClick = {
+                                        collabBusy = true
+                                        onSetCollaboration(true, false, true) { link, _ ->
+                                            collabBusy = false
+                                            if (link != null) inviteLink = link
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     if (collabBusy) {
@@ -403,6 +385,8 @@ fun EditPlaylistBottomSheet(
                                 when {
                                     currentRemotePrivacy == null || isPublic == (currentRemotePrivacy == "PUBLIC") -> null
                                     isPublic -> "PUBLIC"
+                                    // Private would shut the collaborators out.
+                                    isCollaborative -> "UNLISTED"
                                     else -> "PRIVATE"
                                 }
                             saving = true

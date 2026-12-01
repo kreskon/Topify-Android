@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.browse.playlist.PlaylistState
 import com.kreskon.topify.domain.manager.DataStoreManager
+import com.kreskon.topify.domain.repository.PlaylistRepository
 import com.kreskon.topify.expect.ui.persistPickedImage
 import com.kreskon.topify.viewModel.AlbumUIState
 import com.kreskon.topify.viewModel.AlbumViewModel
@@ -140,7 +141,8 @@ fun PlaylistMenu(
                 collabBusy = true
                 viewModel.setPlaylistCollaboration(enabled, makeUnlisted, rotating) { link, error ->
                     collabBusy = false
-                    if (error == null) {
+                    // Left unlisted is a change too: the page reads its privacy again.
+                    if (error == null || error == PlaylistRepository.COLLAB_LEFT_UNLISTED) {
                         if (editing) {
                             collabChanged = true
                         } else {
