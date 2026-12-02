@@ -306,7 +306,10 @@ fun NowPlayingScreenContent(
     // ViewModel State
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
-    val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    // Not read up here: the position ticks 20 times a second while playing, and a read in this
+    // function rebuilt the whole player on every tick. The slider, the elapsed time and the lyric
+    // line read it through NowPlayingContentState's getters, so only they redraw.
+    val timelineHolder = sharedViewModel.timeline.collectAsStateWithLifecycle()
     // Audio-delay correction, read here and applied ONLY to the lyric line below. The seek bar and
     // the elapsed-time readout keep the raw position: they report where the player is, while a
     // lyric reports what the ear is hearing, and those two are what the offset separates.
@@ -587,11 +590,13 @@ fun NowPlayingScreenContent(
     var isSliding by rememberSaveable {
         mutableStateOf(false)
     }
-    var sliderValue by rememberSaveable {
+    val sliderValueHolder = rememberSaveable {
         mutableFloatStateOf(0f)
     }
-    LaunchedEffect(key1 = timelineState, key2 = isSliding) {
-        if (!isSliding) {
+    var sliderValue by sliderValueHolder
+    LaunchedEffect(isSliding) {
+        if (isSliding) return@LaunchedEffect
+        snapshotFlow { timelineHolder.value }.collect { timelineState ->
             sliderValue =
                 if (timelineState.total > 0L) {
                     // Clamped: a stale or unknown (-1) position must not push the thumb off the bar.
@@ -666,12 +671,13 @@ fun NowPlayingScreenContent(
             }
     }
 
-    var currentLyricLineIndex by rememberSaveable {
+    val currentLyricLineIndexHolder = rememberSaveable {
         mutableIntStateOf(-1)
     }
+    var currentLyricLineIndex by currentLyricLineIndexHolder
 
     // Canvas subtitle sync
-    LaunchedEffect(timelineState, screenDataState.lyricsData?.lyrics, lyricsOffsetMs) {
+    LaunchedEffect(screenDataState.lyricsData?.lyrics, lyricsOffsetMs) {
         val lyrics = screenDataState.lyricsData?.lyrics
         if (lyrics == null || lyrics.syncType == "UNSYNCED" || lyrics.syncType == null) {
             currentLyricLineIndex = -1
@@ -685,27 +691,29 @@ fun NowPlayingScreenContent(
                 ?.lines
         // What the ear is hearing right now, which is what a lyric answers to. Keyed on the offset
         // as well so dragging the setting while paused still moves the line.
-        val nowMs = timelineState.current - lyricsOffsetMs
-        if (nowMs > 0L) {
-            lines.indices.forEach { i ->
-                val startTimeMs = lines[i].startTimeMs.toLongOrNull() ?: 0L
-                val endTimeMs =
-                    if (i < lines.size - 1) {
-                        lines[i + 1].startTimeMs.toLongOrNull() ?: 0L
-                    } else {
-                        startTimeMs + 60000
+        snapshotFlow { timelineHolder.value }.collect { timelineState ->
+            val nowMs = timelineState.current - lyricsOffsetMs
+            if (nowMs > 0L) {
+                lines.indices.forEach { i ->
+                    val startTimeMs = lines[i].startTimeMs.toLongOrNull() ?: 0L
+                    val endTimeMs =
+                        if (i < lines.size - 1) {
+                            lines[i + 1].startTimeMs.toLongOrNull() ?: 0L
+                        } else {
+                            startTimeMs + 60000
+                        }
+                    if (nowMs in startTimeMs..endTimeMs) {
+                        currentLyricLineIndex = i
                     }
-                if (nowMs in startTimeMs..endTimeMs) {
-                    currentLyricLineIndex = i
                 }
-            }
-            if (lines.isNotEmpty() &&
-                nowMs in 0..(lines.getOrNull(0)?.startTimeMs?.toLongOrNull() ?: 0L)
-            ) {
+                if (lines.isNotEmpty() &&
+                    nowMs in 0..(lines.getOrNull(0)?.startTimeMs?.toLongOrNull() ?: 0L)
+                ) {
+                    currentLyricLineIndex = -1
+                }
+            } else {
                 currentLyricLineIndex = -1
             }
-        } else {
-            currentLyricLineIndex = -1
         }
     }
 
@@ -721,7 +729,7 @@ fun NowPlayingScreenContent(
         NowPlayingContentState(
             screenData = screenDataState,
             controllerState = controllerState,
-            timelineState = timelineState,
+            timelineStateSource = timelineHolder,
             timelineFlow = sharedViewModel.timeline,
             castState = castState,
             shouldShowVideo = shouldShowVideo,
@@ -733,8 +741,8 @@ fun NowPlayingScreenContent(
             spotShadowColor = spotShadowColor,
             gradientOffset = gradientOffset,
             sliderTrackColor = sliderTrackColor,
-            sliderValue = sliderValue,
-            currentLyricLineIndex = currentLyricLineIndex,
+            sliderValueSource = sliderValueHolder,
+            currentLyricLineIndexSource = currentLyricLineIndexHolder,
             // A short window has no room for a canvas, so nothing hides the controls for one.
             showControlLayout = showHideControlLayout || isShort,
             controlLayoutAlpha = controlLayoutAlpha,
