@@ -541,8 +541,11 @@
     <string name="discord_line3">Third line</string>
     <string name="discord_line3_hint">Discord also shows it when someone holds the artwork.</string>
     <string name="discord_artwork">Artwork</string>
-    <string name="discord_badge">Topify badge</string>
-    <string name="discord_badge_hint">A small Topify logo on the artwork's corner.</string>
+    <string name="discord_badge">Corner badge</string>
+    <string name="discord_badge_hint">A small picture on the artwork's corner. The artist's photo shows the Topify logo until it loads.</string>
+    <string name="discord_badge_topify">Topify</string>
+    <string name="discord_badge_artist">Artist</string>
+    <string name="discord_badge_off">Off</string>
     <string name="discord_link_cover">Artwork opens the album</string>
     <string name="discord_timeline">Progress bar</string>
     <string name="discord_timeline_hint">Discord has no paused state, so the bar only shows while playing.</string>

@@ -54,6 +54,15 @@ private const val IDLE_CLOSE = 5 * 60_000L
 /** Discord rejects asset URLs longer than this. Better a card without art than a rejected one. */
 private const val MAX_ASSET_URL = 256
 
+/** A failed artist picture lookup is tried again after this, so a bad moment doesn't cost it for good. */
+private const val AVATAR_RETRY = 5 * 60_000L
+
+/** Artist pictures remembered, oldest dropped first. */
+private const val AVATAR_CACHE = 64
+
+/** A lookup still out after this counts as failed. */
+private const val AVATAR_TIMEOUT = 20_000L
+
 private val mono = TimeSource.Monotonic.markNow()
 
 private fun monoNow(): Long = mono.elapsedNow().inWholeMilliseconds
@@ -71,10 +80,13 @@ private fun wallNow(): Long = Clock.System.now().toEpochMilliseconds()
  *
  * @param token a valid access token, refreshed when `force` is set or it is near expiry; null when
  * signed out.
+ * @param artistAvatar the artist's picture as an image URL, null when there is none or the lookup
+ * failed. Only ever called off the loop, so it may take its time.
  */
 class DiscordPresence(
     private val scope: CoroutineScope,
     private val token: suspend (force: Boolean) -> String?,
+    private val artistAvatar: suspend (artistId: String) -> String?,
 ) {
     private val inbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val planner = Planner(DiscordConfig(), ::monoNow, ::wallNow)
@@ -88,6 +100,10 @@ class DiscordPresence(
 
     /** Asset URL to Discord's `mp:` path. Owned by the loop, so no lock. */
     private val assets = LinkedHashMap<String, String>()
+
+    /** Artist id to its picture URL (null: the lookup failed) and when that was learned. Owned by the loop. */
+    private val avatars = LinkedHashMap<String, Pair<String?, Long>>()
+    private val avatarLookups = HashSet<String>()
 
     init {
         scope.launch {
@@ -134,10 +150,18 @@ class DiscordPresence(
     fun setConfig(cfg: DiscordConfig) = post { planner.setConfig(cfg) }
 
     /** The player moved to [track] (or restarted it): its clock starts over. */
-    fun setTrack(track: DiscordTrack) = post { planner.setTrack(track) }
+    fun setTrack(track: DiscordTrack) =
+        post {
+            planner.setTrack(track)
+            prefetchAvatar()
+        }
 
     /** Better metadata for the playing track, without touching its clock. */
-    fun updateTrack(track: DiscordTrack) = post { planner.updateTrack(track) }
+    fun updateTrack(track: DiscordTrack) =
+        post {
+            planner.updateTrack(track)
+            prefetchAvatar()
+        }
 
     fun setDuration(ms: Long) = post { planner.setDuration(ms) }
 
@@ -219,11 +243,11 @@ class DiscordPresence(
     private suspend fun push(g: DiscordGateway) {
         val t = planner.track ?: return
         val cfg = planner.cfg
-        val (art, badge) = if (!cfg.hideDetails && cfg.cover) images(t, cfg.badge) else null to null
+        val (art, badge, avatar) = if (!cfg.hideDetails && cfg.cover) images(t, cfg) else Triple(null, null, null)
         // Taken after the artwork lookup, which can take a moment, so the bar starts where playback is.
         val (start, end) = planner.timeline()
         planner.noteFrame()
-        if (g.presence(activity(t, cfg, planner.playing, start, end, art, badge))) {
+        if (g.presence(activity(t, cfg, planner.playing, start, end, art, badge, avatar))) {
             planner.pushed(start)
             Logger.d(TAG, "presence pushed: ${t.videoId} playing=${planner.playing} at=${(wallNow() - start) / 1000}s bar=${end?.let { (it - start) / 1000 }}s")
         } else {
@@ -261,22 +285,78 @@ class DiscordPresence(
         backoff = CONNECT_RETRY_MIN
     }
 
-    /** The artwork and badge as Discord asset paths. Best-effort: a miss is a card without art. */
+    /**
+     * The artwork, badge and artist picture as Discord asset paths, whatever isn't known yet batched.
+     * Best-effort: a miss is a card without art, or the badge where the artist would be.
+     */
     private suspend fun images(
         t: DiscordTrack,
-        withBadge: Boolean,
-    ): Pair<String?, String?> {
-        val art = t.thumbnail?.takeIf { it.startsWith("http") && it.length <= MAX_ASSET_URL } ?: return null to null
-        val urls = listOfNotNull(art, BADGE_URL.takeIf { withBadge })
-        val missing = urls.filter { it !in assets }
+        cfg: DiscordConfig,
+    ): Triple<String?, String?, String?> {
+        val art = t.thumbnail?.takeIf { usableAsset(it) } ?: return Triple(null, null, null)
+        // Artist mode resolves the badge too: it stands in until the picture is in, or if it never is.
+        val badge = BADGE_URL.takeIf { cfg.badge != "off" }
+        val avatar = if (wantsAvatar(t, cfg)) avatar(t) else null
+        val missing = listOfNotNull(art, badge, avatar).filter { it !in assets }
         val tok = accessToken
         if (missing.isNotEmpty() && tok != null) {
-            externalAssets(tok, missing).forEachIndexed { i, path -> path?.let { assets[missing[i]] = it } }
+            // Two per call, the most ever sent before the artist's picture: one rejected batch of
+            // three would cost the artwork too.
+            missing.chunked(2).forEach { batch ->
+                externalAssets(tok, batch).forEachIndexed { i, path -> path?.let { assets[batch[i]] = it } }
+            }
             while (assets.size > 64) assets.remove(assets.keys.first())
         }
-        return assets[art] to (if (withBadge) assets[BADGE_URL] else null)
+        return Triple(assets[art], badge?.let { assets[it] }, avatar?.let { assets[it] })
+    }
+
+    /** Artist mode, and a card that will carry the corner: it is only ever drawn over the artwork. */
+    private fun wantsAvatar(
+        t: DiscordTrack,
+        cfg: DiscordConfig,
+    ): Boolean = cfg.badge == "artist" && cfg.cover && !cfg.hideDetails && t.thumbnail?.let { usableAsset(it) } == true
+
+    /** Started on the track change, so the picture is usually in before the card's first push. */
+    private fun prefetchAvatar() {
+        val t = planner.track ?: return
+        if (enabled && wantsAvatar(t, planner.cfg)) avatar(t)
+    }
+
+    /**
+     * [t]'s artist picture if known, else null. Never waits: a miss starts one lookup off the loop,
+     * and its answer re-pushes the card if that artist is still the one playing.
+     */
+    private fun avatar(t: DiscordTrack): String? {
+        val id = t.artistId?.takeIf { it.isNotBlank() } ?: return null
+        avatars[id]?.let { (url, at) -> if (url != null || monoNow() - at < AVATAR_RETRY) return url }
+        if (avatarLookups.add(id)) {
+            scope.launch {
+                // Bounded, so a hung request can't leave the artist marked as looking forever.
+                val url =
+                    runCatching { withTimeoutOrNull(AVATAR_TIMEOUT) { artistAvatar(id) } }
+                        .onFailure { Logger.w(TAG, "artist picture for $id failed: ${it.message}") }
+                        .getOrNull()
+                        ?.takeIf { usableAsset(it) }
+                post { avatarArrived(id, url) }
+            }
+        }
+        return null
+    }
+
+    private fun avatarArrived(
+        id: String,
+        url: String?,
+    ) {
+        avatarLookups.remove(id)
+        avatars.remove(id)
+        avatars[id] = url to monoNow()
+        while (avatars.size > AVATAR_CACHE) avatars.remove(avatars.keys.first())
+        val t = planner.track ?: return
+        if (url != null && t.artistId == id && wantsAvatar(t, planner.cfg)) planner.refresh()
     }
 }
+
+private fun usableAsset(url: String): Boolean = url.startsWith("http") && url.length <= MAX_ASSET_URL
 
 /** The activity for [t] under [cfg]: the Rust `push_card`, field for field. */
 internal fun activity(
@@ -287,6 +367,7 @@ internal fun activity(
     end: Long?,
     art: String?,
     badge: String?,
+    avatar: String? = null,
 ): JsonObject =
     buildJsonObject {
         put("name", field(cfg.name))
@@ -324,7 +405,13 @@ internal fun activity(
                 t.text(cfg.line3)?.let { put("large_text", field(it)) }
                 // The artwork stands for the release: the album when there is one, else the song.
                 if (cfg.linkCover) (t.link("album") ?: t.link("title"))?.let { put("large_url", it) }
-                if (cfg.badge && badge != null) {
+                // The corner: the artist once their picture is in, else Topify's badge (also while it loads).
+                val artist = avatar?.takeIf { cfg.badge == "artist" }
+                if (artist != null) {
+                    put("small_image", artist)
+                    put("small_text", field(t.artistName?.takeIf { it.isNotBlank() } ?: t.artists))
+                    t.link("artist")?.let { put("small_url", it) }
+                } else if (cfg.badge != "off" && badge != null) {
                     put("small_image", badge)
                     put("small_text", field(cfg.name))
                 }

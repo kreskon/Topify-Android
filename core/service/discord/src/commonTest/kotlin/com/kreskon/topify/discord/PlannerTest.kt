@@ -200,6 +200,29 @@ class PlannerTest {
         assertFalse(p.wantsPush(), "saving the same config is not a change")
     }
 
+    /** The artist's picture lands after the card went up with Topify's badge: one more push, rate-limited. */
+    @Test
+    fun aLateArtistPictureRepushesOnce() {
+        val p = playing("abc", 30_000).apply { setDuration(185_000) }
+        p.pushNow()
+        p.noteFrame()
+        p.refresh()
+        assertIs<Act.Wait>(p.plan(), "still under the send floor")
+        tick(SEND_FLOOR + 10)
+        assertEquals(Act.Push, p.plan())
+        p.pushNow()
+        assertEquals(Act.Idle, p.plan())
+    }
+
+    @Test
+    fun updateTrackKeepsTheFirstArtist() {
+        val p = playing("abc", 30_000)
+        p.updateTrack(DiscordTrack("abc", "Tell Ur Girlfriend", "Lay Bankz", artistId = "UCx", artistName = "Lay Bankz"))
+        p.updateTrack(DiscordTrack("abc", "Tell Ur Girlfriend", "Lay Bankz", album = "After 7"))
+        assertEquals("Lay Bankz", p.track?.artistName)
+        assertEquals("UCx", p.track?.artistId)
+    }
+
     @Test
     fun aFullWindowWaits() {
         val p = playing("abc", 10_000).apply { setDuration(185_000) }

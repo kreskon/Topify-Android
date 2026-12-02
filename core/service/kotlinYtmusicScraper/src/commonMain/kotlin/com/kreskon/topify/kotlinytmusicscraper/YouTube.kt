@@ -33,6 +33,7 @@ import com.kreskon.topify.kotlinytmusicscraper.models.SearchSuggestions
 import com.kreskon.topify.kotlinytmusicscraper.models.SectionListRenderer
 import com.kreskon.topify.kotlinytmusicscraper.models.SongInfo
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
+import com.kreskon.topify.kotlinytmusicscraper.models.Thumbnail
 import com.kreskon.topify.kotlinytmusicscraper.models.VideoItem
 import com.kreskon.topify.kotlinytmusicscraper.models.WatchEndpoint
 import com.kreskon.topify.kotlinytmusicscraper.models.YTItem
@@ -583,6 +584,20 @@ class YouTube {
                 }
             }
             return@runCatching artistSections
+        }
+
+    /**
+     * An artist's picture in every size YouTube lists: the artist page's browse, read for its header
+     * picture alone, so a page whose sections don't parse still yields it.
+     */
+    suspend fun artistThumbnails(browseId: String): Result<List<Thumbnail>> =
+        runCatching {
+            val header = ytMusic.browse(WEB_REMIX, browseId).body<BrowseResponse>().header
+            (header?.musicImmersiveHeaderRenderer?.thumbnail ?: header?.musicVisualHeaderRenderer?.foregroundThumbnail)
+                ?.musicThumbnailRenderer
+                ?.thumbnail
+                ?.thumbnails
+                .orEmpty()
         }
 
     /**

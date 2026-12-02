@@ -521,6 +521,9 @@ class SettingsViewModel(
         viewModelScope.launch { dataStoreManager.putString(DISCORD_CONFIG_KEY, config.toJson()) }
     }
 
+    /** The artist's photo for the preview's corner if the phone already has it (page opened, or followed); nothing is fetched. */
+    suspend fun localArtistPhoto(id: String): String? = artistRepository.getArtistById(id).firstOrNull()?.thumbnails
+
     fun setDiscordRichPresenceEnabled(enabled: Boolean) {
         viewModelScope.launch {
             dataStoreManager.setRichPresenceEnabled(enabled)
