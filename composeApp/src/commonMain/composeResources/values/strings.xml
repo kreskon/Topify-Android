@@ -355,7 +355,7 @@
     <string name="appearance_accent_hint">Buttons, the seek bar and anything selected.</string>
     <string name="appearance_accent_theme">The theme's own accent</string>
     <string name="appearance_accent_wallpaper">From your wallpaper</string>
-    <string name="appearance_accent_artwork_note">While a song plays, the accent comes from its cover. Turn off Adapt colors to artwork to see this one.</string>
+    <string name="appearance_accent_artwork_note">While a song plays, the accent comes from its cover. Pick a color to keep your own.</string>
     <string name="appearance_tint">Background tint</string>
     <string name="appearance_tint_hint">Shades the greys: surfaces, borders and secondary text.</string>
     <string name="appearance_tint_palette">Only shades the Default theme, %1$s brings its own colors.</string>
@@ -385,7 +385,7 @@
     <string name="appearance_font_load_failed">That file isn't a font Android can read</string>
     <string name="appearance_font_remove">Remove %1$s</string>
     <string name="artwork_colors">Adapt colors to artwork</string>
-    <string name="artwork_colors_description">While a song plays, the accent and backgrounds take their color from its cover</string>
+    <string name="artwork_colors_description">While a song plays, the backgrounds take their color from its cover, and the accent too unless you picked one</string>
     <string name="relax">Relax</string>
     <string name="sleep">Sleep</string>
     <string name="energize">Energize</string>
