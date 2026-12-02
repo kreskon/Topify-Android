@@ -37,8 +37,9 @@ TMP=$(mktemp -d)
 # names paths that are not here. Rename detection finds the moved file a change belongs to, and
 # directory rename detection puts a file the fix adds into the moved directory: its default,
 # `conflict`, would stop on every new file. The limit is high so that thousands of moved files never
-# turn rename detection off.
-PICK=(git -c merge.renameLimit=100000 -c merge.directoryRenames=true cherry-pick -x)
+# turn rename detection off. Conflicts are written diff3-style, with the common base, which is what
+# scripts/resolve-imports.pl needs to merge an import-only conflict.
+PICK=(git -c merge.renameLimit=100000 -c merge.directoryRenames=true -c merge.conflictStyle=diff3 cherry-pick -x)
 
 # What Topify removed, under upstream's paths. A fix that touches only these is reported as not
 # applicable and not picked. A fix that also touches something Topify kept is picked as usual, and
@@ -107,6 +108,33 @@ Fixes kreskon/Topify-Android#9"
 		exit 1
 	fi
 	echo "Self-test: upstream_refs rewrites closing keywords (6 cases) ok"
+
+	# resolve-imports.pl: upstream removed B and added C, Topify renamed everything and swapped D
+	# for its own E. Expected: Topify's lines, minus B, plus C rebranded. A conflict that is not
+	# only imports leaves the file untouched and exits 1.
+	mkdir -p "$TMP/selftest"
+	printf '%s\n' 'package com.kreskon.topify.x' '' '<<<<<<< HEAD' \
+		'import com.kreskon.topify.a.A' 'import com.kreskon.topify.b.B' 'import com.kreskon.topify.e.E' \
+		'||||||| parent of 1234567 (fix: x)' \
+		'import com.simohypers.limusic.a.A' 'import com.simohypers.limusic.b.B' 'import com.simohypers.limusic.d.D' \
+		'=======' \
+		'import com.simohypers.limusic.a.A' 'import com.simohypers.limusic.c.C' 'import com.simohypers.limusic.d.D' \
+		'>>>>>>> 1234567 (fix: x)' '' 'fun x() = Unit' >"$TMP/selftest/Imports.kt"
+	printf '%s\n' '<<<<<<< HEAD' 'import a.A' 'val x = 1' '||||||| base' 'import a.A' '=======' \
+		'import a.A' 'val x = 2' '>>>>>>> theirs' >"$TMP/selftest/Code.kt"
+	cp "$TMP/selftest/Code.kt" "$TMP/selftest/Code.kt.orig"
+	want=$(printf '%s\n' 'package com.kreskon.topify.x' '' \
+		'import com.kreskon.topify.a.A' 'import com.kreskon.topify.e.E' 'import com.kreskon.topify.c.C' \
+		'' 'fun x() = Unit')
+	if ! perl scripts/resolve-imports.pl scripts/rebrand.pl "$TMP/selftest/Imports.kt" >/dev/null ||
+		[ "$(cat "$TMP/selftest/Imports.kt")" != "$want" ] ||
+		perl scripts/resolve-imports.pl scripts/rebrand.pl "$TMP/selftest/Code.kt" >/dev/null ||
+		! cmp -s "$TMP/selftest/Code.kt" "$TMP/selftest/Code.kt.orig"; then
+		echo "::error::resolve-imports.pl self-test failed"
+		diff <(echo "$want") "$TMP/selftest/Imports.kt" || true
+		exit 1
+	fi
+	echo "Self-test: resolve-imports.pl merges an import-only conflict and refuses code ok"
 }
 
 # The skip list, read once from the checked-out ref (master on a schedule) before any branch
@@ -210,7 +238,27 @@ fixup_head() {
 	fi
 	upstream_author=$(git log -1 --format=%an HEAD)
 	printf '%s\nOriginal author: %s (Limusic)\n' "$new" "$upstream_author" >"$TMP/msg"
+	if [ -n "${imports_merged:-}" ]; then
+		printf 'Imports merged by the sync: %s\n' "$imports_merged" >>"$TMP/msg"
+	fi
 	git commit --quiet --amend --cleanup=verbatim --author="$PORT_AUTHOR" -F "$TMP/msg"
+}
+
+# After a failed pick: when every conflicted file was changed on both sides and every conflict in
+# them is only about imports (scripts/resolve-imports.pl), merges them and finishes the pick.
+# Returns 1, with the conflict still in place, otherwise.
+resolve_imports() {
+	local files=() path
+	mapfile -t files < <(git diff --name-only --diff-filter=U)
+	[ ${#files[@]} -gt 0 ] || return 1
+	for path in "${files[@]}"; do
+		# Stages 1, 2 and 3: base, ours, theirs. A file one side deleted or added has fewer.
+		[ "$(git ls-files -u -- "$path" | wc -l)" -eq 3 ] || return 1
+	done
+	perl "$TMP/resolve-imports.pl" "$TMP/rebrand.pl" "${files[@]}" || return 1
+	git add -- "${files[@]}"
+	GIT_EDITOR=true git cherry-pick --continue >/dev/null
+	imports_merged=$(printf '%s\n' "${files[@]}" | sed 's|.*/||' | paste -sd, - | sed 's/,/, /g')
 }
 
 # A Markdown table of upstream commits from "<sha>" lines on stdin, with a third column taken from
@@ -252,7 +300,7 @@ pr_body() {
 	echo "<!-- upstream-sync -->"
 	echo "_Opened by [upstream-sync.yml]($SERVER/$REPO/blob/$BASE/.github/workflows/upstream-sync.yml), whose runs rewrite this description. $STAMP]($RUN_URL)._"
 	echo
-	echo "Bug fixes from upstream [Limusic for Android](https://github.com/$UPSTREAM), cherry-picked with \`-x\` in upstream order, each naming its upstream author in an \`Original author:\` line. Git's rename detection carried each change from upstream's \`com/simohypers/limusic\` paths to Topify's \`com/kreskon/topify\` ones, \`scripts/rebrand.pl\` went over the files each pick touched, and closing keywords in the messages became plain \`Upstream issue: limusic-android N\`, so merging closes no Topify issue. An upstream fix can lean on code Topify changed or removed, so review and test it like any other change. Do not squash: the \`cherry picked from commit\` trailers are how the sync knows a fix is here."
+	echo "Bug fixes from upstream [Limusic for Android](https://github.com/$UPSTREAM), cherry-picked with \`-x\` in upstream order, each naming its upstream author in an \`Original author:\` line. Git's rename detection carried each change from upstream's \`com/simohypers/limusic\` paths to Topify's \`com/kreskon/topify\` ones, \`scripts/rebrand.pl\` went over the files each pick touched, and closing keywords in the messages became plain \`Upstream issue: limusic-android N\`, so merging closes no Topify issue. A pick whose only conflicts were in import blocks was merged by \`scripts/resolve-imports.pl\` and says so in an \`Imports merged by the sync:\` line. An upstream fix can lean on code Topify changed or removed, so review and test it like any other change. Do not squash: the \`cherry picked from commit\` trailers are how the sync knows a fix is here."
 	echo
 	echo "Pushes by a workflow start no other workflow, so the sync dispatches \`checks.yml\` on this branch after each of its pushes; a push by a person runs the checks as usual."
 	echo
@@ -325,6 +373,7 @@ if [ -z "$limusic_base" ] || ! git cat-file -e "$limusic_base^{commit}" 2>/dev/n
 fi
 echo "Limusic base   ${limusic_base:0:8}"
 cp scripts/rebrand.pl "$TMP/rebrand.pl"
+cp scripts/resolve-imports.pl "$TMP/resolve-imports.pl"
 load_skips
 endgroup
 
@@ -405,7 +454,12 @@ for v in "${!tally[@]}"; do echo "$v: ${tally[$v]}"; done | sort
 picked_now=()
 for sha in "${to_pick[@]}"; do
 	group "Cherry-pick ${sha:0:8} $(git log -1 --format=%s "$sha")"
+	imports_merged=
 	if "${PICK[@]}" "$sha"; then
+		fixup_head
+		picked_now+=("$sha")
+	elif resolve_imports; then
+		echo "::notice::${sha:0:8} conflicted only in imports ($imports_merged); merged and picked"
 		fixup_head
 		picked_now+=("$sha")
 	else

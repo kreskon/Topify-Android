@@ -17,6 +17,7 @@ import com.kreskon.topify.domain.data.player.LiveStreamRegistry
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.media3.extension.isFullyCached
+import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -45,10 +46,11 @@ internal class MergingMediaSourceFactory(
     override fun getSupportedTypes(): IntArray = defaultMediaSourceFactory.supportedTypes
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-        if (LiveStreamRegistry.isLive(mediaItem.mediaId)) {
-            // One HLS playlist carrying audio and video together: no merge, and none of the
-            // progressive resolver's caching or chunking.
-            Logger.i("Merging Media Source", "${mediaItem.mediaId} is live; building an HLS source")
+        val hlsAudio = HlsAudioFallbacks.isActive(mediaItem.mediaId)
+        if (LiveStreamRegistry.isLive(mediaItem.mediaId) || hlsAudio) {
+            // One HLS playlist (a live broadcast's, or the audio of a song whose files are cut off,
+            // #802): no merge, and none of the progressive resolver's caching or chunking.
+            Logger.i("Merging Media Source", "${mediaItem.mediaId} is ${if (hlsAudio) "an HLS audio fallback" else "live"}; building an HLS source")
             return liveStreamMediaSourceFactory.createMediaSource(
                 mediaItem
                     .buildUpon()

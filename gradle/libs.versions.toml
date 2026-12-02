@@ -1,6 +1,11 @@
 [versions]
+# Baseline Profile: the generator module (:baselineprofile) and what installs the profile on the phone
+benchmark = "1.5.0"
+profileinstaller = "1.4.1"
+uiautomator = "2.4.1"
+
 # App version
-version-name = "0.1.0"
+version-name = "0.2.0-rc.4"
 
 android = "9.4.1"
 kotlin = "2.4.20"
@@ -92,6 +97,9 @@ zxing = "3.5.4"
 camerax = "1.6.2"
 
 [libraries]
+profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
+uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
@@ -250,6 +258,8 @@ androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", v
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android" }
 android-library = { id = "com.android.library", version.ref = "android" }
+android-test = { id = "com.android.test", version.ref = "android" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "serialization" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }

@@ -1,6 +1,7 @@
 package com.kreskon.topify.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,12 +157,30 @@ fun CollectionTitle(
     shuffleMode: ShuffleMode? = null,
     // Dynamic shuffle is on offer: Shuffle opens a menu of the two modes instead of [onShuffle].
     onShuffleIn: ((ShuffleMode) -> Unit)? = null,
+    kickerBadge: String? = null,
 ) {
-    Text(
-        text = kicker.uppercase(),
-        style = typo().bodySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = kicker.uppercase(),
+            style = typo().bodySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (kickerBadge != null) {
+            Text(
+                text = kickerBadge.uppercase(),
+                style = typo().labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp),
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
     TitleRow(
         title = { CollectionTitleText(title) },
     ) {
@@ -321,7 +340,9 @@ fun CollectionAuthorLine(
     thumbnail: String?,
     meta: List<String>,
     onClick: (() -> Unit)?,
+    thumbnails: List<String> = listOfNotNull(thumbnail),
 ) {
+    val avatars = thumbnails.filter { it.isNotBlank() }.ifEmpty { listOfNotNull(thumbnail) }
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -331,9 +352,28 @@ fun CollectionAuthorLine(
                     .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                     .padding(end = 6.dp),
         ) {
-            if (thumbnail != null) {
+            if (avatars.size > 1) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    avatars.take(3).forEach { src ->
+                        AsyncImage(
+                            model = src,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier =
+                                Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+            } else if (avatars.size == 1) {
                 AsyncImage(
-                    model = thumbnail,
+                    model = avatars.first(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(32.dp).clip(CircleShape),
@@ -357,8 +397,8 @@ fun CollectionAuthorLine(
 }
 
 /**
- * A list's search field in place of its top bar: back and ✕ both close it. Focused as it opens,
- * so the keyboard is up without a second tap.
+ * A list's search field in place of its top bar: back closes it, and so does ✕ unless [onClear]
+ * gives ✕ its own job. Focused as it opens, so the keyboard is up without a second tap.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -367,6 +407,7 @@ fun CollectionSearchRow(
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onClear: () -> Unit = onClose,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val focus = remember { FocusRequester() }
@@ -393,6 +434,6 @@ fun CollectionSearchRow(
             onExpandedChange = {},
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {}
-        IconButton(onClick = onClose) { Icon(TopifyIcons.Close, null, tint = ink) }
+        IconButton(onClick = onClear) { Icon(TopifyIcons.Close, null, tint = ink) }
     }
 }

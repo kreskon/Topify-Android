@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -86,7 +87,10 @@ import topify.composeapp.generated.resources.discord_app_name
 import topify.composeapp.generated.resources.discord_app_name_hint
 import topify.composeapp.generated.resources.discord_artwork
 import topify.composeapp.generated.resources.discord_badge
+import topify.composeapp.generated.resources.discord_badge_artist
 import topify.composeapp.generated.resources.discord_badge_hint
+import topify.composeapp.generated.resources.discord_badge_off
+import topify.composeapp.generated.resources.discord_badge_topify
 import topify.composeapp.generated.resources.discord_button1
 import topify.composeapp.generated.resources.discord_button2
 import topify.composeapp.generated.resources.discord_button_album
@@ -160,6 +164,7 @@ private val SAMPLE =
         artistId = "UCsample",
         album = "Night Signals",
         albumId = "MPREsample",
+        artistName = "Nova Sky",
     )
 
 private val CONTENT =
@@ -214,8 +219,15 @@ fun DiscordSettingsScreen(
                 album = it.albumName,
                 albumId = it.albumId,
                 thumbnail = it.thumbnails,
+                artistName = it.artistName?.firstOrNull(),
             )
         } ?: SAMPLE
+    // Artist mode's corner: the photo only if the phone already has it, else Topify's badge, which
+    // is also what Discord shows until the real lookup lands.
+    val artistPhoto by produceState<String?>(null, track.artistId, cfg.badge) {
+        value = null // not the previous artist's photo while this one's is read
+        value = track.artistId?.takeIf { cfg.badge == "artist" && it.isNotBlank() }?.let { viewModel.localArtistPhoto(it) }
+    }
     val paused = live && !control.isPlaying
     val offAir = !page.signedIn || !page.enabled || (paused && !cfg.showPaused)
 
@@ -247,6 +259,7 @@ fun DiscordSettingsScreen(
                 DiscordCardPreview(
                     cfg = cfg,
                     track = track,
+                    artistPhoto = artistPhoto,
                     paused = paused,
                     positionMs = if (live) timeline.current else 66_000,
                     durationMs = if (live) timeline.total else 204_000,
@@ -434,6 +447,7 @@ private fun AccountRow(
 private fun DiscordCardPreview(
     cfg: DiscordConfig,
     track: DiscordTrack,
+    artistPhoto: String?,
     paused: Boolean,
     positionMs: Long,
     durationMs: Long,
@@ -465,7 +479,7 @@ private fun DiscordCardPreview(
         if (cfg.hideDetails) return@Column
         Spacer(Modifier.height(8.dp))
         Row {
-            Artwork(cfg = cfg, track = track, onClick = { onEdit(CardPart.ARTWORK) })
+            Artwork(cfg = cfg, track = track, artistPhoto = artistPhoto, onClick = { onEdit(CardPart.ARTWORK) })
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 val line1Slot = track.line1Slot(cfg)
@@ -531,6 +545,7 @@ private fun DiscordCardPreview(
 private fun Artwork(
     cfg: DiscordConfig,
     track: DiscordTrack,
+    artistPhoto: String?,
     onClick: () -> Unit,
 ) {
     if (!cfg.cover) {
@@ -562,7 +577,7 @@ private fun Artwork(
             }
         }
         // Discord draws small_image as a circle clipped over the artwork's bottom-right corner.
-        if (cfg.badge) {
+        if (cfg.badge != "off") {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -575,11 +590,21 @@ private fun Artwork(
                     .background(DcSunken),
                 contentAlignment = Alignment.Center,
             ) {
-                androidx.compose.foundation.Image(
-                    painterResource(Res.drawable.circle_app_icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
+                val photo = artistPhoto.takeIf { cfg.badge == "artist" }
+                if (photo != null) {
+                    AsyncImage(
+                        model = photo,
+                        contentDescription = track.artistName ?: track.artists,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    androidx.compose.foundation.Image(
+                        painterResource(Res.drawable.circle_app_icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }
@@ -790,9 +815,17 @@ private fun PartSheet(
             CardPart.ARTWORK -> {
                 SwitchRow(stringResource(Res.string.discord_artwork), null, cfg.cover, colors) { onChange(cfg.copy(cover = it)) }
                 if (cfg.cover) {
-                    SwitchRow(stringResource(Res.string.discord_badge), stringResource(Res.string.discord_badge_hint), cfg.badge, colors) {
-                        onChange(cfg.copy(badge = it))
-                    }
+                    Text(stringResource(Res.string.discord_badge), style = typo().labelMedium, color = colors.content)
+                    Hint(stringResource(Res.string.discord_badge_hint), colors.subtitle)
+                    Choices(
+                        selected = cfg.badge,
+                        options =
+                            listOf(
+                                "topify" to stringResource(Res.string.discord_badge_topify),
+                                "artist" to stringResource(Res.string.discord_badge_artist),
+                                "off" to stringResource(Res.string.discord_badge_off),
+                            ),
+                    ) { onChange(cfg.copy(badge = it)) }
                     SwitchRow(stringResource(Res.string.discord_link_cover), null, cfg.linkCover, colors) {
                         onChange(cfg.copy(linkCover = it))
                     }

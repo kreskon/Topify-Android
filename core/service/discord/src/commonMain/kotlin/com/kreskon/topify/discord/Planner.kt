@@ -115,6 +115,7 @@ internal class Planner(
                 album = t.album?.takeIf { it.isNotBlank() } ?: old.album,
                 albumId = t.albumId ?: old.albumId,
                 thumbnail = t.thumbnail ?: old.thumbnail,
+                artistName = t.artistName?.takeIf { it.isNotBlank() } ?: old.artistName,
             )
         if (merged == old) return
         track = merged
@@ -157,6 +158,12 @@ internal class Planner(
             cfg = c
             cfgDirty = true
         }
+    }
+
+    /** Something the card shows arrived after it went up (the artist's picture): send it again,
+     *  under the same floor and window as any other push. */
+    fun refresh() {
+        cfgDirty = true
     }
 
     /** A fresh or dead socket shows nothing, so everything has to go out again. */

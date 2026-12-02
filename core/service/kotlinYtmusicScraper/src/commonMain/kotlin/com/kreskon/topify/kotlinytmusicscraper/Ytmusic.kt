@@ -25,6 +25,8 @@ import com.kreskon.topify.kotlinytmusicscraper.models.body.NextBody
 import com.kreskon.topify.kotlinytmusicscraper.models.body.PlayerBody
 import com.kreskon.topify.kotlinytmusicscraper.models.body.SearchBody
 import com.kreskon.topify.kotlinytmusicscraper.models.response.DownloadProgress
+import com.kreskon.topify.kotlinytmusicscraper.parser.closeToContributionsAction
+import com.kreskon.topify.kotlinytmusicscraper.parser.createCollaborationInviteLinkAction
 import com.kreskon.topify.kotlinytmusicscraper.utils.parseCookieString
 import com.kreskon.topify.kotlinytmusicscraper.utils.sha1
 import com.kreskon.topify.ktorext.curl.CurlLogger
@@ -54,6 +56,7 @@ import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -284,6 +287,20 @@ class Ytmusic {
     /** BotGuard's tokens for this session and [videoId]; null without a session or a working minter. */
     suspend fun webPoTokens(videoId: String) = visitorData?.let { extractor.webPoTokens(videoId, it) }
 
+    /** The text of an HLS playlist at [url], or null when it is refused or does not come. Logs no URL. */
+    suspend fun fetchPlaylist(url: String): String? =
+        try {
+            httpClient.get(url).takeIf { it.status.isSuccess() }?.bodyAsText()
+        } catch (e: ResponseException) {
+            Logger.w(TAG, "HLS playlist refused: ${e.response.status}")
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(TAG, "HLS playlist fetch failed: ${e.javaClass.simpleName}")
+            null
+        }
+
     /**
      * Will googlevideo serve [url] all the way to the end? Asks for its last 256 bytes, the one
      * request that tells a whole stream from one capped after its first MiB: a HEAD or an opening
@@ -294,6 +311,7 @@ class Ytmusic {
     suspend fun servesToTheEnd(
         url: String,
         contentLength: Long?,
+        client: String,
     ): Boolean? =
         try {
             if (contentLength == null || contentLength <= 0) {
@@ -307,12 +325,12 @@ class Ytmusic {
                     .isSuccess()
             }
         } catch (e: ResponseException) {
-            Logger.w(TAG, "stream probe refused: ${e.response.status}")
+            Logger.w(TAG, "$client stream probe refused: ${e.response.status}")
             false
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Logger.w(TAG, "stream probe got no answer: ${e.javaClass.simpleName} ${e.message?.substringBefore('?')}")
+            Logger.w(TAG, "$client stream probe got no answer: ${e.javaClass.simpleName} ${e.message?.substringBefore('?')}")
             null
         }
 
@@ -483,6 +501,30 @@ class Ytmusic {
             ),
         )
     }
+
+    suspend fun createPlaylistCollaborationInviteLink(playlistId: String) =
+        httpClient.post("browse/edit_playlist") {
+            ytClient(WEB_REMIX, setLogin = true)
+            setBody(
+                EditPlaylistBody(
+                    context = WEB_REMIX.toContext(locale, visitorData),
+                    playlistId = playlistId.removePrefix("VL"),
+                    actions = listOf(createCollaborationInviteLinkAction()),
+                ),
+            )
+        }
+
+    suspend fun closePlaylistToContributions(playlistId: String) =
+        httpClient.post("browse/edit_playlist") {
+            ytClient(WEB_REMIX, setLogin = true)
+            setBody(
+                EditPlaylistBody(
+                    context = WEB_REMIX.toContext(locale, visitorData),
+                    playlistId = playlistId.removePrefix("VL"),
+                    actions = listOf(closeToContributionsAction()),
+                ),
+            )
+        }
 
     suspend fun deleteYouTubePlaylist(playlistId: String) =
         httpClient.post("playlist/delete") {

@@ -3,6 +3,10 @@ package com.kreskon.topify.discord
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
 
 /**
  * How the card is assembled, as the Discord settings page edits it and its preview draws it.
@@ -31,8 +35,13 @@ data class DiscordConfig(
     @SerialName("link_cover") val linkCover: Boolean = false,
     /** Ignored while paused: Discord has no paused state, so a bar left up keeps running. */
     val timestamps: Boolean = true,
-    /** The Topify badge in the artwork's corner. Needs [cover]: alone it becomes the image. */
-    val badge: Boolean = true,
+    /**
+     * The artwork's corner: `topify` (the badge) | `artist` (the first artist's picture, the badge
+     * until it loads or when there is none) | `off`. Needs [cover]: alone it becomes the image.
+     * Was the boolean `badge`, which [parse] still reads; a new key, so an older build reading
+     * this one's config ignores it instead of failing on a string where it expects a boolean.
+     */
+    @SerialName(BADGE_KEY) val badge: String = "topify",
     /** Keep the card while paused, once something has played this session. */
     @SerialName("show_paused") val showPaused: Boolean = false,
     /** Say only that music is playing. Overrides every other field. */
@@ -54,9 +63,20 @@ data class DiscordConfig(
 
         /** Anything unparseable is the default card, never an error. */
         fun parse(stored: String?): DiscordConfig =
-            stored?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() } ?: DiscordConfig()
+            stored?.let {
+                runCatching { json.decodeFromJsonElement(serializer(), migrate(json.parseToJsonElement(it).jsonObject)) }.getOrNull()
+            } ?: DiscordConfig()
+
+        /** The badge used to be a switch: on was Topify's badge, off was off. A stored choice wins. */
+        private fun migrate(stored: JsonObject): JsonObject {
+            val old = (stored["badge"] as? JsonPrimitive)?.booleanOrNull
+            if (old == null || BADGE_KEY in stored) return stored
+            return JsonObject(stored + (BADGE_KEY to JsonPrimitive(if (old) "topify" else "off")))
+        }
     }
 }
+
+private const val BADGE_KEY = "badge_kind"
 
 /** What the card needs to know about a track. */
 data class DiscordTrack(
@@ -67,6 +87,8 @@ data class DiscordTrack(
     val album: String? = null,
     val albumId: String? = null,
     val thumbnail: String? = null,
+    /** The first artist alone, whose [artistId] this is: the corner's hover text in artist mode. */
+    val artistName: String? = null,
 )
 
 /** The DataStore key the config blob lives under, same name as desktop's setting. */
@@ -81,6 +103,30 @@ const val APP_URL = "https://github.com/kreskon/Topify-Android"
  * full-bleed app icon crowded the corner.
  */
 const val BADGE_URL = "https://raw.githubusercontent.com/kreskon/Topify/master/assets/discord/badge.png"
+
+/** One size of an artist's picture, as YouTube lists them. */
+data class ArtistPicture(
+    val url: String,
+    val width: Int,
+    val height: Int,
+)
+
+/** The corner is drawn at most about 60px on a dense screen: this short side stays sharp there. */
+private const val AVATAR_PX = 120
+
+/**
+ * The artist picture to send for the corner: the smallest size at least [AVATAR_PX] on its short
+ * side, else the largest there is, asked for square. The artist page's picture is a wide banner and
+ * Discord crops the corner to a circle, so the square is cut from the banner's middle.
+ */
+fun pickAvatar(pictures: List<ArtistPicture>): String? {
+    val pick =
+        pictures.filter { minOf(it.width, it.height) >= AVATAR_PX }.minByOrNull { it.width * it.height }
+            ?: pictures.maxByOrNull { it.width * it.height }
+            ?: return null
+    val side = minOf(pick.width, pick.height)
+    return if (side > 0) pick.url.replace(Regex("=w\\d+-h\\d+"), "=w$side-h$side") else pick.url
+}
 
 private const val SONG_URL = "https://music.youtube.com/watch?v="
 private const val ARTIST_URL = "https://music.youtube.com/channel/"

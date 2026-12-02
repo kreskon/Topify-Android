@@ -214,7 +214,7 @@ class SettingsViewModel(
     private val _autoBackupFrequency = MutableStateFlow<String>(DataStoreManager.AUTO_BACKUP_FREQUENCY_DAILY)
     val autoBackupFrequency: StateFlow<String> = _autoBackupFrequency
 
-    private val _autoBackupMaxFiles = MutableStateFlow<Int>(5)
+    private val _autoBackupMaxFiles = MutableStateFlow<Int>(1)
     val autoBackupMaxFiles: StateFlow<Int> = _autoBackupMaxFiles
 
     private val _autoBackupLastTime = MutableStateFlow<Long>(0L)
@@ -520,6 +520,9 @@ class SettingsViewModel(
     fun setDiscordConfig(config: DiscordConfig) {
         viewModelScope.launch { dataStoreManager.putString(DISCORD_CONFIG_KEY, config.toJson()) }
     }
+
+    /** The artist's photo for the preview's corner if the phone already has it (page opened, or followed); nothing is fetched. */
+    suspend fun localArtistPhoto(id: String): String? = artistRepository.getArtistById(id).firstOrNull()?.thumbnails
 
     fun setDiscordRichPresenceEnabled(enabled: Boolean) {
         viewModelScope.launch {

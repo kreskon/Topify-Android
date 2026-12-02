@@ -6,6 +6,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -94,7 +96,7 @@ private fun Int.toKhzLabel(): String {
 class NowPlayingContentState(
     val screenData: NowPlayingScreenData,
     val controllerState: ControlState,
-    val timelineState: TimeLine,
+    timelineStateSource: State<TimeLine>,
     val timelineFlow: StateFlow<TimeLine>,
     val castState: GenericCastState,
     val shouldShowVideo: Boolean,
@@ -106,8 +108,8 @@ class NowPlayingContentState(
     val spotShadowColor: Color,
     val gradientOffset: GradientOffset,
     val sliderTrackColor: Color,
-    val sliderValue: Float,
-    val currentLyricLineIndex: Int,
+    sliderValueSource: State<Float>,
+    currentLyricLineIndexSource: State<Int>,
     val showControlLayout: Boolean,
     val controlLayoutAlpha: Float,
     val showHideMiddleLayout: Boolean,
@@ -137,7 +139,14 @@ class NowPlayingContentState(
     val isShort: Boolean = false,
     /** Dynamic shuffle lined the playing track up: a sparkle by its title. */
     val suggested: Boolean = false,
-)
+) {
+    // The playback position and what follows it change 20 times a second while a song plays. They
+    // are read through these getters, so a read happens where the value is drawn and only that
+    // spot recomposes, not the shell that builds this object.
+    val timelineState: TimeLine by timelineStateSource
+    val sliderValue: Float by sliderValueSource
+    val currentLyricLineIndex: Int by currentLyricLineIndexSource
+}
 
 /**
  * Everything a Now Playing content layer can do. All callbacks land in the shell, which owns

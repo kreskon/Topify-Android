@@ -129,6 +129,7 @@ import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.icon.SkipNext
 import com.kreskon.topify.ui.icon.SkipPrevious
 import com.kreskon.topify.ui.screen.player.content.immersive.AudioOutputSheetHost
+import com.kreskon.topify.ui.screen.player.content.immersive.PreBlurredCover
 import com.kreskon.topify.ui.screen.player.content.expressive.WavySeekBar
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.UIEvent
@@ -144,6 +145,10 @@ private val ArtworkShape get() = rounded(16.dp)
 private val SmallShape get() = rounded(12.dp)
 private val FROST_BLUR = 80.dp
 private const val FROST_DECODE_PX = 256
+
+// How much smaller than its box a pre-blurred frosted cover is blurred (PagerFrostedCover): at an
+// 80dp blur nothing finer than an eighth survives, the same reasoning as Immersive's backdrop.
+private const val FROST_PRE_BLUR_DOWNSCALE = 8
 
 // How far past the touch slop a drag up the cover goes before it opens the queue.
 private val SWIPE_UP = 40.dp
@@ -248,7 +253,9 @@ private fun ClassicLayout(
     Box(Modifier.fillMaxSize().background(background)) {
         // Modifier.blur does nothing before Android 12; the cover-coloured gradient stands in there.
         if (isLyricsBlurSupported()) {
-            PagerFrostedCover(state, wash = background)
+            // Pre-blurred, like Immersive: a live full-screen blur was redrawn on every frame the
+            // lyric sweep, the title marquee or the wave asked for, about 60 a second while playing.
+            PagerFrostedCover(state, wash = background, preBlurred = true)
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to state.startColor.value.copy(alpha = 0.55f), 0.75f to background)))
         }
@@ -290,29 +297,7 @@ private fun ClassicLayout(
             // On the lyrics page only the header above closes it (M3 Expressive's fullscreen lyrics).
             // Before the padding, so the side gutters hold too.
             Column(Modifier.then(if (lyricsPageClose != null) Modifier.keepDragsFromSheet() else Modifier).padding(horizontal = 24.dp)) {
-                WavySeekBar(
-                    progressFraction = state.sliderValue / 100f,
-                    isPlaying = state.controllerState.isPlaying,
-                    activeColor = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    onSliderChange = actions.onSliderChange,
-                    onSliderChangeFinished = actions.onSliderChangeFinished,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
-                    if (waitingForNetwork) {
-                        Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Text(
-                        state.timelineState.lengthLabel(),
-                        style = typo().bodySmall,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                ClassicSeekRow(sharedViewModel, state, actions)
                 AnimatedVisibility(
                     visible = view == ClassicView.PLAYER || pillsShown,
                     enter = expandVertically(tween(300)) + fadeIn(tween(300)),
@@ -336,6 +321,41 @@ private fun ClassicLayout(
 }
 
 /** The cover, the current lyric line and the title. A swipe up on the cover opens the queue. */
+/**
+ * The seek bar and the elapsed / total time under it. Its own scope: the position changes 20 times a
+ * second while playing, and read in [ClassicLayout] it ran the whole layout each time.
+ */
+@Composable
+private fun ClassicSeekRow(
+    sharedViewModel: SharedViewModel,
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+) {
+    WavySeekBar(
+        progressFraction = state.sliderValue / 100f,
+        isPlaying = state.controllerState.isPlaying,
+        activeColor = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+        thumbColor = MaterialTheme.colorScheme.primary,
+        onSliderChange = actions.onSliderChange,
+        onSliderChangeFinished = actions.onSliderChangeFinished,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
+        if (waitingForNetwork) {
+            Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(
+            state.timelineState.lengthLabel(),
+            style = typo().bodySmall,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun PlayerView(
     state: NowPlayingContentState,
@@ -517,6 +537,10 @@ private fun NowPlayingSongHeader(
  * [FrostedCover] for the player: the covers of the pager page it is on and of the page sliding in,
  * the second over the first as far as the pager has slid, so the page changes with the cover on a
  * swipe or a skip. Each cover keeps its layer as the pager moves on, so none reloads mid-slide.
+ *
+ * With [preBlurred] (both player styles) each cover is blurred once when it loads, at an eighth of
+ * the box's size, and drawn as a plain bitmap stretched back up (PreBlurredCover), with a live blur at
+ * that size (LowResBlur) standing in until then: no full-screen RenderEffect layer per cover.
  */
 @Composable
 internal fun PagerFrostedCover(
@@ -524,6 +548,7 @@ internal fun PagerFrostedCover(
     wash: Color,
     washFrom: Float = 0.5f,
     washTo: Float = 0.75f,
+    preBlurred: Boolean = false,
 ) {
     val pager = state.artworkPagerState
     val below by remember(pager) { derivedStateOf { pager.pageBelow() } }
@@ -531,7 +556,7 @@ internal fun PagerFrostedCover(
         key(page) {
             // A queue without covers (nothing to page through) still has the song playing.
             val url = state.pageCover(page) ?: state.screenData.thumbnailURL.takeIf { page == state.currentOrderIndex }
-            FrostLayer(url, Modifier.graphicsLayer { alpha = if (page == below) 1f else pager.slidPast(below) })
+            FrostLayer(url, Modifier.graphicsLayer { alpha = if (page == below) 1f else pager.slidPast(below) }, preBlurred = preBlurred)
         }
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to wash.copy(alpha = washFrom), 1f to wash.copy(alpha = washTo))))
@@ -555,30 +580,52 @@ internal fun FrostedCover(
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to wash.copy(alpha = washFrom), 1f to wash.copy(alpha = washTo))))
 }
 
-/** One cover, blurred to fill its box. */
+/** One cover, blurred to fill its box; with [preBlurred], blurred once and drawn as a bitmap (PagerFrostedCover). */
 @Composable
 private fun FrostLayer(
     thumbnail: String?,
     modifier: Modifier = Modifier,
+    preBlurred: Boolean = false,
 ) {
     var url by remember(thumbnail) { mutableStateOf(thumbnail) }
-    AsyncImage(
-        model =
-            ImageRequest
-                .Builder(LocalPlatformContext.current)
-                .data(url)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                // Blurred this hard, a small decode looks the same and spares a full-screen bitmap.
-                .size(FROST_DECODE_PX)
-                .build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        onError = {
-            val fallback = url?.replace("maxresdefault", "hqdefault")
-            if (fallback != null && fallback != url) url = fallback
-        },
-        modifier = modifier.fillMaxSize().blur(FROST_BLUR, BlurredEdgeTreatment.Rectangle),
-    )
+    val request =
+        ImageRequest
+            .Builder(LocalPlatformContext.current)
+            .data(url)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            // Blurred this hard, a small decode looks the same and spares a full-screen bitmap.
+            .size(FROST_DECODE_PX)
+            .build()
+    val cover: @Composable (Modifier) -> Unit = { coverModifier ->
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onError = {
+                val fallback = url?.replace("maxresdefault", "hqdefault")
+                if (fallback != null && fallback != url) url = fallback
+            },
+            modifier = coverModifier,
+        )
+    }
+    if (preBlurred) {
+        // From the same small decode. Until the blurred copy is ready (or when it fails) the live blur
+        // at the same small size stands in, not a full-screen one mid-swipe, and its onError moves on
+        // to the fallback url.
+        PreBlurredCover(
+            request = request,
+            radius = FROST_BLUR,
+            downscale = FROST_PRE_BLUR_DOWNSCALE,
+            modifier = modifier.fillMaxSize(),
+            decodeAtBlurSize = false,
+        ) {
+            LowResBlur(radius = FROST_BLUR, downscale = FROST_PRE_BLUR_DOWNSCALE, modifier = Modifier.fillMaxSize()) {
+                cover(Modifier.fillMaxSize())
+            }
+        }
+    } else {
+        cover(modifier.fillMaxSize().blur(FROST_BLUR, BlurredEdgeTreatment.Rectangle))
+    }
 }
 
 @Composable

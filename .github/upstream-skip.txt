@@ -9,3 +9,7 @@
 
 # Version bumps carry no fix, whatever type their subject claims.
 /^[a-z]+(\([^)]*\))?!?: bump (to|version)/  # version bump
+
+# Fixes to upstream features Topify has not taken.
+b48ef288  # fixes the audio-file download folder (upstream feat 7ac643e7), which Topify does not have
+e81c6669  # fixes swipe and long press on suggested songs (upstream feat 62e1f482), which Topify does not have
