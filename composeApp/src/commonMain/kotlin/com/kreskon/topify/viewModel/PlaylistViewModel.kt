@@ -619,7 +619,7 @@ class PlaylistViewModel(
                     loadMediaItem(
                         clickedSong,
                         Config.PLAYLIST_CLICK,
-                        0,
+                        null,
                     )
                 }
             }
