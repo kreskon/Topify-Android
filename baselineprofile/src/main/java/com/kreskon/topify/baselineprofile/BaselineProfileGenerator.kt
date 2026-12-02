@@ -14,9 +14,11 @@ import org.junit.runner.RunWith
 
 /**
  * Drives the app through what a listener does most and records which classes and methods ran, so
- * Android compiles them ahead of time instead of interpreting them on the first launches after an
- * install or an update. Run with `./gradlew :androidApp:generateBaselineProfile` (an emulator or a
- * rooted device attached, online: the feed, the search and the song come from YouTube Music).
+ * Android compiles them ahead of time instead of interpreting them. Outside the Play Store,
+ * profileinstaller only writes the profile; the phone compiles it at its next background dexopt
+ * (idle, charging), and until then only the startup profile's dex layout helps. Run with
+ * `./gradlew :androidApp:generateBaselineProfile` (an emulator or a rooted device attached, online:
+ * the feed, the search and the song come from YouTube Music).
  *
  * The app has no test tags, so the steps find things by their English text, by a `topify://` link
  * or by where they sit on a phone screen. A step whose target is missing is skipped: the profile is

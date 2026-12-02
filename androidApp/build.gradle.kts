@@ -130,6 +130,12 @@ android {
                 "META-INF/*.kotlin_module",
             )
         resources {
+            // BouncyCastle comes with PipePipeExtractor, and the lookup tables of its Picnic
+            // signatures are 1.2 MB of every APK. Nothing here signs with Picnic: R8 drops all of
+            // BouncyCastle from a release build, but a jar's resources are packaged whatever
+            // happens to its classes. Any pqc subfolder: BouncyCastle has moved Picnic before
+            // (pqc/crypto/picnic in 1.80, pqc/legacy/picnic in 1.85).
+            excludes += "org/bouncycastle/pqc/**/picnic/*.properties"
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             // kuromoji ships the SAME META-INF/CONTRIBUTORS.md and META-INF/LICENSE.md in both
             // kuromoji-ipadic and the kuromoji-core it depends on, and mergeDebugJavaResource
@@ -143,11 +149,6 @@ android {
             // dropped here. Desktop is untouched: its jars keep the resources and kuromoji's
             // default classpath resolver keeps working there.
             excludes += "com/atilika/kuromoji/ipadic/*.bin"
-            // BouncyCastle comes with PipePipeExtractor, and the lookup tables of its Picnic
-            // signatures are 1.2 MB of every APK. Nothing here signs with Picnic: R8 drops all of
-            // BouncyCastle from a release build, but a jar's resources are packaged whatever
-            // happens to its classes.
-            excludes += "org/bouncycastle/pqc/legacy/picnic/*.properties"
         }
     }
     compileOptions {
@@ -169,6 +170,12 @@ androidComponents {
 }
 
 dependencies {
+    // Baseline Profile: :baselineprofile generates it (./gradlew :androidApp:generateBaselineProfile),
+    // AGP compiles the committed src/release/generated/baselineProfiles into the APK, and
+    // profileinstaller hands it to ART on the phone, since a sideloaded APK has no Play Store to.
+    implementation(libs.profileinstaller)
+    baselineProfile(projects.baselineprofile)
+
     coreLibraryDesugaring(libs.desugaring)
     val debugImplementation = "debugImplementation"
     debugImplementation(libs.ui.tooling)
@@ -195,10 +202,4 @@ dependencies {
     implementation(projects.ktorExt)
 
     implementation(projects.crashlyticsEmpty)
-
-    // Baseline Profile: :baselineprofile generates it (./gradlew :androidApp:generateBaselineProfile),
-    // AGP compiles the committed src/release/generated/baselineProfiles into the APK, and
-    // profileinstaller hands it to ART on the phone, since a sideloaded APK has no Play Store to.
-    implementation(libs.profileinstaller)
-    baselineProfile(projects.baselineprofile)
 }

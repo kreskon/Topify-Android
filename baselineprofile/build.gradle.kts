@@ -4,6 +4,9 @@
 // release build by AGP. Regenerate on the attached device (an emulator, or a phone that is rooted
 // or runs Android 13 or newer):
 //   ./gradlew :androidApp:generateBaselineProfile
+// Not on a phone with Topify on it: a debug-signed Topify is updated in place, so the journeys
+// search and play under its YouTube account (watch history), and the run uninstalls the app
+// afterwards, data included. A Topify signed with the release key just fails to install.
 plugins {
     alias(libs.plugins.android.test)
     alias(libs.plugins.baselineprofile)
