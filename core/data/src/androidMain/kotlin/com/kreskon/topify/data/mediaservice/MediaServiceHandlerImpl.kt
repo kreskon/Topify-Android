@@ -87,11 +87,14 @@ import com.kreskon.topify.domain.utils.MusicVideoType
 import com.kreskon.topify.domain.utils.toSongEntity
 import com.kreskon.topify.domain.utils.toTrack
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.discord.ArtistPicture
 import com.kreskon.topify.discord.DISCORD_CONFIG_KEY
 import com.kreskon.topify.discord.DiscordConfig
 import com.kreskon.topify.discord.DiscordPresence
 import com.kreskon.topify.discord.DiscordTrack
 import com.kreskon.topify.discord.discordAccessToken
+import com.kreskon.topify.discord.pickAvatar
+import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.lastfm.ScrobbleTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -157,7 +160,19 @@ internal class MediaServiceHandlerImpl(
     override val player: MediaPlayerInterface = getKoin().get()
 
     // Owns its socket and timing; this file only reports what the player does.
-    private val discord = DiscordPresence(backgroundScope) { force -> dataStoreManager.discordAccessToken(force) }
+    private val discord =
+        DiscordPresence(
+            scope = backgroundScope,
+            token = { force -> dataStoreManager.discordAccessToken(force) },
+            artistAvatar = { id ->
+                getKoin()
+                    .get<YouTube>()
+                    .artistThumbnails(id)
+                    .onFailure { Logger.w(TAG, "Discord: no picture for artist $id: ${it.message}") }
+                    .getOrNull()
+                    ?.let { sizes -> pickAvatar(sizes.map { ArtistPicture(it.url, it.width ?: 0, it.height ?: 0) }) }
+            },
+        )
 
     /**
      * Built here rather than injected: it needs nothing this handler does not already hold, and
@@ -510,6 +525,7 @@ internal class MediaServiceHandlerImpl(
                 thumbnail =
                     track?.thumbnails?.lastOrNull()?.url?.let { Regex("=w\\d+-h\\d+").replace(it, "=w544-h544") }
                         ?: mediaItem.metadata.artworkUri,
+                artistName = track?.artists?.firstOrNull()?.name,
             ),
         )
         val scrobbleTrack =
@@ -2015,6 +2031,7 @@ internal class MediaServiceHandlerImpl(
                 album = song.albumName,
                 albumId = song.albumId,
                 thumbnail = song.thumbnails,
+                artistName = song.artistName?.firstOrNull(),
             )
         if (restart) discord.setTrack(track) else discord.updateTrack(track)
     }
