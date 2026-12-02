@@ -253,7 +253,9 @@ private fun ClassicLayout(
     Box(Modifier.fillMaxSize().background(background)) {
         // Modifier.blur does nothing before Android 12; the cover-coloured gradient stands in there.
         if (isLyricsBlurSupported()) {
-            PagerFrostedCover(state, wash = background)
+            // Pre-blurred, like Immersive: a live full-screen blur was redrawn on every frame the
+            // lyric sweep, the title marquee or the wave asked for, about 60 a second while playing.
+            PagerFrostedCover(state, wash = background, preBlurred = true)
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to state.startColor.value.copy(alpha = 0.55f), 0.75f to background)))
         }
@@ -523,10 +525,9 @@ private fun NowPlayingSongHeader(
  * the second over the first as far as the pager has slid, so the page changes with the cover on a
  * swipe or a skip. Each cover keeps its layer as the pager moves on, so none reloads mid-slide.
  *
- * With [preBlurred] (the Immersive style) each cover is blurred once when it loads, at an eighth of
+ * With [preBlurred] (both player styles) each cover is blurred once when it loads, at an eighth of
  * the box's size, and drawn as a plain bitmap stretched back up (PreBlurredCover), with a live blur at
  * that size (LowResBlur) standing in until then: no full-screen RenderEffect layer per cover.
- * Classic leaves it off and keeps the live blur.
  */
 @Composable
 internal fun PagerFrostedCover(
