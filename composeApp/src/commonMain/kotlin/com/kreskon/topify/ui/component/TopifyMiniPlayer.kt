@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -40,6 +41,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.LayoutDirection
+import com.kreskon.topify.domain.data.model.streams.TimeLine
+import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,10 +111,11 @@ fun TopifyMiniPlayer(
 ) {
     val nowPlaying by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val control by sharedViewModel.controllerState.collectAsStateWithLifecycle()
-    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    // Only the progress line reads this (MiniProgressLine): the position ticks 20 times a second,
+    // and a read up here recomposed the whole mini player, its pager included, on every tick.
+    val timeline = sharedViewModel.timeline.collectAsStateWithLifecycle()
     val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
     val song = nowPlaying?.songEntity
-    val progress = if (timeline.total > 0L && timeline.current >= 0L) timeline.current.toFloat() / timeline.total else 0f
     val onBackground = MaterialTheme.colorScheme.onSurface
 
     // The queue and position the full player's pager reads, but our own PagerState: both pagers can
@@ -348,20 +358,41 @@ fun TopifyMiniPlayer(
             }
         }
         // Thin progress line along the bottom edge, as on the desktop player bar.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(onBackground.copy(alpha = 0.12f)),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary),
-            )
+        MiniProgressLine(timeline, track = onBackground.copy(alpha = 0.12f), fill = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/**
+ * The mini player's progress line. It reads the position in its draw, through a whole-pixel width,
+ * so a frame is drawn only when the line grows by a pixel: a few times a second for a song, where
+ * the 20 position reports a second each drew one before.
+ */
+@Composable
+private fun MiniProgressLine(
+    timeline: State<TimeLine>,
+    track: Color,
+    fill: Color,
+) {
+    var widthPx by remember { mutableIntStateOf(0) }
+    val filledPx by remember(timeline) {
+        derivedStateOf {
+            val t = timeline.value
+            val fraction = if (t.total > 0L && t.current >= 0L) (t.current.toFloat() / t.total).coerceIn(0f, 1f) else 0f
+            (fraction * widthPx).roundToInt()
         }
     }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .onSizeChanged { widthPx = it.width }
+            .background(track)
+            .drawBehind {
+                val w = filledPx.toFloat()
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w else 0f
+                drawRect(fill, topLeft = Offset(x, 0f), size = Size(w, size.height))
+            },
+    )
 }
 
 /**
