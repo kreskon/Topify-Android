@@ -47,6 +47,7 @@ include(
     ":lastfm",
     ":discord",
     ":listenTogether",
+    ":baselineprofile",
 )
 
 // core modules
