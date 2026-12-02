@@ -43,6 +43,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -577,13 +578,20 @@ private fun OverrideSlider(
     thumb: ((Float) -> Color)? = null,
 ) {
     var drag by remember { mutableStateOf<Float?>(null) }
-    val shown = drag ?: value ?: themeValue
+    // The value let go of, shown until the store hands it back. Storing it is asynchronous, so
+    // falling back to `value` at once put the thumb back on the old position until it landed.
+    var released by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(value) { released = null }
+    val shown = drag ?: released ?: value ?: themeValue
     Row(verticalAlignment = Alignment.CenterVertically) {
         Slider(
             value = shown,
             onValueChange = { drag = it },
             onValueChangeFinished = {
-                drag?.let(onCommit)
+                drag?.let {
+                    released = it
+                    onCommit(it)
+                }
                 drag = null
             },
             valueRange = range,
