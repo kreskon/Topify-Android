@@ -253,7 +253,9 @@ private fun ClassicLayout(
     Box(Modifier.fillMaxSize().background(background)) {
         // Modifier.blur does nothing before Android 12; the cover-coloured gradient stands in there.
         if (isLyricsBlurSupported()) {
-            PagerFrostedCover(state, wash = background)
+            // Pre-blurred, like Immersive: a live full-screen blur was redrawn on every frame the
+            // lyric sweep, the title marquee or the wave asked for, about 60 a second while playing.
+            PagerFrostedCover(state, wash = background, preBlurred = true)
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to state.startColor.value.copy(alpha = 0.55f), 0.75f to background)))
         }
@@ -295,29 +297,7 @@ private fun ClassicLayout(
             // On the lyrics page only the header above closes it (M3 Expressive's fullscreen lyrics).
             // Before the padding, so the side gutters hold too.
             Column(Modifier.then(if (lyricsPageClose != null) Modifier.keepDragsFromSheet() else Modifier).padding(horizontal = 24.dp)) {
-                WavySeekBar(
-                    progressFraction = state.sliderValue / 100f,
-                    isPlaying = state.controllerState.isPlaying,
-                    activeColor = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    onSliderChange = actions.onSliderChange,
-                    onSliderChangeFinished = actions.onSliderChangeFinished,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
-                    if (waitingForNetwork) {
-                        Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Text(
-                        state.timelineState.lengthLabel(),
-                        style = typo().bodySmall,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                ClassicSeekRow(sharedViewModel, state, actions)
                 AnimatedVisibility(
                     visible = view == ClassicView.PLAYER || pillsShown,
                     enter = expandVertically(tween(300)) + fadeIn(tween(300)),
@@ -341,6 +321,41 @@ private fun ClassicLayout(
 }
 
 /** The cover, the current lyric line and the title. A swipe up on the cover opens the queue. */
+/**
+ * The seek bar and the elapsed / total time under it. Its own scope: the position changes 20 times a
+ * second while playing, and read in [ClassicLayout] it ran the whole layout each time.
+ */
+@Composable
+private fun ClassicSeekRow(
+    sharedViewModel: SharedViewModel,
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+) {
+    WavySeekBar(
+        progressFraction = state.sliderValue / 100f,
+        isPlaying = state.controllerState.isPlaying,
+        activeColor = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+        thumbColor = MaterialTheme.colorScheme.primary,
+        onSliderChange = actions.onSliderChange,
+        onSliderChangeFinished = actions.onSliderChangeFinished,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
+        if (waitingForNetwork) {
+            Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(
+            state.timelineState.lengthLabel(),
+            style = typo().bodySmall,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun PlayerView(
     state: NowPlayingContentState,
@@ -523,10 +538,9 @@ private fun NowPlayingSongHeader(
  * the second over the first as far as the pager has slid, so the page changes with the cover on a
  * swipe or a skip. Each cover keeps its layer as the pager moves on, so none reloads mid-slide.
  *
- * With [preBlurred] (the Immersive style) each cover is blurred once when it loads, at an eighth of
+ * With [preBlurred] (both player styles) each cover is blurred once when it loads, at an eighth of
  * the box's size, and drawn as a plain bitmap stretched back up (PreBlurredCover), with a live blur at
  * that size (LowResBlur) standing in until then: no full-screen RenderEffect layer per cover.
- * Classic leaves it off and keeps the live blur.
  */
 @Composable
 internal fun PagerFrostedCover(
