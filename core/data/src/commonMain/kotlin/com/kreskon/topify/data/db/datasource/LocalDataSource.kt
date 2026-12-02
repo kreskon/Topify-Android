@@ -541,11 +541,9 @@ internal class LocalDataSource(
     suspend fun searchPlaylistPairSong(
         playlistId: Long,
         query: String,
-        limit: Int,
     ) = databaseDao.searchPlaylistPairSong(
         playlistId = playlistId,
         query = "%" + query.escapeForLike() + "%",
-        limit = limit,
     )
 
     fun playlistPairsFlow(playlistId: Long) = databaseDao.playlistPairsFlow(playlistId)
