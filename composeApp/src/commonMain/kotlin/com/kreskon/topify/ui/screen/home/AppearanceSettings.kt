@@ -227,7 +227,7 @@ fun AppearanceSettings(
             smallSubtitle = true,
             otherView = {
                 AccentRow(look, onPick = { set(look.copy(accent = it)) }, onCustom = { pickerOpen = true })
-                if (LocalArtworkColors.current) {
+                if (LocalArtworkColors.current && look.accent == null) {
                     Text(
                         stringResource(Res.string.appearance_accent_artwork_note),
                         style = typo().bodySmall,

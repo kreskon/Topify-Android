@@ -364,9 +364,10 @@ fun AppThemeContent(content: @Composable () -> Unit) {
 private fun defaultTextStyle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.Unspecified)
 
 /**
- * The scheme for [appearance] in one mode: the preset, then the accent (the user's, or the
- * wallpaper's), then the playing cover over both while "Adapt colors to artwork" has one. Material
- * You is generated whole instead, from the cover, the accent or the wallpaper, in that order.
+ * The scheme for [appearance] in one mode: the preset, then the accent (the user's, the
+ * wallpaper's, or the playing cover's while "Adapt colors to artwork" has one, in that order), then
+ * the cover's tint on the fills. Material You is generated whole instead, from the accent, the cover
+ * or the wallpaper, in that order.
  */
 @Composable
 internal fun rememberThemeScheme(
@@ -392,12 +393,12 @@ fun themeScheme(
     artwork: Color? = null,
 ): ColorScheme {
     val theme = appearance.theme
+    val picked = appearance.accentColor
     if (theme == ThemePreset.MATERIAL_YOU) {
-        val seed = artwork ?: appearance.accentColor
+        val seed = picked ?: artwork
         if (seed == null && wallpaper != null) return wallpaper
         return dynamicColorScheme(seedColor = seed ?: MaterialYouSeed, isDark = isDark, style = PaletteStyle.TonalSpot)
     }
-    val accent = artwork?.let { artworkAccent(it, isDark) } ?: appearance.accentColor?.let { userAccent(it, isDark) }
     var scheme =
         when (theme) {
             ThemePreset.DEFAULT ->
@@ -405,11 +406,15 @@ fun themeScheme(
                     .let { s -> appearance.hue?.let { s.withNeutralHue(it.toDouble(), isDark) } ?: s }
             else -> (if (isDark) theme.dark else theme.light)!!.scheme(isDark)
         }
-    if (accent != null) {
-        scheme = scheme.withAccent(accent, onAccent(accent), isDark)
-    } else if (wallpaper != null) {
-        scheme = scheme.withAccent(wallpaper.primary, wallpaper.onPrimary, isDark)
-    }
+    // An accent the user picked (a colour or the wallpaper's) beats the cover's, which only stands
+    // in for the theme's own: with the artwork switch on by default, a pick has to show.
+    scheme =
+        when {
+            picked != null -> userAccent(picked, isDark).let { scheme.withAccent(it, onAccent(it), isDark) }
+            wallpaper != null -> scheme.withAccent(wallpaper.primary, wallpaper.onPrimary, isDark)
+            artwork != null -> artworkAccent(artwork, isDark).let { scheme.withAccent(it, onAccent(it), isDark) }
+            else -> scheme
+        }
     if (artwork != null) scheme = scheme.withArtworkFills(artwork, isDark)
     return scheme
 }
