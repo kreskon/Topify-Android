@@ -81,6 +81,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.StreamUnreachableExc
 import com.kreskon.topify.media3.service.mediasourcefactory.MergingMediaSourceFactory
 import com.kreskon.topify.media3.service.mediasourcefactory.liveStreamDataSourceFactory
 import com.kreskon.topify.media3.utils.CoilBitmapLoader
+import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -352,8 +353,9 @@ private fun provideResolvingDataSourceFactory(
             }
         }
         // getStream above is where a live broadcast is first recognised. Its HLS playlist URL must
-        // not be read as a file, so this source fails and the track is rebuilt as HLS.
-        if (LiveStreamRegistry.isLive(videoId)) throw LiveStreamDetectedException(videoId)
+        // not be read as a file, so this source fails and the track is rebuilt as HLS. The same goes
+        // for a song whose files are cut off and whose audio plays from HLS segments (#802).
+        if (LiveStreamRegistry.isLive(videoId) || HlsAudioFallbacks.isActive(videoId)) throw LiveStreamDetectedException(videoId)
         if (!resolved) {
             PlaybackRefusals.reasonFor(videoId)?.let { throw StreamRefusedException(videoId, it) }
             if (videoId in UnreachableStreams) throw StreamUnreachableException(videoId)

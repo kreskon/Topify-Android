@@ -55,7 +55,7 @@ import com.kreskon.topify.domain.manager.DataStoreManager.Values.TRUE
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.expect.Orientation
 import com.kreskon.topify.expect.currentOrientation
-import com.kreskon.topify.ui.component.AppNavigationRail
+import com.kreskon.topify.ui.component.TopifyNavigationRail
 import com.kreskon.topify.ui.component.BusyPill
 import com.kreskon.topify.ui.component.UpdateBanner
 import com.kreskon.topify.ui.icon.ArrowForwardIos
@@ -426,10 +426,7 @@ fun App(
                         Modifier.fillMaxSize(),
                     ) {
                         if (isTablet && !isInFullscreen) {
-                            AppNavigationRail(
-                                navController = navController,
-                                showMixForYouTab = showMixForYouTab,
-                            ) { klass ->
+                            TopifyNavigationRail(navController = navController, tabs = activeBottomTabs) { klass ->
                                 viewModel.reloadDestination(klass)
                             }
                         }
