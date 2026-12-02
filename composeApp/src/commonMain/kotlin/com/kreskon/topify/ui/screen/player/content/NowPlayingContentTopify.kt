@@ -297,29 +297,7 @@ private fun ClassicLayout(
             // On the lyrics page only the header above closes it (M3 Expressive's fullscreen lyrics).
             // Before the padding, so the side gutters hold too.
             Column(Modifier.then(if (lyricsPageClose != null) Modifier.keepDragsFromSheet() else Modifier).padding(horizontal = 24.dp)) {
-                WavySeekBar(
-                    progressFraction = state.sliderValue / 100f,
-                    isPlaying = state.controllerState.isPlaying,
-                    activeColor = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    onSliderChange = actions.onSliderChange,
-                    onSliderChangeFinished = actions.onSliderChangeFinished,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
-                    if (waitingForNetwork) {
-                        Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Text(
-                        state.timelineState.lengthLabel(),
-                        style = typo().bodySmall,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                ClassicSeekRow(sharedViewModel, state, actions)
                 AnimatedVisibility(
                     visible = view == ClassicView.PLAYER || pillsShown,
                     enter = expandVertically(tween(300)) + fadeIn(tween(300)),
@@ -343,6 +321,41 @@ private fun ClassicLayout(
 }
 
 /** The cover, the current lyric line and the title. A swipe up on the cover opens the queue. */
+/**
+ * The seek bar and the elapsed / total time under it. Its own scope: the position changes 20 times a
+ * second while playing, and read in [ClassicLayout] it ran the whole layout each time.
+ */
+@Composable
+private fun ClassicSeekRow(
+    sharedViewModel: SharedViewModel,
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+) {
+    WavySeekBar(
+        progressFraction = state.sliderValue / 100f,
+        isPlaying = state.controllerState.isPlaying,
+        activeColor = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+        thumbColor = MaterialTheme.colorScheme.primary,
+        onSliderChange = actions.onSliderChange,
+        onSliderChangeFinished = actions.onSliderChangeFinished,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val waitingForNetwork by sharedViewModel.waitingForNetwork.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(state.timelineState.elapsedLabel(state.sliderValue / 100f), style = typo().bodySmall, modifier = Modifier.weight(1f))
+        if (waitingForNetwork) {
+            Text(stringResource(Res.string.waiting_for_network), style = typo().bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(
+            state.timelineState.lengthLabel(),
+            style = typo().bodySmall,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun PlayerView(
     state: NowPlayingContentState,

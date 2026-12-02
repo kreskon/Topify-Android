@@ -27,9 +27,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,13 +45,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.LayoutDirection
-import com.kreskon.topify.domain.data.model.streams.TimeLine
-import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -60,6 +58,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.kreskon.topify.domain.data.entities.SongEntity
+import com.kreskon.topify.domain.data.model.streams.TimeLine
 import com.kreskon.topify.domain.mediaservice.handler.MediaPlayerHandler
 import com.kreskon.topify.domain.mediaservice.handler.RepeatState
 import com.kreskon.topify.domain.utils.toSongEntity
@@ -82,6 +81,7 @@ import kotlinx.coroutines.ensureActive
 import org.koin.compose.koinInject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val TAG = "TopifyMiniPlayer"
 
@@ -364,7 +364,7 @@ fun TopifyMiniPlayer(
 
 /**
  * The mini player's progress line. It reads the position in its draw, through a whole-pixel width,
- * so a frame is drawn only when the line grows by a pixel: a few times a second for a song, where
+ * so a frame is drawn only when that width changes: a few times a second while a song plays, where
  * the 20 position reports a second each drew one before.
  */
 @Composable

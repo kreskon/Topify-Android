@@ -597,6 +597,8 @@ fun NowPlayingScreenContent(
     LaunchedEffect(isSliding) {
         if (isSliding) return@LaunchedEffect
         snapshotFlow { timelineHolder.value }.collect { timelineState ->
+            // A drag can start before the recomposition that stops this collector.
+            if (isSliding) return@collect
             sliderValue =
                 if (timelineState.total > 0L) {
                     // Clamped: a stale or unknown (-1) position must not push the thumb off the bar.
