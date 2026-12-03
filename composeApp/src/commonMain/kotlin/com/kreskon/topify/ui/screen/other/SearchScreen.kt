@@ -11,7 +11,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -142,6 +145,7 @@ import com.kreskon.topify.viewModel.SearchType
 import com.kreskon.topify.viewModel.SearchViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.toStringRes
+import com.kreskon.topify.ui.component.SwipeToQueueBox
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
@@ -163,6 +167,7 @@ import topify.composeapp.generated.resources.retry
 import topify.composeapp.generated.resources.search_for
 import topify.composeapp.generated.resources.song
 import topify.composeapp.generated.resources.videos
+import topify.composeapp.generated.resources.more
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -417,6 +422,13 @@ fun SearchScreen(
                                             )
                                         }
                                     }
+                                },
+                                onAddToQueue = { sharedViewModel.addListToQueue(arrayListOf(it)) },
+                                onPlayNext = { sharedViewModel.playListNext(arrayListOf(it)) },
+                                onSongMenu = {
+                                    // The keyboard is up while typing and would cover half the sheet.
+                                    keyboardController?.hide()
+                                    onMoreClick(it.toSongEntity())
                                 },
                             )
                         }
@@ -838,17 +850,64 @@ fun SearchScreen(
     TrackSelectionBar(selection = selection, rows = rows, bottomPadding = innerPadding.calculateBottomPadding())
 }
 
+/**
+ * One YouTube item above the text suggestions. Songs and videos act like song rows elsewhere:
+ * swipe to queue or play next, long press for the song menu. Artists, albums and playlists only open.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SuggestItemRow(
     searchResult: SearchResultType,
     onItemClick: (SearchResultType) -> Unit,
+    onAddToQueue: ((Track) -> Unit)? = null,
+    onPlayNext: ((Track) -> Unit)? = null,
+    onSongMenu: ((Track) -> Unit)? = null,
+) {
+    val track =
+        remember(searchResult) {
+            when (searchResult) {
+                is SongsResult -> searchResult.toTrack()
+                is VideosResult -> searchResult.toTrack()
+                else -> null
+            }
+        }
+    // A long press is the menu, not multi-select: the suggestions have no selection bar.
+    val openMenu: (() -> Unit)? = if (track != null && onSongMenu != null) ({ onSongMenu(track) }) else null
+    val moreLabel = stringResource(Res.string.more)
+    val tap =
+        Modifier.combinedClickable(
+            onLongClickLabel = if (openMenu != null) moreLabel else null,
+            onLongClick = openMenu,
+            onClick = { onItemClick(searchResult) },
+        )
+    if (track == null) {
+        SuggestItemBody(searchResult, Modifier.fillMaxWidth().then(tap))
+    } else {
+        // The list is not keyed and a late answer can put another song in this row mid-swipe:
+        // a new song starts a new swipe rather than inherit the old one's drag.
+        key(track.videoId) {
+            SwipeToQueueBox(
+                // No playing mark here to explain a row that will not move, so every song row swipes.
+                enabled = true,
+                onAddToQueue = onAddToQueue?.let { add -> { add(track) } },
+                onPlayNext = onPlayNext?.let { next -> { next(track) } },
+                iconTint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth(),
+                rowModifier = tap,
+            ) {
+                SuggestItemBody(searchResult, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestItemBody(
+    searchResult: SearchResultType,
+    modifier: Modifier,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable { onItemClick(searchResult) }
-                .padding(vertical = 8.dp, horizontal = 16.dp),
+        modifier = modifier.padding(vertical = 8.dp, horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val url =

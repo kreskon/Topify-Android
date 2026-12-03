@@ -5,6 +5,7 @@ import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.browse.album.TwinSegment
 import com.kreskon.topify.domain.data.model.searchResult.songs.Thumbnail
 import com.kreskon.topify.domain.mediaservice.handler.RepeatState
+import com.kreskon.topify.domain.mediaservice.handler.ShuffleMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -454,6 +455,55 @@ class QueueStateTest {
         assertFalse(q.shuffled)
         assertEquals(playing, q.items[q.current].videoId)
         assertTrue(q.items.drop(q.current + 1).none { it.videoId in heard })
+    }
+
+    // Upstream #77: a track tapped in the middle of a playlist starts the queue there, and shuffle
+    // used to mix only what came after it, so the tracks above were never played.
+    @Test
+    fun shuffleTakesInTheTracksAboveThatNeverPlayed() {
+        val q = QueueState()
+        val all = (0 until 10).map { "t$it" }
+        q.startTracks(all.map(::song), 6, "VLPL1", "List", shuffle = false, sticky = false, whole = false, positionMs = 0)
+        q.toggleShuffle(whole = false)
+        assertEquals(0, q.current, "nothing played before the tapped track")
+        assertEquals("t6", q.items[q.current].videoId)
+        assertEquals(all.sorted(), ids(q.items).sorted())
+        assertEquals(all, ids(q.shuffleOrig!!), "the snapshot keeps the playlist's order")
+    }
+
+    @Test
+    fun shuffleKeepsWhatThisQueueAlreadyPlayedAsHistory() {
+        val q = QueueState()
+        val all = (0 until 8).map { "t$it" }
+        q.startTracks(all.map(::song), 2, "VLPL1", "List", shuffle = false, sticky = false, whole = false, positionMs = 0)
+        q.seekTo(3)
+        q.seekTo(4)
+        q.toggleShuffle(whole = false)
+        assertEquals(listOf("t2", "t3", "t4"), ids(q.items.take(q.current + 1)), "what played stays behind, playing last")
+        assertEquals(setOf("t0", "t1", "t5", "t6", "t7"), ids(q.items.drop(q.current + 1)).toSet())
+        // A playlist with a radio offers dynamic shuffle next, so straight to off.
+        q.setShuffle(ShuffleMode.Off, whole = false)
+        assertEquals("t4", q.items[q.current].videoId, "un-shuffle keeps the playing track")
+        assertEquals(all, ids(q.items), "and puts the playlist's order back")
+    }
+
+    @Test
+    fun aRadioShufflesOnlyWhatIsAhead() {
+        val q = queue(song("seed"), song("r1"), song("r2"), song("r3"), current = 1, radio = true)
+        q.toggleShuffle(whole = false)
+        assertEquals(listOf("seed", "r1"), ids(q.items.take(2)))
+        assertEquals(1, q.current)
+    }
+
+    @Test
+    fun aKeptQueueRemembersWhatItPlayed() {
+        val q = QueueState()
+        q.startTracks((0 until 5).map { song("a$it") }, 3, "VLPL1", "List", shuffle = false, sticky = false, whole = false, positionMs = 0)
+        q.startSong(song("other"), 0, radio = false, sticky = false, gen = 1)
+        q.restoreContext(q.prev!!)
+        q.toggleShuffle(whole = false)
+        assertEquals(0, q.current, "a0..a2 never played in the kept queue either")
+        assertEquals("a3", q.items[0].videoId)
     }
 
     @Test

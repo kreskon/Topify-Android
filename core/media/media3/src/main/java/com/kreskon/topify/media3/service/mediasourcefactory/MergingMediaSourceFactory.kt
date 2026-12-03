@@ -18,6 +18,7 @@ import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.media3.extension.isFullyCached
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
+import com.kreskon.topify.common.AudioFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -83,7 +84,7 @@ internal class MergingMediaSourceFactory(
     // A track downloaded while video playback was off holds its audio only. Offline, its video
     // half can be neither read nor fetched, and one failing half fails the whole merged source.
     private fun isVideoUnreachable(mediaId: String): Boolean =
-        downloadCache.isFullyCached(mediaId, 0L) &&
+        (downloadCache.isFullyCached(mediaId, 0L) || mediaId in AudioFiles.files.value) &&
             !downloadCache.isFullyCached("${MERGING_DATA_TYPE.VIDEO}$mediaId", 0L) &&
             !isOnline()
 

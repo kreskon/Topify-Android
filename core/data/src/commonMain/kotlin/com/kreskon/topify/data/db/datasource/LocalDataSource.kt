@@ -2,6 +2,7 @@ package com.kreskon.topify.data.db.datasource
 
 import DatabaseDao
 import com.kreskon.topify.data.db.MusicDatabase
+import com.kreskon.topify.data.db.inChunks
 import com.kreskon.topify.domain.data.entities.AlbumEntity
 import com.kreskon.topify.domain.data.entities.ArtistEntity
 import com.kreskon.topify.domain.data.entities.ArtistMotionEntity
@@ -78,7 +79,8 @@ internal class LocalDataSource(
 
     suspend fun getCanvasSong(max: Int) = databaseDao.getCanvasSong(max)
 
-    suspend fun getSongByListVideoIdFull(primaryKeyList: List<String>) = databaseDao.getSongByListVideoIdFull(primaryKeyList)
+    // In pieces: a kept playlist past 999 songs did not show offline on Android 8 to 11 (upstream #76).
+    suspend fun getSongByListVideoIdFull(primaryKeyList: List<String>) = inChunks(primaryKeyList) { databaseDao.getSongByListVideoIdFull(it) }
 
     suspend fun getDownloadedSongs(
         limit: Int,

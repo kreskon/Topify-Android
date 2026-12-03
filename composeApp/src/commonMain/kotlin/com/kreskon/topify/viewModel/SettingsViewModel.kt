@@ -27,6 +27,7 @@ import com.kreskon.topify.updater.Updater
 import com.kreskon.topify.utils.VersionManager
 import com.kreskon.topify.utils.isPrerelease
 import com.kreskon.topify.viewModel.base.BaseViewModel
+import com.kreskon.topify.common.AudioFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
@@ -141,6 +142,9 @@ class SettingsViewModel(
     val crossfadeDuration: StateFlow<Int> = _crossfadeDuration
     private val _crossfadeSkipAlbum = MutableStateFlow<Boolean>(false)
     val crossfadeSkipAlbum: StateFlow<Boolean> = _crossfadeSkipAlbum
+    val audioFilesFolder: StateFlow<String?> = AudioFiles.folder
+    val audioFilesRemaining: StateFlow<Int> = AudioFiles.remaining
+
     private val _downloadWifiOnly = MutableStateFlow(false)
     val downloadWifiOnly: StateFlow<Boolean> = _downloadWifiOnly
     val downloadLiked: StateFlow<Boolean> =
@@ -412,6 +416,10 @@ class SettingsViewModel(
 
     fun setDownloadWifiOnly(enabled: Boolean) {
         viewModelScope.launch { dataStoreManager.setDownloadWifiOnly(enabled) }
+    }
+
+    fun setAudioFilesFolder(uri: String?) {
+        viewModelScope.launch(Dispatchers.IO) { pickAudioFilesNative(uri) }
     }
 
     fun setUpdateBanner(enabled: Boolean) {
@@ -791,7 +799,7 @@ class SettingsViewModel(
 
     /**
      * Save the lyrics order (null: back to the default). Cached lyrics outlive the order that found
-     * them, so they go too, except songs whose source was picked by hand.
+     * them, so they go too, except songs whose source was picked by hand and downloaded songs.
      */
     fun setLyricsProviders(order: List<Pair<LyricsSource, Boolean>>?) {
         viewModelScope.launch {
@@ -1372,6 +1380,12 @@ data class SettingBasicAlertState(
 )
 
 expect suspend fun calculateDataFraction(cacheRepository: CacheRepository): SettingsStorageSectionFraction?
+
+/** Keeps downloads as audio files in the folder at [uri] from now on, or in the app's storage with null; existing ones move. */
+expect fun pickAudioFilesNative(uri: String?)
+
+/** The picked folder as the user knows it, "Music/Topify". */
+expect fun audioFilesFolderName(uri: String): String
 
 expect suspend fun restoreNative(
     commonRepository: CommonRepository,

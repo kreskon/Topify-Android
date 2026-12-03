@@ -1,20 +1,11 @@
 package com.kreskon.topify.kotlinytmusicscraper.extractor
 
 import com.kreskon.topify.kotlinytmusicscraper.cipher.FaradayCipherEngine
-import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
-import com.kreskon.topify.kotlinytmusicscraper.models.response.DownloadProgress
 
 expect class Extractor() {
     fun init()
 
     fun logIn(cookie: String?)
-
-    fun mergeAudioVideoDownload(filePath: String): DownloadProgress
-
-    fun saveAudioWithThumbnail(
-        filePath: String,
-        track: SongItem,
-    ): DownloadProgress
 
     /** Solves signature and `n` challenges on the device, for the stream chain in YouTube.player. */
     val cipher: FaradayCipherEngine

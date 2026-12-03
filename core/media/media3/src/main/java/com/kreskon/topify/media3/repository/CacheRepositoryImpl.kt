@@ -4,6 +4,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.SimpleCache
 import com.kreskon.topify.common.Config
 import com.kreskon.topify.domain.repository.CacheRepository
+import com.kreskon.topify.common.AudioFiles
 
 @UnstableApi
 internal class CacheRepositoryImpl(
@@ -16,8 +17,9 @@ internal class CacheRepositoryImpl(
             Config.PLAYER_CACHE -> {
                 playerCache.cacheSpace
             }
+            // Downloads kept as audio files count too.
             Config.DOWNLOAD_CACHE -> {
-                downloadCache.cacheSpace
+                downloadCache.cacheSpace + AudioFiles.bytes()
             }
             Config.CANVAS_CACHE -> {
                 canvasCache.cacheSpace
@@ -52,7 +54,7 @@ internal class CacheRepositoryImpl(
                 playerCache.keys.toList()
             }
             Config.DOWNLOAD_CACHE -> {
-                downloadCache.keys.toList()
+                downloadCache.keys.toList() + AudioFiles.files.value.keys
             }
             Config.CANVAS_CACHE -> {
                 canvasCache.keys.toList()

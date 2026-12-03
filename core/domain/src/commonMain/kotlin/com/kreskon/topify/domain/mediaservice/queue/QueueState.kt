@@ -20,6 +20,13 @@ class QueueState {
     var items: MutableList<Track> = mutableListOf()
     var current = 0
 
+    /**
+     * Video ids of the tracks that started in this queue. A track tapped in the middle of a playlist
+     * starts the queue there, so the rows above it were never heard: turning shuffle on mixes those
+     * in with what is ahead ([setShuffle]) and keeps only these as history.
+     */
+    var played: MutableSet<String> = HashSet()
+
     /** Pre-shuffle order. Non-null exactly while shuffle is on. */
     var shuffleOrig: MutableList<Track>? = null
 
@@ -78,6 +85,7 @@ class QueueState {
     /** Move the play pointer within this queue. Past the head, Previous has a track of its own. */
     fun seekTo(index: Int) {
         current = index
+        items.getOrNull(index)?.let { played.add(it.videoId) }
         if (index > 0) prev = null
     }
 
@@ -99,8 +107,10 @@ class QueueState {
                 sourceId = sourceId,
                 radio = radio,
                 positionMs = positionMs,
+                played = played,
             )
         items = mutableListOf()
+        played = HashSet()
         shuffleOrig = null
         dynamic = false
         radioSeed = null
@@ -119,6 +129,7 @@ class QueueState {
         sourceName = p.sourceName
         sourceId = p.sourceId
         radio = p.radio
+        played = p.played
         hydrating = null
         return items[current].videoId to p.positionMs
     }
@@ -139,6 +150,7 @@ class PrevContext(
     val sourceId: String?,
     val radio: Boolean,
     val positionMs: Long,
+    val played: MutableSet<String>,
 )
 
 /** Desktop's queue settings, as DataStore string keys holding "true" or "false" (default off). */
@@ -178,6 +190,7 @@ fun QueueState.startSong(
     items = (listOf(seed.unmarked()) + carried).toMutableList()
     epoch++
     current = 0
+    played.add(seed.videoId)
     radioSeed = null
     sourceId = null
     this.radio = false
@@ -340,6 +353,7 @@ fun QueueState.startTracks(
     items.addAll(current + 1, next)
     items.addAll(added)
     if (keepShuffled && added.isNotEmpty() && whole) shuffleUpcoming(items, current, true)
+    played.add(items[current].videoId)
 }
 
 /**
@@ -473,6 +487,7 @@ fun QueueState.setShuffle(
     when {
         cur == ShuffleMode.Off -> {
             shuffleOrig = items.toMutableList()
+            if (!radio) liftUnplayed()
             shuffleUpcoming(items, current, whole)
         }
         next == ShuffleMode.Off -> {
@@ -500,6 +515,22 @@ fun QueueState.setShuffle(
     // Turned on afresh: the queue may have changed since an anchor came back with nothing new.
     if (dynamic) suggestDry = null
     return true
+}
+
+/**
+ * Move the rows above the pointer that never played in this queue ([QueueState.played]) to the end
+ * of what is left of the playlist, so the shuffle that follows mixes them in (upstream #77). A
+ * radio's rows above the pointer are its history whether heard or not, and autoplay's filler and
+ * suggestions only ever sit ahead.
+ */
+private fun QueueState.liftUnplayed() {
+    val unheard = { t: Track -> t.videoId !in played && !t.autoplay && !t.suggested }
+    val above = items.subList(0, current)
+    val lifted = above.filter(unheard)
+    if (lifted.isEmpty()) return
+    above.removeAll(unheard)
+    current -= lifted.size
+    items.addAll(contextEnd(), lifted)
 }
 
 /**

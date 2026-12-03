@@ -48,7 +48,7 @@ interface LyricsCanvasRepository {
     /** Forget one song's lyrics, a hand-picked source included. */
     suspend fun forgetLyrics(videoId: String)
 
-    /** Drop every cached song except those whose source was picked by hand. */
+    /** Drop every cached song except those whose source was picked by hand, and downloaded ones. */
     suspend fun clearUnpinnedLyrics()
 
     /**

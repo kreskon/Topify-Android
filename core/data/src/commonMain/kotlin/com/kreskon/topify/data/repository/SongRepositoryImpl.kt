@@ -6,7 +6,6 @@ import com.kreskon.topify.data.di.LOCAL_PLAYER_HANDLER
 import com.kreskon.topify.data.extension.getFullDataFromDB
 import com.kreskon.topify.data.mapping.toListTrack
 import com.kreskon.topify.data.mapping.toTrack
-import com.kreskon.topify.data.mapping.toSongItemForDownload
 import com.kreskon.topify.data.mapping.toWatchEndpoint
 import com.kreskon.topify.domain.data.entities.QueueEntity
 import com.kreskon.topify.domain.data.entities.DownloadState
@@ -16,7 +15,6 @@ import com.kreskon.topify.domain.data.entities.SongInfoEntity
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.download.DownloadCount
 import com.kreskon.topify.domain.data.model.library.HistoryDay
-import com.kreskon.topify.domain.data.model.download.DownloadProgress
 import com.kreskon.topify.domain.data.model.streams.YouTubeWatchEndpoint
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.domain.manager.DataStoreManager.Values.TRUE
@@ -631,30 +629,6 @@ internal class SongRepositoryImpl(
         // An existing row takes only the repairs: links where it had none, an album where it had none.
         localDataSource.insertSong(row.toTrack().toSongEntity())
     }
-
-    override fun downloadToFile(
-        track: Track,
-        path: String,
-        videoId: String,
-        isVideo: Boolean,
-    ): Flow<DownloadProgress> =
-        youTube
-            .download(
-                track.toSongItemForDownload(),
-                path,
-                videoId,
-                isVideo,
-            ).map {
-                DownloadProgress(
-                    audioDownloadProgress = it.audioDownloadProgress,
-                    videoDownloadProgress = it.videoDownloadProgress,
-                    downloadSpeed = it.downloadSpeed,
-                    errorMessage = it.errorMessage,
-                    isMerging = it.isMerging,
-                    isError = it.isError,
-                    isDone = it.isDone,
-                )
-            }
 
     override fun getRelatedData(videoId: String): Flow<Resource<Pair<List<Track>, String?>>> =
         flow {

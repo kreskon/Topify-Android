@@ -147,6 +147,8 @@ import com.kreskon.topify.viewModel.SettingBasicAlertState
 import com.kreskon.topify.viewModel.SettingsViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.YouTubeAccounts
+import com.kreskon.topify.expect.ui.folderPickerResult
+import com.kreskon.topify.viewModel.audioFilesFolderName
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
@@ -375,6 +377,11 @@ import topify.composeapp.generated.resources.shuffle_whole_queue_hint
 import topify.composeapp.generated.resources.warning
 import topify.composeapp.generated.resources.weekly
 import topify.composeapp.generated.resources.youtube_account
+import topify.composeapp.generated.resources.download_location
+import topify.composeapp.generated.resources.download_location_moving
+import topify.composeapp.generated.resources.download_location_app
+import topify.composeapp.generated.resources.download_location_folder
+import topify.composeapp.generated.resources.download_location_message
 
 /** The pages Settings opens into, grouped the way Topify desktop groups its settings. */
 enum class SettingsSection(
@@ -460,6 +467,9 @@ fun SettingScreen(
     val quality by viewModel.quality.collectAsStateWithLifecycle()
     val downloadQuality by viewModel.downloadQuality.collectAsStateWithLifecycle()
     val downloadWifiOnly by viewModel.downloadWifiOnly.collectAsStateWithLifecycle()
+    val audioFilesFolder by viewModel.audioFilesFolder.collectAsStateWithLifecycle()
+    val audioFilesRemaining by viewModel.audioFilesRemaining.collectAsStateWithLifecycle()
+    val audioFilesPicker = folderPickerResult { uri -> uri?.let(viewModel::setAudioFilesFolder) }
     val downloadLiked by viewModel.downloadLiked.collectAsStateWithLifecycle()
     val updateBanner by viewModel.updateBanner.collectAsStateWithLifecycle()
     val betaUpdates by viewModel.betaUpdates.collectAsStateWithLifecycle()
@@ -1440,6 +1450,43 @@ fun SettingScreen(
                     }
                     SettingsSection.DATA -> {
                         SettingGroup(title = stringResource(Res.string.settings_downloads)) {
+                            val appStorage = stringResource(Res.string.download_location_app)
+                            SettingItem(
+                                title = stringResource(Res.string.download_location),
+                                navigates = true,
+                                value =
+                                    if (audioFilesRemaining > 0) {
+                                        stringResource(Res.string.download_location_moving, audioFilesRemaining)
+                                    } else {
+                                        audioFilesFolder?.let { audioFilesFolderName(it) } ?: appStorage
+                                    },
+                                onClick = {
+                                    viewModel.setAlertData(
+                                        SettingAlertState(
+                                            title = runBlocking { getString(Res.string.download_location) },
+                                            message = runBlocking { getString(Res.string.download_location_message) },
+                                            selectOne =
+                                                SettingAlertState.SelectData(
+                                                    listSelect =
+                                                        listOf(
+                                                            (audioFilesFolder == null) to appStorage,
+                                                            (audioFilesFolder != null) to runBlocking { getString(Res.string.download_location_folder) },
+                                                        ),
+                                                ),
+                                            // The folder choice always opens the picker, so it also changes the folder.
+                                            confirm =
+                                                runBlocking { getString(Res.string.change) } to { state ->
+                                                    if (state.selectOne?.getSelected() != appStorage) {
+                                                        audioFilesPicker.launch()
+                                                    } else if (audioFilesFolder != null) {
+                                                        viewModel.setAudioFilesFolder(null)
+                                                    }
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
+                                },
+                            )
                             SettingItem(
                                 title = stringResource(Res.string.download_wifi_only),
                                 subtitle = stringResource(Res.string.download_wifi_only_description),
