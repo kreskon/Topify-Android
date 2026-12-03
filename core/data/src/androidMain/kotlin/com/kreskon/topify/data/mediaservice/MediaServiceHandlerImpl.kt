@@ -4,6 +4,9 @@ import com.kreskon.topify.domain.mediaservice.queue.twinPositionMs
 import com.kreskon.topify.domain.mediaservice.queue.switchVersion
 import com.kreskon.topify.domain.mediaservice.queue.learnTwin
 import com.kreskon.topify.domain.mediaservice.WatchTime
+import com.kreskon.topify.domain.mediaservice.gainDuringFade
+import com.kreskon.topify.domain.mediaservice.gainSteps
+import com.kreskon.topify.domain.mediaservice.normalizeGainMb
 import kotlin.math.roundToInt
 import android.annotation.SuppressLint
 import android.app.ActivityManager
@@ -147,6 +150,12 @@ private const val PREV_REWIND_MS = 3_000L
 /** DataStore key of the saved queue's pointer and source. */
 private const val QUEUE_META_KEY = "queue_meta"
 
+/** After a crossfade, normalization's gain climbs to the new track's this much at a time (1 dB)... */
+private const val GAIN_STEP_MB = 100
+
+/** ...this often, so 6 dB takes 0.6 s. */
+private const val GAIN_STEP_MS = 100L
+
 internal class MediaServiceHandlerImpl(
     private val dataStoreManager: DataStoreManager,
     private val songRepository: SongRepository,
@@ -252,6 +261,15 @@ internal class MediaServiceHandlerImpl(
 
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var secondLoudnessEnhancer: LoudnessEnhancer? = null
+
+    /** The audio session [loudnessEnhancer] was made for. */
+    private var loudnessSession: Int? = null
+
+    /** The incoming track's gain, held back while a crossfade is on ([applyNormalizeGain]). */
+    private var pendingGainMb: Int? = null
+
+    /** Walks the gain up to [pendingGainMb] once a crossfade ends ([settleNormalizeGain]). */
+    private var gainRampJob: Job? = null
 
     private var skipSilent = false
 
@@ -1462,7 +1480,7 @@ internal class MediaServiceHandlerImpl(
         }
         // Nothing was playing: an add is the whole queue, so start it.
         generation++
-        q.current = 0
+        q.seekTo(0)
         q.epoch++
         playlistType = null
         sync(reload = true, playWhenReady = true)
@@ -1498,6 +1516,7 @@ internal class MediaServiceHandlerImpl(
     private fun resetQueue() {
         q.items = mutableListOf()
         q.current = 0
+        q.played = HashSet()
         q.shuffleOrig = null
         q.dynamic = false
         q.radioSeed = null
@@ -1572,6 +1591,8 @@ internal class MediaServiceHandlerImpl(
         val shuffle: List<String>? = null,
         /** Dynamic shuffle, with [shuffle]. */
         val dynamic: Boolean = false,
+        /** [QueueState.played], for the rows still in the queue. */
+        val played: List<String>? = null,
     )
 
     private class QueueSnapshot(
@@ -1595,6 +1616,7 @@ internal class MediaServiceHandlerImpl(
                     type = playlistType?.name,
                     shuffle = q.shuffleOrig?.map { it.videoId },
                     dynamic = q.dynamic,
+                    played = q.items.mapNotNull { it.videoId.takeIf(q.played::contains) }.distinct(),
                 ),
             positionMs = positionMs,
         )
@@ -1659,6 +1681,8 @@ internal class MediaServiceHandlerImpl(
                     ids.mapNotNullTo(mutableListOf()) { byId[it] }
                 }
             q.dynamic = q.shuffleOrig != null && meta?.dynamic == true
+            // Saved before this was: what sits above the pointer counts as heard, as it always did.
+            q.played = (meta?.played ?: items.take(current + 1).map { it.videoId }).toHashSet()
             playlistType = meta?.type?.let { runCatching { PlaylistType.valueOf(it) }.getOrNull() }
             player.setQueue(items.map { it.media() }, current, position, reload = true, playWhenReady = playWhenReady || playRequestedDuringRestore)
             // From here the track is in the player, so restoreQueueAndPlay can start it itself.
@@ -1692,26 +1716,38 @@ internal class MediaServiceHandlerImpl(
             normalizeVolume = dataStoreManager.normalizeVolume.first() == TRUE
         }
         if (!normalizeVolume) {
+            gainRampJob?.cancel()
+            pendingGainMb = null
             loudnessEnhancer?.enabled = false
             loudnessEnhancer?.release()
             loudnessEnhancer = null
+            loudnessSession = null
             volumeNormalizationJob?.cancel()
             player.volume = 1f
             return
         }
 
-        // Always recreate LoudnessEnhancer: CrossfadeExoPlayerAdapter creates a new ExoPlayer per
-        // track, and they share one audio session only when the system handed one out. Otherwise
-        // each has its own, and an old LoudnessEnhancer sits on a released session with no effect.
-        // Skip entirely while casting: a Cast session has no local audio session, and
-        // constructing a LoudnessEnhancer with session id 0 (AUDIO_SESSION_ID_UNSET) throws.
-        if (!_castState.value.isRemote && player.audioSessionId != PlayerConstants.AUDIO_SESSION_ID_UNSET) {
+        // CrossfadeExoPlayerAdapter creates a new ExoPlayer per track, and they share one audio
+        // session when the system handed one out. The effect stays on that session with the last
+        // track's gain: recreating it on every track change left the sound unnormalized, often at
+        // full volume, until the new gain arrived, mid-crossfade too (upstream #79). A new one only
+        // for a new session: without a shared one each player has its own, and an old effect sits
+        // on a released session with no effect. Skip entirely while casting: a Cast session has no
+        // local audio session, and a LoudnessEnhancer on session id 0 (AUDIO_SESSION_ID_UNSET) throws.
+        val session = player.audioSessionId
+        if (!_castState.value.isRemote && session != PlayerConstants.AUDIO_SESSION_ID_UNSET &&
+            (loudnessEnhancer == null || loudnessSession != session)
+        ) {
+            gainRampJob?.cancel()
             try {
                 loudnessEnhancer?.release()
             } catch (_: Exception) {
             }
+            loudnessEnhancer = null
+            loudnessSession = null
             try {
-                loudnessEnhancer = LoudnessEnhancer(player.audioSessionId)
+                loudnessEnhancer = LoudnessEnhancer(session)
+                loudnessSession = session
             } catch (e: Exception) {
                 Logger.e(TAG, "mayBeNormalizeVolume: ${e.message}")
             }
@@ -1727,34 +1763,18 @@ internal class MediaServiceHandlerImpl(
             volumeNormalizationJob?.cancel()
             volumeNormalizationJob =
                 coroutineScope.launch(Dispatchers.Main) {
-                    fun Float?.toMb() = ((this ?: 0f) * 100).toInt()
                     streamRepository
                         .getFormatFlow(videoId)
                         .cancellable()
                         .distinctUntilChanged()
                         .collectLatest { format ->
+                            // No format row yet: no gain, rather than the last track's.
+                            val gainMb = normalizeGainMb(format?.loudnessDb)
+                            Logger.d(TAG, "Loudness: ${format?.loudnessDb} db, gain $gainMb mB")
+                            applyNormalizeGain(gainMb)
                             if (format != null) {
-                                val loudnessMb =
-                                    format.loudnessDb.toMb().let {
-                                        if (it !in -2000..2000) {
-                                            0
-                                        } else {
-                                            it
-                                        }
-                                    }
-                                Logger.d(TAG, "Loudness: ${format.loudnessDb} db, $loudnessMb")
                                 try {
-                                    loudnessEnhancer?.setTargetGain(0f.toMb() - loudnessMb)
-                                    loudnessEnhancer?.enabled = true
-                                    Logger.d(
-                                        TAG,
-                                        "mayBeNormalizeVolume: ${loudnessEnhancer?.targetGain}",
-                                    )
-                                } catch (e: Exception) {
-                                    Logger.e(TAG, "mayBeNormalizeVolume: ${e.message}")
-                                }
-                                try {
-                                    secondLoudnessEnhancer?.setTargetGain(0f.toMb() - loudnessMb)
+                                    secondLoudnessEnhancer?.setTargetGain(gainMb)
                                     secondLoudnessEnhancer?.enabled = true
                                     Logger.d(
                                         TAG,
@@ -1767,6 +1787,49 @@ internal class MediaServiceHandlerImpl(
                         }
                 }
         }
+    }
+
+    /**
+     * Put normalization's [gainMb] on the shared session. While a crossfade is on, the outgoing track
+     * is still playing near full on it, so only the quieter of the two goes on now and the rest waits
+     * for the fade to end ([settleNormalizeGain]); a higher gain now would make the outgoing track
+     * jump up (upstream #79).
+     */
+    private fun applyNormalizeGain(gainMb: Int) {
+        val fx = loudnessEnhancer ?: return
+        gainRampJob?.cancel()
+        try {
+            if (_controlState.value.isCrossfading) {
+                pendingGainMb = gainMb
+                fx.setTargetGain(gainDuringFade(fx.targetGain.toInt(), gainMb))
+            } else {
+                pendingGainMb = null
+                fx.setTargetGain(gainMb)
+            }
+            fx.enabled = true
+            Logger.d(TAG, "mayBeNormalizeVolume: ${fx.targetGain}")
+        } catch (e: Exception) {
+            Logger.e(TAG, "mayBeNormalizeVolume: ${e.message}")
+        }
+    }
+
+    /** The crossfade is over: walk the gain to the held-back one ([gainSteps]), with no jump. */
+    private fun settleNormalizeGain() {
+        val target = pendingGainMb ?: return
+        pendingGainMb = null
+        val fx = loudnessEnhancer ?: return
+        gainRampJob?.cancel()
+        gainRampJob =
+            coroutineScope.launch(Dispatchers.Main) {
+                // Released under the walk (normalization turned off, a new session): nothing to set.
+                // Only the effect's calls are guarded, so a cancel in delay() is not caught as one.
+                val from = runCatching { fx.targetGain.toInt() }.getOrElse { return@launch }
+                for (mb in gainSteps(from, target, GAIN_STEP_MB)) {
+                    if (runCatching { fx.setTargetGain(mb) }.isFailure) return@launch
+                    delay(GAIN_STEP_MS)
+                }
+                Logger.d(TAG, "settleNormalizeGain: $from -> ${runCatching { fx.targetGain }.getOrNull()}")
+            }
     }
 
     override fun mayBeSavePlaybackState() {
@@ -1832,9 +1895,11 @@ internal class MediaServiceHandlerImpl(
 
             // Release audio effects
             try {
+                gainRampJob?.cancel()
                 loudnessEnhancer?.enabled = false
                 loudnessEnhancer?.release()
                 loudnessEnhancer = null
+                loudnessSession = null
 
                 secondLoudnessEnhancer?.enabled = false
                 secondLoudnessEnhancer?.release()
@@ -2154,6 +2219,7 @@ internal class MediaServiceHandlerImpl(
         _controlState.update {
             it.copy(isCrossfading = isCrossfading)
         }
+        if (!isCrossfading) settleNormalizeGain()
     }
 
     override fun onTimelineChanged(
