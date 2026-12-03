@@ -1828,6 +1828,7 @@ internal class MediaServiceHandlerImpl(
                     if (runCatching { fx.setTargetGain(mb) }.isFailure) return@launch
                     delay(GAIN_STEP_MS)
                 }
+                Logger.d(TAG, "settleNormalizeGain: $from -> ${runCatching { fx.targetGain }.getOrNull()}")
             }
     }
 
