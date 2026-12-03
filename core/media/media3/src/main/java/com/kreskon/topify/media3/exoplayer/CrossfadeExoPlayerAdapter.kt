@@ -46,6 +46,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.isLiveStreamDetected
 import com.kreskon.topify.media3.service.mediasourcefactory.refusalReason
 import com.kreskon.topify.media3.service.mediasourcefactory.MergingMediaSourceFactory
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
+import com.kreskon.topify.common.AudioFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -702,7 +703,7 @@ internal class CrossfadeExoPlayerAdapter(
 
     /** A download plays with no network, so it holds no Wi-Fi lock (issue #7). */
     private fun wakeModeFor(cacheKey: String?): Int =
-        if (cacheKey != null && downloadCache.isFullyCached(cacheKey, 0L)) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NETWORK
+        if (cacheKey != null && (downloadCache.isFullyCached(cacheKey, 0L) || cacheKey in AudioFiles.files.value)) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NETWORK
 
     // ========== Playback Control ==========
 

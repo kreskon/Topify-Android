@@ -24,7 +24,6 @@ import com.kreskon.topify.domain.data.entities.SongEntity
 import com.kreskon.topify.domain.data.entities.SongInfoEntity
 import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.data.model.canvas.CanvasResult
-import com.kreskon.topify.domain.data.model.download.DownloadProgress
 import com.kreskon.topify.domain.data.model.intent.GenericIntent
 import com.kreskon.topify.domain.data.model.metadata.Lyrics
 import com.kreskon.topify.domain.data.model.streams.TimeLine
@@ -56,8 +55,6 @@ import com.kreskon.topify.domain.utils.toLyrics
 import com.kreskon.topify.domain.utils.toTrack
 import com.kreskon.topify.logger.LogLevel
 import com.kreskon.topify.logger.Logger
-import com.kreskon.topify.expect.getDownloadFolderPath
-import com.kreskon.topify.expect.ui.toByteArray
 import com.kreskon.topify.utils.VersionManager
 import com.kreskon.topify.viewModel.base.BaseViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -106,7 +103,6 @@ import topify.composeapp.generated.resources.login_success
 import topify.composeapp.generated.resources.play_next
 import topify.composeapp.generated.resources.shared
 import topify.composeapp.generated.resources.youtube_write_failed
-import java.io.FileOutputStream
 import kotlin.reflect.KClass
 
 
@@ -1407,44 +1403,6 @@ class SharedViewModel(
 
     fun reloadDestinationDone() {
         _reloadDestination.value = null
-    }
-
-    private var _downloadFileProgress = MutableStateFlow<DownloadProgress>(DownloadProgress.INIT)
-    val downloadFileProgress: StateFlow<DownloadProgress> get() = _downloadFileProgress
-
-    fun downloadFile(bitmap: ImageBitmap) {
-        val fileName =
-            "${nowPlayingScreenData.value.nowPlayingTitle} - ${nowPlayingScreenData.value.artistName}"
-                .replace(Regex("""[|\\?*<":>]"""), "")
-                .replace(" ", "_")
-        val path =
-            "${getDownloadFolderPath()}/$fileName"
-        viewModelScope.launch {
-            nowPlayingState.value?.track?.let { track ->
-                val bytesArray = bitmap.toByteArray()
-                try {
-                    val fileOutputStream = FileOutputStream("$path.jpg")
-                    fileOutputStream.write(bytesArray)
-                    fileOutputStream.close()
-                    Logger.d(tag, "Thumbnail saved to $path.jpg")
-                } catch (e: Exception) {
-                    throw RuntimeException(e)
-                }
-                songRepository
-                    .downloadToFile(
-                        track = track,
-                        videoId = track.videoId,
-                        path = path,
-                        isVideo = nowPlayingScreenData.value.isVideo && getVideo.value,
-                    ).collectLatest {
-                        _downloadFileProgress.value = it
-                    }
-            }
-        }
-    }
-
-    fun downloadFileDone() {
-        _downloadFileProgress.value = DownloadProgress.INIT
     }
 
     fun setBitmap(bitmap: ImageBitmap?) {

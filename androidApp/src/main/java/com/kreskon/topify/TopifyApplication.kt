@@ -26,6 +26,7 @@ import com.kreskon.topify.di.viewModelModule
 import com.kreskon.topify.service.backup.AutoBackupScheduler
 import com.kreskon.topify.widget.followMediaWidget
 import com.kreskon.topify.utils.NetworkFirstInterceptor
+import com.kreskon.topify.common.DownloadFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,6 +72,8 @@ class TopifyApplication :
         }
         configCrashlytics(this, BuildKonfig.sentryDsn)
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
+        // Before Koin: the player and the launch download check read which songs are kept as files.
+        DownloadFolder.load(this)
         startKoin {
             androidLogger(level = Level.DEBUG)
             androidContext(this@TopifyApplication)
