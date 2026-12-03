@@ -1462,7 +1462,7 @@ internal class MediaServiceHandlerImpl(
         }
         // Nothing was playing: an add is the whole queue, so start it.
         generation++
-        q.current = 0
+        q.seekTo(0)
         q.epoch++
         playlistType = null
         sync(reload = true, playWhenReady = true)
@@ -1498,6 +1498,7 @@ internal class MediaServiceHandlerImpl(
     private fun resetQueue() {
         q.items = mutableListOf()
         q.current = 0
+        q.played = HashSet()
         q.shuffleOrig = null
         q.dynamic = false
         q.radioSeed = null
@@ -1572,6 +1573,8 @@ internal class MediaServiceHandlerImpl(
         val shuffle: List<String>? = null,
         /** Dynamic shuffle, with [shuffle]. */
         val dynamic: Boolean = false,
+        /** [QueueState.played], for the rows still in the queue. */
+        val played: List<String>? = null,
     )
 
     private class QueueSnapshot(
@@ -1595,6 +1598,7 @@ internal class MediaServiceHandlerImpl(
                     type = playlistType?.name,
                     shuffle = q.shuffleOrig?.map { it.videoId },
                     dynamic = q.dynamic,
+                    played = q.items.mapNotNull { it.videoId.takeIf(q.played::contains) }.distinct(),
                 ),
             positionMs = positionMs,
         )
@@ -1659,6 +1663,8 @@ internal class MediaServiceHandlerImpl(
                     ids.mapNotNullTo(mutableListOf()) { byId[it] }
                 }
             q.dynamic = q.shuffleOrig != null && meta?.dynamic == true
+            // Saved before this was: what sits above the pointer counts as heard, as it always did.
+            q.played = (meta?.played ?: items.take(current + 1).map { it.videoId }).toHashSet()
             playlistType = meta?.type?.let { runCatching { PlaylistType.valueOf(it) }.getOrNull() }
             player.setQueue(items.map { it.media() }, current, position, reload = true, playWhenReady = playWhenReady || playRequestedDuringRestore)
             // From here the track is in the player, so restoreQueueAndPlay can start it itself.
