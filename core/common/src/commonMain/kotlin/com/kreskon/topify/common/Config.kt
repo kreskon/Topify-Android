@@ -151,7 +151,7 @@ object SUPPORTED_LOCATION {
 }
 
 /**
- * The app's UI languages; English is the source catalog and the only one shipped so far.
+ * The app's UI languages; English is the source catalog.
  *
  * A translation is a `composeResources/values-<code>/strings.xml`. Registering one
  * takes three edits: a name + code here, a `<locale>` in androidApp's `res/xml/locale_config.xml`,

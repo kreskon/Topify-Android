@@ -345,7 +345,6 @@
     <string name="appearance_accent_hint">Botões, a barra de progresso e tudo o que estiver selecionado.</string>
     <string name="appearance_accent_theme">O destaque do próprio tema</string>
     <string name="appearance_accent_wallpaper">Do teu papel de parede</string>
-    <string name="appearance_accent_artwork_note">Enquanto uma música toca, o destaque vem da capa. Desativa Adaptar cores à capa para ver este.</string>
     <string name="appearance_tint">Tonalidade do fundo</string>
     <string name="appearance_tint_hint">Matiza os cinzentos: superfícies, limites e texto secundário.</string>
     <string name="appearance_tint_palette">Só matiza o tema Predefinido; %1$s traz as suas próprias cores.</string>
@@ -375,7 +374,6 @@
     <string name="appearance_font_load_failed">Esse ficheiro não é um tipo de letra que o Android consiga ler</string>
     <string name="appearance_font_remove">Remover %1$s</string>
     <string name="artwork_colors">Adaptar as cores à capa</string>
-    <string name="artwork_colors_description">Enquanto uma música toca, a cor de destaque e os fundos assumem a cor da capa</string>
     <string name="relax">Relaxar</string>
     <string name="sleep">Dormir</string>
     <string name="energize">Energizar</string>
@@ -525,8 +523,6 @@
     <string name="discord_line3">Terceira linha</string>
     <string name="discord_line3_hint">O Discord também o mostra quando alguém mantém premida a capa.</string>
     <string name="discord_artwork">Capa</string>
-    <string name="discord_badge">Distintivo do Topify</string>
-    <string name="discord_badge_hint">Um pequeno logótipo do Topify no canto da capa.</string>
     <string name="discord_link_cover">A capa abre o álbum</string>
     <string name="discord_timeline">Barra de progresso</string>
     <string name="discord_timeline_hint">O Discord não tem estado de pausa, por isso a barra só aparece enquanto reproduz.</string>

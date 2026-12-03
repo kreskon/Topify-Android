@@ -36,6 +36,33 @@ class SupportedLanguageTest {
         assertEquals(SUPPORTED_LANGUAGE.codes.map { it.substringBefore('-') }, filters)
     }
 
+    // Home parses YouTube's "Song • Artist" subtitles by dropping the word YouTube uses for a song in
+    // the picked language. The app reads that word from composeResources, Android Auto's browse tree
+    // from media3's resources: if they differ, Android Auto shows the word as the artist.
+    @Test
+    fun androidAutoReadsHomeWithTheAppsWords() {
+        val compose = File(root, "composeApp/src/commonMain/composeResources")
+        val media3 = File(root, "core/media/media3/src/main/res")
+        for (code in SUPPORTED_LANGUAGE.codes.drop(1)) {
+            val dir = "values-${code.substringBefore('-')}"
+            for (name in listOf("song", "view_count")) {
+                assertEquals(
+                    string(File(compose, "$dir/strings.xml"), name),
+                    string(File(media3, "$dir/strings.xml"), name),
+                    "$code $name",
+                )
+            }
+        }
+    }
+
+    private fun string(
+        catalog: File,
+        name: String,
+    ): String? =
+        catalog.takeIf { it.isFile }?.readText()?.let {
+            Regex("""<string name="$name">([^<]*)</string>""").find(it)?.groupValues?.get(1)
+        }
+
     @Test
     fun everyPickerLanguageHasACatalog() {
         val resources = File(root, "composeApp/src/commonMain/composeResources")
