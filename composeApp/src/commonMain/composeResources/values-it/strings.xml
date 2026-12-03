@@ -323,7 +323,6 @@
     <string name="appearance_accent_hint">Pulsanti, barra di avanzamento e tutto ciò che è selezionato.</string>
     <string name="appearance_accent_theme">L'accento del tema</string>
     <string name="appearance_accent_wallpaper">Dallo sfondo</string>
-    <string name="appearance_accent_artwork_note">Mentre un brano suona, l'accento viene dalla sua copertina. Disattiva Adatta i colori alla copertina per vedere questo.</string>
     <string name="appearance_tint">Tinta di sfondo</string>
     <string name="appearance_tint_hint">Colora i grigi: superfici, bordi e testo secondario.</string>
     <string name="appearance_tint_palette">Colora solo il tema Predefinito, %1$s ha i suoi colori.</string>
@@ -353,7 +352,6 @@
     <string name="appearance_font_load_failed">Questo file non è un font che Android può leggere</string>
     <string name="appearance_font_remove">Rimuovi %1$s</string>
     <string name="artwork_colors">Adatta i colori alla copertina</string>
-    <string name="artwork_colors_description">Mentre un brano suona, accento e sfondi prendono il colore dalla sua copertina</string>
     <string name="relax">Relax</string>
     <string name="sleep">Sonno</string>
     <string name="energize">Energia</string>
@@ -503,8 +501,6 @@
     <string name="discord_line3">Terza riga</string>
     <string name="discord_line3_hint">Discord lo mostra anche quando qualcuno passa sopra la copertina.</string>
     <string name="discord_artwork">Copertina</string>
-    <string name="discord_badge">Badge di Topify</string>
-    <string name="discord_badge_hint">Un piccolo logo di Topify nell'angolo della copertina.</string>
     <string name="discord_link_cover">La copertina apre l'album</string>
     <string name="discord_timeline">Barra di avanzamento</string>
     <string name="discord_timeline_hint">Discord non ha uno stato di pausa, quindi la barra compare solo durante la riproduzione.</string>
@@ -577,7 +573,7 @@
     <string name="lastfm_preset_video_tags">Rimuovi (Official Video), (Lyrics) e simili</string>
     <string name="lastfm_preset_remastered">Rimuovi Remastered dai titoli</string>
     <string name="lastfm_preset_explicit">Rimuovi (Explicit) e (Clean) dai titoli</string>
-    <string name="lastfm_preset_topic">"Rimuovi  - Topic dagli artisti"</string>
+    <string name="lastfm_preset_topic">Rimuovi " - Topic" dagli artisti</string>
     <string name="lastfm_preset_vevo">Rimuovi VEVO dagli artisti</string>
     <string name="lastfm_edit_rule">Modifica regola</string>
     <string name="lastfm_field_title">Titolo</string>
