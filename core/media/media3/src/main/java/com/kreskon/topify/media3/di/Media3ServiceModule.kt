@@ -84,6 +84,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.liveStreamDataSource
 import com.kreskon.topify.media3.utils.CoilBitmapLoader
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import com.kreskon.topify.common.AudioFiles
+import com.kreskon.topify.common.DownloadTwins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -260,7 +261,13 @@ private fun provideResolvingDataSourceFactory(
 ): DataSource.Factory {
     val chunkLength = 10 * 512 * 1024L
 
-    return ResolvingDataSource.Factory(cacheDataSourceFactory) { dataSpec ->
+    return ResolvingDataSource.Factory(cacheDataSourceFactory) { asked ->
+        // A song downloaded as another release's twin plays that release's copy.
+        val dataSpec =
+            asked.key
+                ?.let(DownloadTwins::saved)
+                ?.takeIf { it != asked.key && (it in AudioFiles.files.value || downloadCache.isFullyCached(it, 0L)) }
+                ?.let { asked.buildUpon().setKey(it).build() } ?: asked
         val mediaId = dataSpec.key ?: error("No media id")
         val videoId = mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
         // A live broadcast reached a progressive source that was built before it was known to be
