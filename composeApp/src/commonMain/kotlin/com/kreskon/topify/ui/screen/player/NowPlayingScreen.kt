@@ -100,6 +100,7 @@ import com.kreskon.topify.viewModel.NowPlayingBottomSheetUIEvent
 import com.kreskon.topify.viewModel.NowPlayingBottomSheetViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.expect.ui.rememberHasPicture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -322,7 +323,8 @@ fun NowPlayingScreenContent(
 
     val videosOn by sharedViewModel.getVideo.collectAsStateWithLifecycle()
     val videoWanted by sharedViewModel.videoWanted.collectAsStateWithLifecycle()
-    val shouldShowVideo = videosOn && videoWanted
+    // A track without a picture shows the cover, not an empty video frame.
+    val shouldShowVideo = videosOn && videoWanted && rememberHasPicture(MAIN_PLAYER)
 
     // Which Now Playing style renders the content layer (Settings → Now Playing style).
     val nowPlayingStyle by sharedViewModel
