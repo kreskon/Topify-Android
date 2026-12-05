@@ -98,6 +98,7 @@ import topify.composeapp.generated.resources.lyrics_timing
 import topify.composeapp.generated.resources.lyrics_timing_hint
 import topify.composeapp.generated.resources.lyrics_timing_reset
 import topify.composeapp.generated.resources.lyrics_timing_value
+import topify.composeapp.generated.resources.lyrics_lrcred_view
 import topify.composeapp.generated.resources.lyrics_unison_rate
 import topify.composeapp.generated.resources.lyrics_unreachable
 import topify.composeapp.generated.resources.lyrics_from
@@ -307,21 +308,28 @@ fun LyricsSourceSheet(
                 }
             }
 
-            if (lyricsData?.lyricsProvider == LyricsSource.UNISON) {
-                // Unison votes are signed with a Better Lyrics key, so they happen on its site.
+            // Unison votes are signed with a Better Lyrics key, so they happen on its site; Lrc.Red's
+            // terms ask for a link back wherever its lyrics show.
+            val link =
+                when (lyricsData?.lyricsProvider) {
+                    LyricsSource.UNISON -> "https://unison.betterlyrics.org/song/${song.videoId}" to Res.string.lyrics_unison_rate
+                    LyricsSource.LRCRED -> "https://lrc.red" to Res.string.lyrics_lrcred_view
+                    else -> null
+                }
+            if (link != null) {
                 val uriHandler = LocalUriHandler.current
                 HorizontalDivider(Modifier.padding(vertical = 6.dp), color = colors.disabled.copy(alpha = 0.4f))
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(rounded(12.dp))
-                        .clickable { uriHandler.openUri("https://unison.betterlyrics.org/song/${song.videoId}") }
+                        .clickable { uriHandler.openUri(link.first) }
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(TopifyIcons.OpenInNew, contentDescription = null, tint = colors.subtitle, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text(stringResource(Res.string.lyrics_unison_rate), style = typo().bodySmall, color = colors.subtitle)
+                    Text(stringResource(link.second), style = typo().bodySmall, color = colors.subtitle)
                 }
             }
 

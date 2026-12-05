@@ -100,6 +100,7 @@ import com.kreskon.topify.viewModel.NowPlayingBottomSheetUIEvent
 import com.kreskon.topify.viewModel.NowPlayingBottomSheetViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.ui.component.comments.CommentsSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -522,6 +523,8 @@ fun NowPlayingScreenContent(
         mutableStateOf(false)
     }
 
+    var showComments by rememberSaveable { mutableStateOf(false) }
+
     // NEW: Add to Playlist state
     var showAddToPlaylistDirectly by rememberSaveable {
         mutableStateOf(false)
@@ -813,6 +816,7 @@ fun NowPlayingScreenContent(
             onShowMoreSheet = { showSheet = true },
             onShowQueue = { showQueueBottomSheet = true },
             onShowInfo = { showInfoBottomSheet = true },
+            onShowComments = { showComments = true },
             onShowAddToPlaylist = { showAddToPlaylistDirectly = true },
             onShowFullscreenLyrics = { showFullscreenLyrics = true },
             onShowVoteDialog = {},
@@ -868,6 +872,15 @@ fun NowPlayingScreenContent(
             song = null, // Auto set now playing
             setSleepTimerEnable = true,
             onShowInfo = { showInfoBottomSheet = true },
+            // Classic has its own button beside the heart.
+            onShowComments =
+                if (nowPlayingStyle == DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ||
+                    nowPlayingStyle == DataStoreManager.NOW_PLAYING_STYLE_IMMERSIVE
+                ) {
+                    { showComments = true }
+                } else {
+                    null
+                },
         )
     }
 
@@ -900,6 +913,24 @@ fun NowPlayingScreenContent(
                 showInfoBottomSheet = false
             },
         )
+    }
+
+    if (showComments) {
+        nowPlayingVideoId?.let { videoId ->
+            val totalMs by remember { derivedStateOf { timelineHolder.value.total } }
+            CommentsSheet(
+                videoId = videoId,
+                title = screenDataState.nowPlayingTitle,
+                // The length alone: reading the ticking position here would rebuild the player 20
+                // times a second (see timelineHolder).
+                durationMs = totalMs,
+                onSeek = { secs ->
+                    val total = timelineHolder.value.total
+                    if (total > 0) sharedViewModel.onUIEvent(UIEvent.UpdateProgress((secs * 1000f * 100 / total).coerceIn(0f, 100f)))
+                },
+                onDismiss = { showComments = false },
+            )
+        }
     }
 
     // NEW: Add to Playlist Bottom Sheet

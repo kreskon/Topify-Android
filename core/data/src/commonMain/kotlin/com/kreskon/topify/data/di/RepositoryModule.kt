@@ -34,6 +34,8 @@ import com.kreskon.topify.domain.repository.PodcastRepository
 import com.kreskon.topify.domain.repository.SearchRepository
 import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.repository.StreamRepository
+import com.kreskon.topify.data.repository.CommentsRepositoryImpl
+import com.kreskon.topify.domain.repository.CommentsRepository
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -44,6 +46,8 @@ val repositoryModule =
         }
 
         single { LibrarySync(get(), get()) }
+
+        single<CommentsRepository> { CommentsRepositoryImpl(get()) }
 
         single<AlbumRepository>(createdAtStart = true) {
             AlbumRepositoryImpl(get(), get(), get())

@@ -121,9 +121,9 @@ The player comes in three styles, picked on the same page: Classic, Material 3 E
 
 ## Lyrics
 
-Eight sources are asked in order: [Boidu](https://boidu.dev), Unison, LyricsPlus, [LRCLIB](https://lrclib.net),
+Eight sources are asked in order: Unison, LyricsPlus, [Lrc.Red](https://lrc.red), [LRCLIB](https://lrclib.net),
 YouTube Music's own, then Netease, QQ Music and Kugou. Synced lyrics beat plain text, and matching goes by the
-track's exact length, so the right cut of a song gets the right timing. Boidu, Unison and LyricsPlus have
+track's exact length, so the right cut of a song gets the right timing. Unison, LyricsPlus and Lrc.Red have
 per-word timings, which is what lights a line up word by word as it's sung. Results are cached on the phone.
 Reorder the sources or switch them off in **Settings ▸ Lyrics ▸ Lyrics sources**.
 

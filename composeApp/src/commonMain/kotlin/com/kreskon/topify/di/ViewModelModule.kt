@@ -22,12 +22,15 @@ import com.kreskon.topify.viewModel.SettingsViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.SongSelectionViewModel
 import com.kreskon.topify.viewModel.YouTubeAccounts
+import com.kreskon.topify.viewModel.CommentsViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val viewModelModule =
     module {
         single { YouTubeAccounts(get(), get(), get()) }
+        // One for the app, like the store desktop keeps: reopening the sheet on the same track sends nothing.
+        single { CommentsViewModel(get()) }
         single {
             SharedViewModel(
                 get(),
