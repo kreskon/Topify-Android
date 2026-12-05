@@ -131,6 +131,7 @@ actual fun getDatabaseBuilder(converters: Converters) : RoomDatabase.Builder<Mus
                     // are the lyrics cached from it. On every open rather than once, since a
                     // restored backup brings such rows back.
                     connection.execSQL(RemovedFeatures.DROP_CACHED_LYRICS)
+                    connection.execSQL(RemovedFeatures.DROP_BOIDU_LYRICS)
                 }
             },
         )

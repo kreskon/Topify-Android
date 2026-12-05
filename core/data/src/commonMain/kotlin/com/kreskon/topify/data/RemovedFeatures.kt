@@ -28,4 +28,13 @@ internal object RemovedFeatures {
      * `limusic`, and `topify` between the rebrand and the removal.
      */
     const val DROP_CACHED_LYRICS = "DELETE FROM lyrics WHERE provider IN ('topify', 'limusic')"
+
+    /**
+     * Deletes the lyrics cached from Boidu, which Lrc.Red replaced: no source answers to its id any
+     * more, so those songs showed no source chip and could not change source, search or retime. They
+     * ask the sources that are left instead. A downloaded song keeps its copy, or it would have no
+     * lyrics offline.
+     */
+    const val DROP_BOIDU_LYRICS =
+        "DELETE FROM lyrics WHERE provider = 'boidu' AND videoId NOT IN (SELECT videoId FROM song WHERE downloadState = 3)"
 }
