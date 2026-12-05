@@ -463,7 +463,8 @@ internal class CrossfadeExoPlayerAdapter(
             // makes saves the position (`mayBeSaveRecentSong`), which cleared the resume it had set.
             dataStoreManager.pauseAtZeroVolume.distinctUntilChanged().collect {
                 pauseAtZeroVolume = it
-                resumeOnVolumeUp = false
+                // Every settings write re-emits this (the position is saved on pause), so only turning it off may forget the resume.
+                if (!it) resumeOnVolumeUp = false
             }
         }
         coroutineScope.launch {
