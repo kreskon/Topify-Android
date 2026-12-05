@@ -13,7 +13,3 @@
 # Fixes to upstream features Topify has not taken.
 b48ef288  # fixes the audio-file download folder (upstream feat 7ac643e7), which Topify does not have
 e81c6669  # fixes swipe and long press on suggested songs (upstream feat 62e1f482), which Topify does not have
-
-# YouTube comments in the player (upstream ed8942cc), which Topify has not taken. Port its fixes
-# with the feature if Topify ever wants it.
-ef9db693f41b  # comments (not in Topify): a failed sort switch puts back only the list
