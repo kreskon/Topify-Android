@@ -13,6 +13,7 @@ import com.kreskon.topify.domain.repository.CommonRepository
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.kotlinytmusicscraper.models.YouTubeLocale
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.common.DownloadTwins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -193,7 +194,11 @@ internal class CommonRepositoryImpl(
             localDataSource.getMostPlayedSongs().map { songs ->
                 LibraryCollectionPreview(songs.size, songs.mapNotNull { it.thumbnails }.take(LIBRARY_ARTWORK))
             },
-            collectionPreview(localDataSource.countDownloadedSongs(), localDataSource.getDownloadedSongThumbnails(LIBRARY_ARTWORK)),
+            collectionPreview(
+                // Twins are downloaded songs the Downloaded list leaves out.
+                combine(localDataSource.countDownloadedSongs(), DownloadTwins.map) { n, twins -> (n - twins.size).coerceAtLeast(0) },
+                localDataSource.getDownloadedSongThumbnails(LIBRARY_ARTWORK),
+            ),
         ) { favorite, followed, mostPlayed, downloaded ->
             LibraryOverview(favorite, followed, mostPlayed, downloaded)
         }.distinctUntilChanged()

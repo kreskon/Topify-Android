@@ -51,6 +51,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.refusalReason
 import com.kreskon.topify.media3.service.mediasourcefactory.MergingMediaSourceFactory
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import com.kreskon.topify.common.AudioFiles
+import com.kreskon.topify.common.DownloadTwins
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -766,8 +767,10 @@ internal class CrossfadeExoPlayerAdapter(
     }
 
     /** A download plays with no network, so it holds no Wi-Fi lock (issue #7). */
-    private fun wakeModeFor(cacheKey: String?): Int =
-        if (cacheKey != null && (downloadCache.isFullyCached(cacheKey, 0L) || cacheKey in AudioFiles.files.value)) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NETWORK
+    private fun wakeModeFor(cacheKey: String?): Int {
+        val key = cacheKey?.let(DownloadTwins::saved)
+        return if (key != null && (downloadCache.isFullyCached(key, 0L) || key in AudioFiles.files.value)) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NETWORK
+    }
 
     // ========== Playback Control ==========
 
@@ -1291,7 +1294,11 @@ internal class CrossfadeExoPlayerAdapter(
             localCurrentMediaItemIndex = currentIndex
             pinnedNextItems.clear()
             if (internalShuffleModeEnabled) createShuffleOrder()
-            playWhenReady?.let { internalPlayWhenReady = it }
+            playWhenReady?.let {
+                internalPlayWhenReady = it
+                // A queue that says whether to play overrides a pause made by the volume.
+                resumeOnVolumeUp = false
+            }
             notifyTimelineChanged("TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED")
             if (reload || items[currentIndex].mediaId != playingId) {
                 loadAndPlayTrackInternal(currentIndex, startPositionMs, internalPlayWhenReady)

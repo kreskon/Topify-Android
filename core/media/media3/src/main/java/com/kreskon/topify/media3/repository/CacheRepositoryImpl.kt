@@ -5,6 +5,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import com.kreskon.topify.common.Config
 import com.kreskon.topify.domain.repository.CacheRepository
 import com.kreskon.topify.common.AudioFiles
+import com.kreskon.topify.common.DownloadTwins
 
 @UnstableApi
 internal class CacheRepositoryImpl(
@@ -54,7 +55,9 @@ internal class CacheRepositoryImpl(
                 playerCache.keys.toList()
             }
             Config.DOWNLOAD_CACHE -> {
-                downloadCache.keys.toList() + AudioFiles.files.value.keys
+                val keys = downloadCache.keys + AudioFiles.files.value.keys
+                // A twin counts while the copy it plays is there.
+                (keys + DownloadTwins.map.value.filterValues { it in keys }.keys).toList()
             }
             Config.CANVAS_CACHE -> {
                 canvasCache.keys.toList()
