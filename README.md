@@ -9,7 +9,7 @@
 
 Native Kotlin and Jetpack Compose, no ads in your music.
 
-**[Download](https://github.com/kreskon/Topify-Android/releases/latest)** &nbsp;·&nbsp; [Topify for desktop](https://github.com/kreskon/Topify) &nbsp;·&nbsp; [Website](https://kreskon.github.io/Topify/) &nbsp;·&nbsp; [What's new](https://github.com/kreskon/Topify-Android/releases)
+**[Download](https://github.com/kreskon/Topify-Android/releases/latest)** &nbsp;·&nbsp; [Topify for desktop](https://github.com/kreskon/Topify) &nbsp;·&nbsp; [Website](https://topify.kreskon.com/) &nbsp;·&nbsp; [What's new](https://github.com/kreskon/Topify-Android/releases)
 
 [![Release](https://img.shields.io/github/v/release/kreskon/Topify-Android?style=flat-square&label=release&color=ff54a5)](https://github.com/kreskon/Topify-Android/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/kreskon/Topify-Android/total?style=flat-square&color=2a2730)](https://github.com/kreskon/Topify-Android/releases)
