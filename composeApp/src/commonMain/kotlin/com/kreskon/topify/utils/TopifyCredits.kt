@@ -13,7 +13,7 @@ package com.kreskon.topify.utils
  */
 object TopifyCredits {
     const val DEVELOPER_URL = "https://github.com/kreskon"
-    const val WEBSITE_URL = "https://kreskon.github.io/Topify/"
+    const val WEBSITE_URL = "https://topify.kreskon.com/"
     const val SOURCE_URL = "https://github.com/kreskon/Topify-Android"
 
     /** The app Topify for Android is a fork of. */
