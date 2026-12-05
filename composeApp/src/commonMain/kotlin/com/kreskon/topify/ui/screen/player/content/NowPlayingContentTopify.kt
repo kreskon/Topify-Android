@@ -133,6 +133,7 @@ import com.kreskon.topify.ui.screen.player.content.immersive.PreBlurredCover
 import com.kreskon.topify.ui.screen.player.content.expressive.WavySeekBar
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.ui.icon.Comment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import topify.composeapp.generated.resources.Res
@@ -140,6 +141,7 @@ import topify.composeapp.generated.resources.lyrics
 import topify.composeapp.generated.resources.now_playing
 import topify.composeapp.generated.resources.waiting_for_network
 import topify.composeapp.generated.resources.share
+import topify.composeapp.generated.resources.comments
 
 private val ArtworkShape get() = rounded(16.dp)
 private val SmallShape get() = rounded(12.dp)
@@ -799,6 +801,14 @@ private fun TitleRow(
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         modifier = weight.basicMarquee().clickable(onClick = actions.onNavigateToAlbum),
+                    )
+                }
+                IconButton(onClick = actions.onShowComments, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        TopifyIcons.Comment,
+                        contentDescription = stringResource(Res.string.comments),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(26.dp),
                     )
                 }
                 IconButton(onClick = { actions.onUIEvent(UIEvent.ToggleLike) }, modifier = Modifier.size(40.dp)) {

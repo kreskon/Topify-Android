@@ -170,6 +170,7 @@ import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.NowPlayingBottomSheetUIEvent
 import com.kreskon.topify.viewModel.NowPlayingBottomSheetViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
+import com.kreskon.topify.ui.icon.Comment
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -193,6 +194,7 @@ import topify.composeapp.generated.resources.failed_downloads
 import topify.composeapp.generated.resources.failed_downloads_reason
 import topify.composeapp.generated.resources.remove_download
 import topify.composeapp.generated.resources.tap_again_to_remove
+import topify.composeapp.generated.resources.comments
 import androidx.compose.material3.LinearProgressIndicator
 import com.kreskon.topify.domain.data.model.download.CollectionDownload
 import topify.composeapp.generated.resources.add_to_queue
@@ -565,12 +567,14 @@ fun NowPlayingBottomSheet(
     dataStoreManager: DataStoreManager = koinInject<DataStoreManager>(),
     /** Set from the full player: adds a "Song info" row. */
     onShowInfo: (() -> Unit)? = null,
+    /** Set from the players that have no comments button of their own: adds a "Comments" row. */
+    onShowComments: (() -> Unit)? = null,
 ) {
     // The menu follows the app theme even when opened from the player or an album page.
     AppThemeContent {
         NowPlayingBottomSheetContent(
             onDismiss, navController, song, viewModel, setSleepTimerEnable, onNavigateToOtherScreen,
-            onDelete, onLibraryDelete, queuePosition, dataStoreManager, onShowInfo,
+            onDelete, onLibraryDelete, queuePosition, dataStoreManager, onShowInfo, onShowComments,
         )
     }
 }
@@ -589,6 +593,7 @@ private fun NowPlayingBottomSheetContent(
     queuePosition: QueuePosition?,
     dataStoreManager: DataStoreManager,
     onShowInfo: (() -> Unit)?,
+    onShowComments: (() -> Unit)?,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
@@ -892,6 +897,12 @@ private fun NowPlayingBottomSheetContent(
                             enable = crossfadeEnabled != DataStoreManager.TRUE,
                         ) {
                             changePlaybackSpeedPitch = true
+                        }
+                    }
+                    if (onShowComments != null) {
+                        ActionButton(icon = TopifyIcons.Comment, text = Res.string.comments) {
+                            hideModalBottomSheet()
+                            onShowComments()
                         }
                     }
                     if (onShowInfo != null) {
