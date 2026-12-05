@@ -635,6 +635,18 @@ interface DatabaseDao {
         playlistId: String,
     )
 
+    @Query(
+        "UPDATE playlist SET title = :title, author = :author, description = :description, " +
+            "thumbnails = COALESCE(:thumbnails, thumbnails) WHERE id = :playlistId",
+    )
+    suspend fun updatePlaylistInfo(
+        playlistId: String,
+        title: String,
+        author: String?,
+        description: String,
+        thumbnails: String?,
+    )
+
     @Query("UPDATE playlist SET downloadState = :downloadState, downloadedAt = :downloadedAt WHERE id = :playlistId")
     suspend fun updatePlaylistDownloadState(
         downloadState: Int,
@@ -879,12 +891,11 @@ interface DatabaseDao {
         "SELECT p.* FROM pair_song_local_playlist p JOIN song s ON s.videoId = p.songId " +
             "WHERE p.playlistId = :playlistId AND " +
             "(s.title LIKE :query ESCAPE '\\' OR s.artistName LIKE :query ESCAPE '\\') " +
-            "ORDER BY p.position ASC LIMIT :limit",
+            "ORDER BY p.position ASC",
     )
     suspend fun searchPlaylistPairSong(
         playlistId: Long,
         query: String,
-        limit: Int,
     ): List<PairSongLocalPlaylist>
 
     @Query(

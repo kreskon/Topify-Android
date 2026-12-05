@@ -84,6 +84,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.liveStreamDataSource
 import com.kreskon.topify.media3.utils.CoilBitmapLoader
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import com.kreskon.topify.common.AudioFiles
+import com.kreskon.topify.common.DownloadTwins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -101,7 +102,9 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import com.kreskon.topify.cast.initCast
 import com.kreskon.topify.cast.wrapWithCastPlayer
+import java.io.IOException
 import java.net.Proxy
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -259,8 +262,25 @@ private fun provideResolvingDataSourceFactory(
     coroutineScope: CoroutineScope,
 ): DataSource.Factory {
     val chunkLength = 10 * 512 * 1024L
+    // Media id to the copy its read started on: two releases' files differ byte for byte, so a
+    // later chunk must not land in the other one.
+    val startedOn = ConcurrentHashMap<String, String>()
 
-    return ResolvingDataSource.Factory(cacheDataSourceFactory) { dataSpec ->
+    return ResolvingDataSource.Factory(cacheDataSourceFactory) { asked ->
+        // A song downloaded as another release's twin plays that release's copy.
+        val dataSpec =
+            asked.key
+                ?.let(DownloadTwins::saved)
+                ?.takeIf { it != asked.key && (it in AudioFiles.files.value || downloadCache.isFullyCached(it, 0L)) }
+                ?.let { asked.buildUpon().setKey(it).build() } ?: asked
+        asked.key?.let { key ->
+            val copy = dataSpec.key ?: key
+            if (asked.position == 0L) {
+                startedOn[key] = copy
+            } else if (startedOn[key].let { it != null && it != copy }) {
+                throw IOException("$key: the copy it played from is gone")
+            }
+        }
         val mediaId = dataSpec.key ?: error("No media id")
         val videoId = mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
         // A live broadcast reached a progressive source that was built before it was known to be

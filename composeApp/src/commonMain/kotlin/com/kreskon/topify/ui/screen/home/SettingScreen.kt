@@ -382,6 +382,8 @@ import topify.composeapp.generated.resources.download_location_moving
 import topify.composeapp.generated.resources.download_location_app
 import topify.composeapp.generated.resources.download_location_folder
 import topify.composeapp.generated.resources.download_location_message
+import topify.composeapp.generated.resources.pause_at_zero_volume
+import topify.composeapp.generated.resources.pause_at_zero_volume_hint
 
 /** The pages Settings opens into, grouped the way Topify desktop groups its settings. */
 enum class SettingsSection(
@@ -498,6 +500,7 @@ fun SettingScreen(
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsStateWithLifecycle()
     val amAnimatedArtwork by viewModel.amAnimatedArtwork.collectAsStateWithLifecycle()
     val openPlayerOnPlay by sharedViewModel.getOpenPlayerOnPlay().collectAsStateWithLifecycle(false)
+    val pauseAtZeroVolume by sharedViewModel.getPauseAtZeroVolume().collectAsStateWithLifecycle(true)
     val coverLyricRomanized by sharedViewModel.getCoverLyricRomanized().collectAsStateWithLifecycle(false)
     val flatProgressBar by sharedViewModel.flatProgressBar.collectAsStateWithLifecycle()
     val playerCache by viewModel.cacheSize.collectAsStateWithLifecycle()
@@ -1117,6 +1120,12 @@ fun SettingScreen(
                                     title = stringResource(Res.string.skip_silent),
                                     subtitle = stringResource(Res.string.skip_no_music_part),
                                     switch = (skipSilent to { viewModel.setSkipSilent(it) }),
+                                )
+                                SettingItem(
+                                    title = stringResource(Res.string.pause_at_zero_volume),
+                                    subtitle = stringResource(Res.string.pause_at_zero_volume_hint),
+                                    smallSubtitle = true,
+                                    switch = (pauseAtZeroVolume to { sharedViewModel.setPauseAtZeroVolume(it) }),
                                 )
                                 val equalizerTypeLabels =
                                     listOf(

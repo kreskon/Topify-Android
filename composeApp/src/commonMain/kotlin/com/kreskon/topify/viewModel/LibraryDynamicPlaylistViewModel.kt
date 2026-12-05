@@ -17,6 +17,7 @@ import com.kreskon.topify.domain.utils.toArrayListTrack
 import com.kreskon.topify.domain.utils.toTrack
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistType
 import com.kreskon.topify.viewModel.base.BaseViewModel
+import com.kreskon.topify.common.DownloadTwins
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -86,7 +87,11 @@ class LibraryDynamicPlaylistViewModel(
                         combine(
                             reread(songRepository.downloadedVideoIds()) { songRepository.getDownloadedSongs() },
                             downloadSort,
-                        ) { list, sort -> list.orEmpty().sortedByDescending { it.downloadedAt ?: REMOVED_SONG_DATE_TIME }.sortedBy(sort) }
+                            DownloadTwins.map,
+                        ) { list, sort, twins ->
+                            // A twin plays another release's copy, which is listed already.
+                            list.orEmpty().filterNot { it.videoId in twins }.sortedByDescending { it.downloadedAt ?: REMOVED_SONG_DATE_TIME }.sortedBy(sort)
+                        }
                     LibraryDynamicPlaylistType.MostPlayed ->
                         songRepository.getMostPlayedSongs().map { list -> list.sortedByDescending { it.totalPlayTime } }
                     is LibraryDynamicPlaylistType.ArtistLiked ->
@@ -166,7 +171,7 @@ class LibraryDynamicPlaylistViewModel(
 
     fun playAll(type: LibraryDynamicPlaylistType) {
         val list = songs.value.orEmpty()
-        if (list.isNotEmpty()) play(type, list, 0)
+        if (list.isNotEmpty()) play(type, list, null)
     }
 
     fun shuffle(type: LibraryDynamicPlaylistType) {
@@ -187,9 +192,9 @@ class LibraryDynamicPlaylistViewModel(
     private fun play(
         type: LibraryDynamicPlaylistType,
         list: List<SongEntity>,
-        index: Int,
+        index: Int?,
     ) {
-        val first = list[index].toTrack()
+        val first = list[index ?: 0].toTrack()
         setQueueData(
             QueueData.Data(
                 listTracks = list.toArrayListTrack(),
