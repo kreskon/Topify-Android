@@ -53,6 +53,8 @@ import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import com.kreskon.topify.common.AudioFiles
 import com.kreskon.topify.common.DownloadTwins
 import com.kreskon.topify.media3.service.mediasourcefactory.isVideoDropped
+import com.kreskon.topify.media3.service.mediasourcefactory.isNetworkFailure
+import com.kreskon.topify.media3.service.mediasourcefactory.DroppedVideos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -2099,11 +2101,14 @@ internal class CrossfadeExoPlayerAdapter(
                         return
                     }
                     // A downloaded track's video could not be had: built again, it plays its download alone.
-                    if (error.isVideoDropped() && currentVideoId != null) {
+                    // A network failure reaches the player only for that (PlaybackLoadErrorPolicy).
+                    if (currentVideoId != null && (error.isVideoDropped() || (error.isNetworkFailure() && currentVideoId in DroppedVideos))) {
                         Logger.i(PLAYBACK, "$currentVideoId: video unreachable, playing on from its download")
                         val resumeMs = cachedPosition.coerceAtLeast(0L)
-                        val play = player.playWhenReady
+                        val play = player.playWhenReady && internalPlayWhenReady
                         coroutineScope.launch {
+                            // A pause ExoPlayer made itself (headphones out) is not in the intent, and READY would play.
+                            internalPlayWhenReady = play
                             precachedPlayers.remove(currentVideoId)?.player?.release()
                             loadAndPlayTrackInternal(localCurrentMediaItemIndex, resumeMs, shouldPlay = play)
                         }
