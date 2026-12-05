@@ -130,6 +130,7 @@ import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.NowPlayingScreenData
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.ui.screen.player.artworkPageKey
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import kotlin.math.pow
@@ -494,10 +495,7 @@ private fun ImmersiveMainView(
             modifier = Modifier.fillMaxSize(),
             beyondViewportPageCount = 1,
             userScrollEnabled = !isRepeatOne && state.artworkQueue.isNotEmpty(),
-            key = { idx ->
-                val vid = state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()
-                "immersiveArtwork_${vid}_$idx"
-            },
+            key = { idx -> artworkPageKey("immersiveArtwork", state.artworkQueue, idx) },
         ) { page ->
             ImmersiveArtworkPage(
                 state = state,
