@@ -75,6 +75,7 @@ import com.kreskon.topify.ui.screen.player.deriveOrderIndex
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.ui.screen.player.artworkPageKey
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -309,7 +310,7 @@ fun TopifyMiniPlayer(
                 state = pagerState,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 userScrollEnabled = control.repeatState !is RepeatState.One && queue.size >= 2,
-                key = { index -> "mini_${queue.getOrNull(index)?.videoId.orEmpty()}_$index" },
+                key = { index -> artworkPageKey("mini", queue, index) },
             ) { page ->
                 if (page == currentOrderIndex || queue.isEmpty()) {
                     MiniPlayerTrack(

@@ -134,6 +134,7 @@ import com.kreskon.topify.ui.screen.player.content.expressive.WavySeekBar
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.UIEvent
 import com.kreskon.topify.ui.icon.Comment
+import com.kreskon.topify.ui.screen.player.artworkPageKey
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import topify.composeapp.generated.resources.Res
@@ -431,7 +432,7 @@ private fun CoverPager(
         // At least the gutter, so a neighbour never peeks in at rest.
         pageSpacing = gutter,
         userScrollEnabled = !isRepeatOne && state.artworkQueue.isNotEmpty(),
-        key = { index -> "artwork_${state.artworkQueue.getOrNull(index)?.videoId.orEmpty()}_$index" },
+        key = { index -> artworkPageKey("artwork", state.artworkQueue, index) },
     ) { page ->
         if (page == state.currentOrderIndex) {
             CurrentArtwork(state, actions)

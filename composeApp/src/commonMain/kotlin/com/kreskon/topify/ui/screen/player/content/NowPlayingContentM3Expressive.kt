@@ -121,6 +121,7 @@ import com.kreskon.topify.ui.theme.LocalArtworkColors
 import com.kreskon.topify.ui.theme.LocalIsDarkTheme
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.UIEvent
+import com.kreskon.topify.ui.screen.player.artworkPageKey
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import topify.composeapp.generated.resources.Res
@@ -304,10 +305,7 @@ private fun NowPlayingM3ExpressiveLayout(
                             .fillMaxWidth(),
                     beyondViewportPageCount = 1,
                     userScrollEnabled = !isRepeatOne && state.artworkQueue.isNotEmpty(),
-                    key = { idx ->
-                        val vid = state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()
-                        "artwork_${vid}_$idx"
-                    },
+                    key = { idx -> artworkPageKey("artwork", state.artworkQueue, idx) },
                 ) { page ->
                     ExpressiveArtworkCardPage(
                         state = state,
