@@ -61,7 +61,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
@@ -459,9 +458,7 @@ internal class CrossfadeExoPlayerAdapter(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         coroutineScope.launch {
-            // Distinct: the settings store re-emits on every write to any key, and the pause this
-            // makes saves the position (`mayBeSaveRecentSong`), which cleared the resume it had set.
-            dataStoreManager.pauseAtZeroVolume.distinctUntilChanged().collect {
+            dataStoreManager.pauseAtZeroVolume.collect {
                 pauseAtZeroVolume = it
                 // Every settings write re-emits this (the position is saved on pause), so only turning it off may forget the resume.
                 if (!it) resumeOnVolumeUp = false
