@@ -400,6 +400,14 @@ internal class LocalDataSource(
         playlistId: String,
     ) = databaseDao.updatePlaylistDownloadState(downloadState, playlistId)
 
+    suspend fun updatePlaylistInfo(
+        playlistId: String,
+        title: String,
+        author: String?,
+        description: String,
+        thumbnails: String?,
+    ) = databaseDao.updatePlaylistInfo(playlistId, title, author, description, thumbnails)
+
     suspend fun getAllLocalPlaylists(
         limit: Int,
         offset: Int,
@@ -541,11 +549,9 @@ internal class LocalDataSource(
     suspend fun searchPlaylistPairSong(
         playlistId: Long,
         query: String,
-        limit: Int,
     ) = databaseDao.searchPlaylistPairSong(
         playlistId = playlistId,
         query = "%" + query.escapeForLike() + "%",
-        limit = limit,
     )
 
     fun playlistPairsFlow(playlistId: Long) = databaseDao.playlistPairsFlow(playlistId)
