@@ -8,9 +8,9 @@ enum class LyricsSource(
     val id: String,
     val displayName: String,
 ) {
-    BOIDU("boidu", "Boidu"),
     UNISON("unison", "Unison"),
     LYRICSPLUS("lyricsplus", "LyricsPlus"),
+    LRCRED("lrcred", "Lrc.Red"),
     LRCLIB("lrclib", "LRCLIB"),
     YOUTUBE("youtube", "YouTube Music"),
     NETEASE("netease", "Netease Cloud Music"),
@@ -26,8 +26,9 @@ enum class LyricsSource(
          * `-id` for one switched off. Whatever it doesn't name (all of them on a fresh install, or a
          * provider a later release adds) follows in the default order, switched on, unless every
          * source it names is off: someone who wanted no lyrics doesn't get a new provider asked.
-         * An id no release knows any more is dropped: `simpmusic`, and the id of the original
-         * author's lyrics service, which Topify removed (docs/CHANGES-TOPIFY.md).
+         * An id no release knows any more is dropped: `simpmusic`, `boidu` (Lrc.Red took its place),
+         * and the id of the original author's lyrics service, which Topify removed
+         * (docs/CHANGES-TOPIFY.md).
          */
         fun order(setting: String?): List<Pair<LyricsSource, Boolean>> {
             val out = mutableListOf<Pair<LyricsSource, Boolean>>()

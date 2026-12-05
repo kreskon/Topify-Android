@@ -8,27 +8,27 @@ class LyricsSourceTest {
 
     @Test
     fun orderDropsUnknownIdsAndAddsTheRest() {
-        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids(null))
-        // SimpMusic's id, from an order saved before it went, is dropped like any unknown one.
+        assertEquals("unison,lyricsplus,lrcred,lrclib,youtube,netease,qq,kugou", ids(null))
+        // SimpMusic's and Boidu's ids, from an order saved before they went, are dropped like any unknown one.
         // The rest that aren't named go last.
-        assertEquals("lrclib,-boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib, -boidu,simpmusic,lrclib"))
+        assertEquals("lrclib,-unison,lyricsplus,lrcred,youtube,netease,qq,kugou", ids("lrclib, -unison,boidu,simpmusic,lrclib"))
     }
 
     @Test
     fun orderDropsTheRemovedLyricsService() {
         // Under the id the rebrand gave it and the original one, on or off, wherever it stood.
-        assertEquals("lrclib,boidu,unison,lyricsplus,youtube,netease,qq,kugou", ids("lrclib,topify,boidu"))
-        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("boidu,-topify"))
-        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("limusic,boidu,unison"))
+        assertEquals("lrclib,unison,lyricsplus,lrcred,youtube,netease,qq,kugou", ids("lrclib,topify,unison"))
+        assertEquals("unison,lyricsplus,lrcred,lrclib,youtube,netease,qq,kugou", ids("unison,-topify"))
+        assertEquals("unison,lyricsplus,lrcred,lrclib,youtube,netease,qq,kugou", ids("limusic,unison,lyricsplus"))
         // Alone and switched off, it leaves nothing named: every source is on, as on a fresh install.
-        assertEquals("boidu,unison,lyricsplus,lrclib,youtube,netease,qq,kugou", ids("-limusic"))
+        assertEquals("unison,lyricsplus,lrcred,lrclib,youtube,netease,qq,kugou", ids("-limusic"))
     }
 
     @Test
     fun everySourceOffStaysOffWhenAReleaseAddsOne() {
         assertEquals(
-            "-boidu,-lyricsplus,-lrclib,-youtube,-netease,-qq,-kugou,-unison",
-            ids("-boidu,-lyricsplus,-lrclib,-youtube,-simpmusic,-netease,-qq,-kugou"),
+            "-unison,-lyricsplus,-lrclib,-youtube,-netease,-qq,-kugou,-lrcred",
+            ids("-unison,-boidu,-lyricsplus,-lrclib,-youtube,-simpmusic,-netease,-qq,-kugou"),
         )
     }
 }
