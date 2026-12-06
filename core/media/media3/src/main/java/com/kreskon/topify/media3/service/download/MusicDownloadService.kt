@@ -1,7 +1,11 @@
 package com.kreskon.topify.media3.service.download
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.offline.Download
@@ -10,6 +14,7 @@ import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
 import com.kreskon.topify.media3.R
 import com.kreskon.topify.domain.mediaservice.handler.DownloadHandler
+import com.kreskon.topify.common.LibraryChipType
 import org.koin.android.ext.android.inject
 
 @UnstableApi
@@ -53,6 +58,7 @@ internal class MusicDownloadService :
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setContentIntent(openDownloads())
             .build()
     }
 
@@ -62,3 +68,12 @@ internal class MusicDownloadService :
         const val JOB_ID = 1000
     }
 }
+/** Where a tap on any download notification goes: Library > Downloads, with the queue, Pause/Resume and Retry. */
+internal fun Context.openDownloads(): PendingIntent =
+    PendingIntent.getActivity(
+        this,
+        MusicDownloadService.NOTIFICATION_ID,
+        Intent(Intent.ACTION_VIEW, "topify://library?tab=${LibraryChipType.DOWNLOADED_PLAYLIST.toStringValue()}".toUri())
+            .setPackage(packageName),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
