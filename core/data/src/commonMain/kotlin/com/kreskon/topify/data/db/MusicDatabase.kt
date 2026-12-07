@@ -16,6 +16,7 @@ import com.kreskon.topify.domain.data.entities.AutoEqIndexMetaEntity
 import com.kreskon.topify.domain.data.entities.EpisodeEntity
 import com.kreskon.topify.domain.data.entities.FollowedArtistSingleAndAlbum
 import com.kreskon.topify.domain.data.entities.GoogleAccountEntity
+import com.kreskon.topify.domain.data.entities.ListenEntity
 import com.kreskon.topify.domain.data.entities.LocalPlaylistEntity
 import com.kreskon.topify.domain.data.entities.LyricsEntity
 import com.kreskon.topify.domain.data.entities.NewFormatEntity
@@ -30,8 +31,6 @@ import com.kreskon.topify.domain.data.entities.SongEntity
 import com.kreskon.topify.domain.data.entities.SongInfoEntity
 import com.kreskon.topify.domain.data.entities.TranslatedLyricsEntity
 import com.kreskon.topify.domain.data.entities.YourYouTubePlaylistList
-import com.kreskon.topify.domain.data.entities.analytics.EventArtistEntity
-import com.kreskon.topify.domain.data.entities.analytics.PlaybackEventEntity
 
 @Database(
     entities = [
@@ -39,11 +38,11 @@ import com.kreskon.topify.domain.data.entities.analytics.PlaybackEventEntity
         AlbumEntity::class, PlaylistEntity::class, LocalPlaylistEntity::class, LyricsEntity::class, QueueEntity::class,
         SetVideoIdEntity::class, PairSongLocalPlaylist::class, GoogleAccountEntity::class, FollowedArtistSingleAndAlbum::class,
         NotificationEntity::class, TranslatedLyricsEntity::class, PodcastsEntity::class, EpisodeEntity::class,
-        YourYouTubePlaylistList::class, PlaybackEventEntity::class, EventArtistEntity::class,
+        YourYouTubePlaylistList::class, ListenEntity::class,
         AutoEqEntryEntity::class, AutoEqIndexMetaEntity::class, AutoEqCurveEntity::class,
         ArtistMotionEntity::class
     ],
-    version = 30,
+    version = 31,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 2, to = 3), AutoMigration(
@@ -104,6 +103,9 @@ import com.kreskon.topify.domain.data.entities.analytics.PlaybackEventEntity
         AutoMigration(27, 28),
         AutoMigration(28, 29),
         AutoMigration(29, 30),
+        // 31 adds the listening log and drops SimpMusic's play tables, which nothing has written
+        // since before the first release.
+        AutoMigration(30, 31, spec = AutoMigration30_31::class),
     ],
 )
 @TypeConverters(Converters::class)
