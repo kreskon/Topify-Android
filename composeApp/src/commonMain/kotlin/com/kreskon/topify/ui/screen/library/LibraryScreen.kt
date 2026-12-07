@@ -75,7 +75,6 @@ import com.kreskon.topify.ui.component.GridLibraryPlaylist
 import com.kreskon.topify.ui.component.LibrarySectionHeader
 import com.kreskon.topify.ui.component.LibraryTilingBox
 import com.kreskon.topify.ui.component.TopifyTabTopBar
-import com.kreskon.topify.ui.component.ListenTogetherIconButton
 import com.kreskon.topify.ui.component.NewPlaylistSheet
 import com.kreskon.topify.ui.component.PlaylistShelf
 import com.kreskon.topify.ui.component.RecentlyAddedList
@@ -87,6 +86,7 @@ import com.kreskon.topify.ui.icon.Add
 import com.kreskon.topify.ui.icon.DownloadForOffline
 import com.kreskon.topify.ui.icon.GridView
 import com.kreskon.topify.ui.icon.History
+import com.kreskon.topify.ui.icon.Insights
 import com.kreskon.topify.ui.icon.Notifications
 import com.kreskon.topify.ui.icon.Podcasts
 import com.kreskon.topify.ui.icon.QueueMusic
@@ -96,10 +96,10 @@ import com.kreskon.topify.ui.icon.LibraryMusic
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.icon.Search
 import com.kreskon.topify.ui.icon.Sync
-import com.kreskon.topify.ui.navigation.destination.home.ListenTogetherDestination
 import com.kreskon.topify.ui.navigation.destination.home.NotificationDestination
 import com.kreskon.topify.ui.navigation.destination.home.RecentlySongsDestination
 import com.kreskon.topify.ui.navigation.destination.library.LibrarySearchDestination
+import com.kreskon.topify.ui.navigation.destination.library.StatsDestination
 import com.kreskon.topify.viewModel.LibraryViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import dev.chrisbanes.haze.HazeInput
@@ -497,7 +497,10 @@ fun LibraryScreen(
                     )
                 }
             }
-            ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
+            // Listening stats.
+            RippleIconButton(imageVector = TopifyIcons.Insights, tint = MaterialTheme.colorScheme.onBackground) {
+                navController.navigate(StatsDestination)
+            }
         }
         if (lockedChip == null) {
             Row(

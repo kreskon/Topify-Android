@@ -30,7 +30,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun ListenTogetherIconButton(onClick: () -> Unit) {
-    // Off until Topify has a sync server: Home and Library then show no entry at all.
+    // Off until Topify has a sync server: Home then shows no entry at all.
     if (!Features.LISTEN_TOGETHER) return
     val repository = koinInject<ListenTogetherRepository>()
     val room by repository.room.collectAsStateWithLifecycle()
