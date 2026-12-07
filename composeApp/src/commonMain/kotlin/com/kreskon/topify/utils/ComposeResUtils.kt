@@ -9,6 +9,7 @@ import topify.composeapp.generated.resources.ltd_user_joined
 import topify.composeapp.generated.resources.ltd_host_controls
 import topify.composeapp.generated.resources.new_albums
 import topify.composeapp.generated.resources.new_singles
+import topify.composeapp.generated.resources.playback_bot_check
 import topify.composeapp.generated.resources.playback_refused
 import topify.composeapp.generated.resources.playback_skipped
 import topify.composeapp.generated.resources.time_out_check_internet_connection_or_change_piped_instance_in_settings
@@ -32,7 +33,13 @@ object ComposeResUtils {
             }
 
             StringType.PLAYBACK_REFUSED -> {
-                getString(Res.string.playback_refused, *format)
+                // YouTube's own words ("Sign in to confirm...") read as an account problem to someone
+                // who is signed in; the check is on the network, and the next try re-rolls the PoToken.
+                if (format.firstOrNull()?.contains("not a bot", ignoreCase = true) == true) {
+                    getString(Res.string.playback_bot_check)
+                } else {
+                    getString(Res.string.playback_refused, *format)
+                }
             }
 
             StringType.PLAYBACK_SKIPPED -> {
