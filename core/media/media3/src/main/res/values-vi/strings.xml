@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The words Android Auto's Home parses YouTube's subtitles with, as in the app's Vietnamese catalog
+         (composeResources/values-vi): SupportedLanguageTest keeps them the same. -->
+    <string name="view_count">%1$s lượt xem</string>
+    <string name="song">Bài hát</string>
+</resources>
