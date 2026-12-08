@@ -13,7 +13,9 @@ import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kreskon.topify.ui.navigation.destination.library.LibrarySearchDestination
 import com.kreskon.topify.ui.navigation.destination.library.LikedSongsDestination
+import com.kreskon.topify.ui.navigation.destination.library.SpotifyImportDestination
 import com.kreskon.topify.ui.navigation.destination.library.StatsDestination
+import com.kreskon.topify.ui.screen.library.SpotifyImportScreen
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistScreen
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistType
 import com.kreskon.topify.ui.screen.library.LibrarySearchScreen
@@ -46,6 +48,9 @@ fun NavGraphBuilder.libraryScreenGraph(
             navController = navController,
             type = data.type,
         )
+    }
+    composable<SpotifyImportDestination> { entry ->
+        SpotifyImportScreen(innerPadding = innerPadding, navController = navController, link = entry.toRoute<SpotifyImportDestination>().link)
     }
     composable<StatsDestination> {
         StatsScreen(innerPadding = innerPadding, navController = navController)

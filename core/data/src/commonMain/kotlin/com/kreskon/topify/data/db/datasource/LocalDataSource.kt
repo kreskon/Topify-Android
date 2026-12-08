@@ -1,5 +1,6 @@
 package com.kreskon.topify.data.db.datasource
 
+import com.kreskon.topify.domain.data.entities.ImportMatchEntity
 import DatabaseDao
 import com.kreskon.topify.data.db.MusicDatabase
 import com.kreskon.topify.data.db.inChunks
@@ -763,6 +764,10 @@ internal class LocalDataSource(
         entries: List<AutoEqEntryEntity>,
         meta: AutoEqIndexMetaEntity,
     ) = databaseDao.replaceAutoEqIndex(entries, meta)
+
+    suspend fun getImportMatch(key: String) = databaseDao.getImportMatch(key)
+
+    suspend fun upsertImportMatch(match: ImportMatchEntity) = databaseDao.upsertImportMatch(match)
 }
 
 /**

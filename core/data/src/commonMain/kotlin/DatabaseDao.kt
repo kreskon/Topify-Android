@@ -37,6 +37,7 @@ import com.kreskon.topify.domain.data.model.download.DownloadCount
 import com.kreskon.topify.domain.data.type.PlaylistType
 import com.kreskon.topify.domain.data.type.RecentlyType
 import com.kreskon.topify.domain.extension.now
+import com.kreskon.topify.domain.data.entities.ImportMatchEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
@@ -1430,4 +1431,12 @@ interface DatabaseDao {
         insertAutoEqEntries(entries)
         upsertAutoEqIndexMeta(meta)
     }
+
+    // Spotify import's match cache
+
+    @Query("SELECT * FROM import_matches WHERE `key` = :key")
+    suspend fun getImportMatch(key: String): ImportMatchEntity?
+
+    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    suspend fun upsertImportMatch(match: ImportMatchEntity)
 }

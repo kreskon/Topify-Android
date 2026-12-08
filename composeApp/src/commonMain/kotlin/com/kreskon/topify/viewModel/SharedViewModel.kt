@@ -1,5 +1,13 @@
 package com.kreskon.topify.viewModel
 
+import com.kreskon.topify.data.spotify.Resolved
+import com.kreskon.topify.data.spotify.SpotifyError
+import com.kreskon.topify.data.spotify.SpotifyImport
+import com.kreskon.topify.ui.navigation.destination.library.SpotifyImportDestination
+import com.kreskon.topify.ui.navigation.destination.list.AlbumDestination
+import com.kreskon.topify.ui.navigation.destination.list.ArtistDestination
+import com.kreskon.topify.ui.screen.library.spotifyErrorRes
+import topify.composeapp.generated.resources.spotify_import_resolving
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -948,6 +956,34 @@ class SharedViewModel(
             val downloadedCacheKeys = cacheRepository.getAllCacheKeys(DOWNLOAD_CACHE).toSet()
             val missing = songRepository.getDownloadedSongs().first().orEmpty().map { it.videoId }.filterNot { it in downloadedCacheKeys }
             songRepository.updateDownloadStates(missing, DownloadState.STATE_NOT_DOWNLOADED)
+        }
+    }
+
+    private val spotifyImport: SpotifyImport by inject()
+
+    /**
+     * A Spotify link shared to Topify: a song plays, an album or artist opens its page, a
+     * playlist opens the import. [open] navigates.
+     */
+    fun openSpotifyLink(
+        link: String,
+        open: (Any) -> Unit,
+    ) {
+        viewModelScope.launch {
+            makeToast(getString(Res.string.spotify_import_resolving))
+            runCatching { spotifyImport.resolve(link) }
+                .onSuccess { r ->
+                    when (r) {
+                        is Resolved.Song -> loadSharedMediaItem(r.song.id)
+                        is Resolved.AlbumPage -> open(AlbumDestination(browseId = r.browseId))
+                        is Resolved.ArtistPage -> open(ArtistDestination(channelId = r.channelId))
+                        Resolved.Import -> open(SpotifyImportDestination(link))
+                    }
+                }.onFailure { e ->
+                    val code = (e as? SpotifyError)?.code ?: e.message ?: e.toString()
+                    val res = spotifyErrorRes(code)
+                    makeToast(res?.let { (r, arg) -> if (arg != null) getString(r, arg) else getString(r) } ?: code)
+                }
         }
     }
 

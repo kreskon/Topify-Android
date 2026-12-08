@@ -36,6 +36,7 @@ import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.repository.StreamRepository
 import com.kreskon.topify.data.repository.CommentsRepositoryImpl
 import com.kreskon.topify.domain.repository.CommentsRepository
+import com.kreskon.topify.data.spotify.SpotifyImport
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -81,6 +82,8 @@ val repositoryModule =
         single<HomeRepository>(createdAtStart = true) {
             HomeRepositoryImpl(get(), get())
         }
+
+        single { SpotifyImport(get(), get(), get()) }
 
         single<ImportRepository>(createdAtStart = true) {
             ImportRepositoryImpl(get())

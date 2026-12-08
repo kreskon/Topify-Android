@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import com.kreskon.topify.ui.icon.Smartphone
 import com.kreskon.topify.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.spotify_import_entry
 import topify.composeapp.generated.resources.create
 import topify.composeapp.generated.resources.new_playlist
 import topify.composeapp.generated.resources.new_playlist_device_only
@@ -58,6 +60,7 @@ fun NewPlaylistSheet(
     onYouTube: Boolean,
     canPickYouTube: Boolean = signedIn,
     onDismiss: () -> Unit,
+    onImportSpotify: (() -> Unit)? = null,
     onCreate: (title: String, onYouTube: Boolean, onResult: (Boolean) -> Unit) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
@@ -109,11 +112,16 @@ fun NewPlaylistSheet(
         ) {
             if (creating) TopifyLoader(Modifier.size(20.dp), color = LocalContentColor.current) else Text(stringResource(Res.string.create))
         }
+        if (onImportSpotify != null) {
+            TextButton(onClick = onImportSpotify, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.spotify_import_entry))
+            }
+        }
     }
 }
 
 @Composable
-private fun WhereOption(
+internal fun WhereOption(
     icon: ImageVector,
     title: String,
     description: String,

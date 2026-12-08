@@ -2,6 +2,8 @@
 
 package com.kreskon.topify.viewModel
 
+import com.kreskon.topify.data.spotify.SpotifyImport
+import org.koin.core.component.get
 import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.Config
 import com.kreskon.topify.domain.data.entities.DownloadState.STATE_DOWNLOADED
@@ -920,6 +922,8 @@ class PlaylistViewModel(
             playlistRepository.deleteYourYouTubePlaylist(id).collect {
                 when (it) {
                     is Resource.Success -> {
+                        // Nothing left to update from Spotify.
+                        get<SpotifyImport>().forgetSource(id)
                         makeToast(getString(Res.string.playlist_deleted))
                         onDeleted()
                     }

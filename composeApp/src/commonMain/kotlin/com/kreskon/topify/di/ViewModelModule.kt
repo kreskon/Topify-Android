@@ -24,6 +24,7 @@ import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.SongSelectionViewModel
 import com.kreskon.topify.viewModel.YouTubeAccounts
 import com.kreskon.topify.viewModel.CommentsViewModel
+import com.kreskon.topify.viewModel.SpotifyImportViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -162,6 +163,7 @@ val viewModelModule =
                 get(),
             )
         }
+        viewModel { SpotifyImportViewModel(get()) }
         viewModel {
             LocalPlaylistViewModel(
                 get(),

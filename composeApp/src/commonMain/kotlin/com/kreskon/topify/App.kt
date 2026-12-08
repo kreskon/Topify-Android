@@ -1,5 +1,8 @@
 package com.kreskon.topify
 
+import com.kreskon.topify.data.spotify.LinkKind
+import com.kreskon.topify.data.spotify.SpotifyReader
+import com.kreskon.topify.ui.navigation.destination.library.SpotifyImportDestination
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -173,7 +176,16 @@ fun App(
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
         Logger.d("MainActivity", "onCreate: $data")
-        if (data != null) {
+        // A Spotify link, usually shared from the Spotify app (the share text wraps it in a sentence).
+        val spotify = data?.let { SpotifyReader.parseLink(it.toString()) }
+        if (data != null && spotify != null) {
+            viewModel.setIntent(null)
+            if (spotify.first == LinkKind.PLAYLIST) {
+                navController.navigate(SpotifyImportDestination(link = data.toString()))
+            } else {
+                viewModel.openSpotifyLink(data.toString()) { navController.navigate(it) }
+            }
+        } else if (data != null) {
             if (data.scheme == "topify" && data.host == "notification") {
                 viewModel.setIntent(null)
                 navController.navigate(

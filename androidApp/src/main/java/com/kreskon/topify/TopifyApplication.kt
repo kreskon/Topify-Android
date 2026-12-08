@@ -27,6 +27,8 @@ import com.kreskon.topify.service.backup.AutoBackupScheduler
 import com.kreskon.topify.widget.followMediaWidget
 import com.kreskon.topify.utils.NetworkFirstInterceptor
 import com.kreskon.topify.common.DownloadFolder
+import com.kreskon.topify.service.spotify.SpotifyAutoUpdateWorker
+import com.kreskon.topify.service.spotify.SpotifyImportService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,6 +106,10 @@ class TopifyApplication :
         WorkManager.initialize(this, workConfig)
         // After WorkManager: Glance runs each widget session as a work request.
         applicationScope.launch { followMediaWidget(this@TopifyApplication, get(), get()) }
+
+        // Spotify import: its progress notification, and the playlists that follow Spotify.
+        applicationScope.launch { SpotifyImportService.follow(this@TopifyApplication, get()) }
+        SpotifyAutoUpdateWorker.schedule(this)
 
         // Initialize and start AutoBackupScheduler
         autoBackupScheduler = AutoBackupScheduler(this, dataStoreManager)

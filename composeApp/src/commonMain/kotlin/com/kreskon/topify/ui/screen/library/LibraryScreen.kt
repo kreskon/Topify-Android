@@ -99,6 +99,7 @@ import com.kreskon.topify.ui.icon.Sync
 import com.kreskon.topify.ui.navigation.destination.home.NotificationDestination
 import com.kreskon.topify.ui.navigation.destination.home.RecentlySongsDestination
 import com.kreskon.topify.ui.navigation.destination.library.LibrarySearchDestination
+import com.kreskon.topify.ui.navigation.destination.library.SpotifyImportDestination
 import com.kreskon.topify.ui.navigation.destination.library.StatsDestination
 import com.kreskon.topify.viewModel.LibraryViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
@@ -430,6 +431,10 @@ fun LibraryScreen(
             signedIn = loggedIn,
             onYouTube = onYouTube,
             onDismiss = { showAddSheet = false },
+            onImportSpotify = {
+                showAddSheet = false
+                navController.navigate(SpotifyImportDestination())
+            },
             onCreate = { title, toYouTube, onResult ->
                 sharedViewModel.createPlaylist(title, toYouTube) { created ->
                     onResult(created != null)
