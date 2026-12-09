@@ -1,6 +1,6 @@
 package com.kreskon.topify.ui.screen.other
 
-import com.kreskon.topify.ui.screen.library.SpotifySourceRow
+import com.kreskon.topify.ui.screen.library.SpotifySourceButton
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.material3.MaterialTheme
 import org.jetbrains.compose.resources.pluralStringResource
@@ -328,6 +328,8 @@ fun PlaylistScreen(
                                             modifier = Modifier.height(48.dp).pillSurface(rounded(24.dp)).padding(horizontal = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
+                                            // Only a playlist imported from a Spotify link draws it.
+                                            if (data.owned || isYourYouTubePlaylist) SpotifySourceButton(data.id, onUpdated = { viewModel.refresh() })
                                             IconButton(onClick = { showSearchBar = true }, modifier = Modifier.size(40.dp)) {
                                                 Icon(TopifyIcons.Search, stringResource(Res.string.search), tint = MaterialTheme.colorScheme.onSurface)
                                             }
@@ -429,7 +431,6 @@ fun PlaylistScreen(
                                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                                     )
                                 }
-                                if (data.owned || isYourYouTubePlaylist) SpotifySourceRow(data.id, onUpdated = { viewModel.refresh() })
                                 Spacer(Modifier.height(12.dp))
                             }
                         }
