@@ -750,6 +750,9 @@
     <string name="credit_and">and %1$s</string>
     <string name="about_website">Website</string>
     <string name="about_source_code">Source code</string>
+    <string name="about_status">Service status</string>
+    <string name="about_status_hint">Something not working? See whether Topify's servers are up.</string>
+    <string name="status_link">Check service status</string>
     <string name="about_based_on">Based on</string>
     <string name="ltd_alone_hint">Nobody else yet. Share the code above to fill the room.</string>
     <string name="ltd_approve">Let in</string>

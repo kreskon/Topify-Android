@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.kreskon.topify.ui.component.StatusPageLink
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -695,6 +696,9 @@ private fun CodeCard(
                     style = typo().bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (state.connection !is RoomConnection.Connected && state.connection != RoomConnection.Connecting && serverUrl.isEmpty()) {
+                StatusPageLink(Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.height(12.dp))
             // In two halves, the way it gets read out and typed.

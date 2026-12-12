@@ -185,6 +185,8 @@ import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.about
 import topify.composeapp.generated.resources.about_based_on
 import topify.composeapp.generated.resources.about_source_code
+import topify.composeapp.generated.resources.about_status
+import topify.composeapp.generated.resources.about_status_hint
 import topify.composeapp.generated.resources.about_website
 import topify.composeapp.generated.resources.animated_artwork_info
 import topify.composeapp.generated.resources.app_log
@@ -2008,6 +2010,11 @@ fun SettingScreen(
                             SettingItem(
                                 title = stringResource(Res.string.about_source_code),
                                 onClick = { uriHandler.openUri(TopifyCredits.SOURCE_URL) },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_status),
+                                subtitle = stringResource(Res.string.about_status_hint),
+                                onClick = { uriHandler.openUri(TopifyCredits.STATUS_URL) },
                             )
                         }
                         // Topify is a fork: the apps it is built on, each with its author and its source.
