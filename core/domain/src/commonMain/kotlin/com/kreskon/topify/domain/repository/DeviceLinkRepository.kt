@@ -3,6 +3,7 @@ package com.kreskon.topify.domain.repository
 import com.kreskon.topify.domain.data.model.listentogether.DeviceLink
 import com.kreskon.topify.domain.data.model.listentogether.LinkRemote
 import com.kreskon.topify.domain.data.model.listentogether.PairResult
+import com.kreskon.topify.domain.data.model.listentogether.LinkedDevice
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -39,4 +40,18 @@ interface DeviceLinkRepository {
      * that played last picks up its own song; any other takes over what this phone plays.
      */
     fun playOn(deviceId: String?)
+
+    /** A linked device waiting on "share history and searches with it?"; null when none. */
+    val sharePrompt: StateFlow<LinkedDevice?>
+
+    /** Share listening history and recent searches with [deviceId], or stop. */
+    fun setSharing(
+        deviceId: String,
+        on: Boolean,
+    )
+
+    /** Appearance's "Match my other devices". */
+    val matchTheme: StateFlow<Boolean>
+
+    fun setMatchTheme(on: Boolean)
 }

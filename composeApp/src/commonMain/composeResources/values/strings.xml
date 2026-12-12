@@ -995,7 +995,7 @@
     <string name="stats_nothing_in_range">Nothing played in this period.</string>
     <string name="stats_empty_title">Your stats start here</string>
     <string name="stats_empty">Play a few songs and this page fills in with what you listen to, when, and for how long.</string>
-    <string name="stats_on_device">Counted from what you play in Topify on this phone. It stays on this phone.</string>
+    <string name="stats_on_device">Counted from what you play in Topify, on this phone and on any linked device you share history with. It stays on your devices.</string>
     <string name="devices">Devices</string>
     <string name="devices_not_linked">Control Topify on your computer from this phone</string>
     <string name="devices_title">Play anywhere</string>
@@ -1010,6 +1010,13 @@
     <string name="devices_play_here">Play here</string>
     <string name="devices_play_on_computer">Play on computer</string>
     <string name="devices_unlink_hint">%1$s stops showing and controlling this phone. Link it again with a new code.</string>
+    <string name="devices_share">Share history and searches</string>
+    <string name="devices_share_hint">Your plays and recent searches go both ways while both apps are open.</string>
+    <string name="devices_share_title">Share with %1$s?</string>
+    <string name="devices_share_message">Your listening history and recent searches will be shared between this phone and %1$s while both apps are open, so stats count both. Only say yes for your own devices. You can change it later in Devices.</string>
+    <string name="devices_share_not_now">Not now</string>
+    <string name="appearance_match">Match my other devices</string>
+    <string name="appearance_match_hint">Take your linked computer's theme and follow its changes. Turn it on there too and changes here go to the computer.</string>
     <string name="devices_link">Link</string>
     <string name="devices_connecting">Connecting…</string>
     <string name="devices_wrong_code">That code is wrong or has expired.</string>

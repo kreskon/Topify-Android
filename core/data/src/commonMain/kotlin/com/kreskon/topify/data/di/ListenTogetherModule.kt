@@ -11,6 +11,7 @@ import com.kreskon.topify.data.listentogether.elapsedRealtime
 import com.kreskon.topify.domain.repository.DeviceLinkRepository
 import com.kreskon.topify.domain.repository.ListenTogetherRepository
 import com.kreskon.topify.domain.manager.DataStoreManager
+import com.kreskon.topify.data.listentogether.LinkSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -74,10 +75,19 @@ val listenTogetherModule =
                 scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
             ).also { it.start() }
         }
+        single {
+            LinkSync(
+                session = get(),
+                dataStore = get(),
+                local = get(),
+                scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
+            ).also { it.start() }
+        }
         single<DeviceLinkRepository> {
             DeviceLinkRepositoryImpl(
                 session = get(),
                 bridge = get(),
+                sync = get(),
                 dataStore = get(),
                 handler = get(LOCAL_PLAYER_HANDLER),
                 scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),

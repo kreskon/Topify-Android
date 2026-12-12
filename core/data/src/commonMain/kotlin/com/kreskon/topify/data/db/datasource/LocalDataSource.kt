@@ -28,6 +28,7 @@ import com.kreskon.topify.domain.data.entities.SongInfoEntity
 import com.kreskon.topify.domain.data.entities.TranslatedLyricsEntity
 import com.kreskon.topify.domain.data.entities.YourYouTubePlaylistList
 import com.kreskon.topify.domain.extension.now
+import com.kreskon.topify.domain.data.entities.ListenEntity
 import kotlinx.datetime.LocalDateTime
 
 /** SQLite caps bind parameters per statement; stay well under it when deleting in bulk. */
@@ -57,6 +58,8 @@ internal class LocalDataSource(
     suspend fun getAllDownloadedPlaylist() = databaseDao.getAllDownloadedPlaylist()
 
     suspend fun getSearchHistory() = databaseDao.getSearchHistory()
+
+    fun searchHistoryFlow() = databaseDao.searchHistoryFlow()
 
     suspend fun deleteSearchHistory() = databaseDao.deleteSearchHistory()
 
@@ -119,6 +122,18 @@ internal class LocalDataSource(
         playedAt: Long,
         secs: Long,
     ) = databaseDao.saveListen(videoId, playedAt, secs, origin = "")
+
+    suspend fun saveListens(
+        origin: String,
+        plays: List<ListenEntity>,
+    ) = databaseDao.saveListens(origin, plays)
+
+    suspend fun getOwnListensSince(
+        since: Long,
+        limit: Int,
+    ) = databaseDao.getOwnListensSince(since, limit)
+
+    fun ownListenCount() = databaseDao.ownListenCount()
 
     fun listenTimes() = databaseDao.listenTimes()
 

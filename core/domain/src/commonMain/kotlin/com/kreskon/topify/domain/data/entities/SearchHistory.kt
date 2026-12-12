@@ -11,7 +11,7 @@ import kotlin.time.ExperimentalTime
 data class SearchHistory(
     @PrimaryKey(autoGenerate = false)
     val query: String,
-    /** When it was last searched, in ms: the list is ordered by it. */
+    /** When it was last searched, in ms: linked devices merge their lists by it. */
     @ColumnInfo(defaultValue = "0")
     val at: Long = Clock.System.now().toEpochMilliseconds(),
 )

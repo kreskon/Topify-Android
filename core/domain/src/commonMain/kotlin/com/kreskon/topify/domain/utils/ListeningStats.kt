@@ -15,7 +15,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 // Desktop's stats page (#396, stats.rs and stats.ts): how much, what and when, worked out from the
-// listening log on every visit.
+// listening log on every visit. Plays from linked devices that share history are in the log too.
 
 enum class StatsRange { WEEK, MONTH, YEAR, ALL }
 

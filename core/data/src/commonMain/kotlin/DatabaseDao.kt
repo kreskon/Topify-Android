@@ -38,6 +38,8 @@ import com.kreskon.topify.domain.data.type.PlaylistType
 import com.kreskon.topify.domain.data.type.RecentlyType
 import com.kreskon.topify.domain.extension.now
 import com.kreskon.topify.domain.data.entities.ImportMatchEntity
+import com.kreskon.topify.domain.data.entities.ListenEntity
+import com.kreskon.topify.domain.data.entities.ListenRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
@@ -171,6 +173,9 @@ interface DatabaseDao {
     // Oldest first: a repeat search is REPLACEd with a new time (and rowid, for ties).
     @Query("SELECT * FROM search_history ORDER BY at, rowid")
     suspend fun getSearchHistory(): List<SearchHistory>
+
+    @Query("SELECT * FROM search_history")
+    fun searchHistoryFlow(): Flow<List<SearchHistory>>
 
     @Query("DELETE FROM search_history")
     suspend fun deleteSearchHistory()
@@ -1122,7 +1127,7 @@ interface DatabaseDao {
     // Listening log (desktop's `listens`, #396): one row per play, seconds really heard.
     // One statement for the first write and every later one, keyed by the play rather than a row id,
     // so writes landing out of order still leave the most seconds heard.
-    // [origin] is always empty here: upstream fills it with a linked device, which Topify does not have.
+    // [origin] is empty for this phone's own plays, or the linked device a play came from.
     @Query(
         "INSERT INTO listens(videoId, playedAt, secs, origin) VALUES(:videoId, :playedAt, :secs, :origin) " +
             "ON CONFLICT(origin, videoId, playedAt) DO UPDATE SET secs = max(secs, excluded.secs)",
@@ -1134,7 +1139,30 @@ interface DatabaseDao {
         origin: String,
     )
 
-    /** Every play's time, for the stats page. A Flow so the page follows new plays. */
+    /** Plays from a linked device, in one transaction: a page is up to a few hundred. */
+    @Transaction
+    suspend fun saveListens(
+        origin: String,
+        plays: List<ListenEntity>,
+    ) {
+        plays.forEach { saveListen(it.videoId, it.playedAt, it.secs, origin) }
+    }
+
+    /** This phone's own plays from [since] on, oldest first, with what their song rows know. */
+    @Query(
+        "SELECT l.videoId, l.playedAt, l.secs, s.title, s.artistName, s.artistId, s.albumName, s.albumId, " +
+            "s.durationSeconds, s.thumbnails, s.videoType FROM listens l LEFT JOIN song s ON s.videoId = l.videoId " +
+            "WHERE l.origin = '' AND l.playedAt >= :since ORDER BY l.playedAt, l.id LIMIT :limit",
+    )
+    suspend fun getOwnListensSince(
+        since: Long,
+        limit: Int,
+    ): List<ListenRow>
+
+    @Query("SELECT COUNT(*) FROM listens WHERE origin = ''")
+    fun ownListenCount(): Flow<Int>
+
+    /** Every play's time, for the stats page. A Flow so the page follows new plays and synced ones. */
     @Query("SELECT playedAt, secs FROM listens ORDER BY playedAt")
     fun listenTimes(): Flow<List<ListenTime>>
 

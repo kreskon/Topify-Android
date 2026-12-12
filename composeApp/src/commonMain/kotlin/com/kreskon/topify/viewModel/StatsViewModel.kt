@@ -39,7 +39,7 @@ data class StatsUi(
 
 /**
  * Desktop's stats page (#396). Worked out again on each range switch and each write to the
- * listening log, so a song playing shows up while it's open.
+ * listening log, so a song playing, or plays arriving from a linked device, show up while it's open.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class StatsViewModel(

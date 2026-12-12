@@ -91,6 +91,7 @@ import com.kreskon.topify.utils.libraryTabOf
 import com.kreskon.topify.viewModel.ListenTogetherViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import com.kreskon.topify.viewModel.base.BaseViewModel
+import com.kreskon.topify.ui.screen.home.SharePrompt
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.first
@@ -585,6 +586,7 @@ fun App(
                 }
 
 
+                SharePrompt()
                 // The fade and the pause are the whole ending; this only resets the timer to off.
                 LaunchedEffect(sleepTimerState.isDone) {
                     if (sleepTimerState.isDone) viewModel.stopSleepTimer()

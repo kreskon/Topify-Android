@@ -106,7 +106,7 @@ val repositoryModule =
         }
 
         single<SearchRepository>(createdAtStart = true) {
-            SearchRepositoryImpl(get(), get())
+            SearchRepositoryImpl(get(), get(), get())
         }
 
         single<SongRepository>(createdAtStart = true) {
