@@ -47,7 +47,6 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
-import com.kreskon.topify.common.Features
 import com.kreskon.topify.common.LibraryChipType
 import com.kreskon.topify.domain.data.player.GenericMediaItem
 import com.kreskon.topify.domain.manager.DataStoreManager
@@ -243,9 +242,9 @@ fun App(
 
                     // topify://listen?room=CODE[&server=host] → a Listen Together room's QR code,
                     // read by a camera app. Fills the code in; joining waits for a tap, since any
-                    // page can open a topify:// link. Not supported while Listen Together is off.
+                    // page can open a topify:// link.
                     "listen" -> {
-                        val invite = if (Features.LISTEN_TOGETHER) ListenTogetherViewModel.inviteOfLink(data.toString()) else null
+                        val invite = ListenTogetherViewModel.inviteOfLink(data.toString())
                         if (invite == null) {
                             viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                         } else {
