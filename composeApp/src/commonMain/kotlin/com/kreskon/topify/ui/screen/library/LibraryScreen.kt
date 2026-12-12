@@ -502,7 +502,7 @@ fun LibraryScreen(
                     )
                 }
             }
-            // Listening stats.
+            // Listening stats; Listen Together lives on Home.
             RippleIconButton(imageVector = TopifyIcons.Insights, tint = MaterialTheme.colorScheme.onBackground) {
                 navController.navigate(StatsDestination)
             }
