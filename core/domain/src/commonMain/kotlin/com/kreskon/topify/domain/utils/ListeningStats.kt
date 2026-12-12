@@ -134,7 +134,7 @@ fun listeningStats(
                 .toList()
         }
 
-    // A play dated in the future (the clock was ahead when it was saved) doesn't extend a streak.
+    // A linked device with its clock ahead can send plays dated tomorrow; they don't extend a streak.
     val (streak, best) = streaks(times.filter { it.playedAt < nowSecs }.map { dateOf(it.playedAt).date.toEpochDays().toLong() }.distinct().sorted(), today.toEpochDays().toLong())
     val shaped = shape(songs, since)
     return shaped.copy(
