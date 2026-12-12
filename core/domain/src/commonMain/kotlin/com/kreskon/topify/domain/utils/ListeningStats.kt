@@ -134,7 +134,8 @@ fun listeningStats(
                 .toList()
         }
 
-    val (streak, best) = streaks(times.map { dateOf(it.playedAt).date.toEpochDays().toLong() }.distinct().sorted(), today.toEpochDays().toLong())
+    // A play dated in the future (the clock was ahead when it was saved) doesn't extend a streak.
+    val (streak, best) = streaks(times.filter { it.playedAt < nowSecs }.map { dateOf(it.playedAt).date.toEpochDays().toLong() }.distinct().sorted(), today.toEpochDays().toLong())
     val shaped = shape(songs, since)
     return shaped.copy(
         prevSecs =
