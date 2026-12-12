@@ -27,6 +27,8 @@ import com.kreskon.topify.domain.data.entities.PodcastsEntity
 import com.kreskon.topify.domain.data.entities.QueueEntity
 import com.kreskon.topify.domain.data.entities.SearchHistory
 import com.kreskon.topify.domain.data.entities.SetVideoIdEntity
+import com.kreskon.topify.domain.data.entities.ListenTime
+import com.kreskon.topify.domain.data.entities.SongPlays
 import com.kreskon.topify.domain.data.entities.SongEntity
 import com.kreskon.topify.domain.data.entities.SongInfoEntity
 import com.kreskon.topify.domain.data.entities.TranslatedLyricsEntity
@@ -165,8 +167,8 @@ interface DatabaseDao {
     }
 
     // Get search history
-    // Oldest first: a repeat search is REPLACEd, so it gets a new rowid and moves to the end.
-    @Query("SELECT * FROM search_history ORDER BY rowid")
+    // Oldest first: a repeat search is REPLACEd with a new time, so it moves to the end.
+    @Query("SELECT * FROM search_history ORDER BY at")
     suspend fun getSearchHistory(): List<SearchHistory>
 
     @Query("DELETE FROM search_history")
@@ -1119,15 +1121,30 @@ interface DatabaseDao {
     // Listening log (desktop's `listens`, #396): one row per play, seconds really heard.
     // One statement for the first write and every later one, keyed by the play rather than a row id,
     // so writes landing out of order still leave the most seconds heard.
+    // [origin] is always empty here: upstream fills it with a linked device, which Topify does not have.
     @Query(
-        "INSERT INTO listens(videoId, playedAt, secs) VALUES(:videoId, :playedAt, :secs) " +
+        "INSERT INTO listens(videoId, playedAt, secs, origin) VALUES(:videoId, :playedAt, :secs, :origin) " +
             "ON CONFLICT(origin, videoId, playedAt) DO UPDATE SET secs = max(secs, excluded.secs)",
     )
     suspend fun saveListen(
         videoId: String,
         playedAt: Long,
         secs: Long,
+        origin: String,
     )
+
+    /** Every play's time, for the stats page. A Flow so the page follows new plays. */
+    @Query("SELECT playedAt, secs FROM listens ORDER BY playedAt")
+    fun listenTimes(): Flow<List<ListenTime>>
+
+    /** Each song's plays from [since] on, with its first play ever and its song row. */
+    @Query(
+        "SELECT l.videoId, COUNT(*) AS plays, SUM(l.secs) AS secs, MIN(f.firstAt) AS firstAt, s.title, s.artistName, " +
+            "s.artistId, s.albumName, s.albumId, s.durationSeconds, s.thumbnails, s.videoType FROM listens l " +
+            "JOIN (SELECT videoId, MIN(playedAt) AS firstAt FROM listens GROUP BY videoId) f ON f.videoId = l.videoId " +
+            "LEFT JOIN song s ON s.videoId = l.videoId WHERE l.playedAt >= :since GROUP BY l.videoId",
+    )
+    suspend fun getSongPlaysSince(since: Long): List<SongPlays>
 
     // ===== Clear listening history + drop orphaned songs =====
     //

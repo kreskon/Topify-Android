@@ -16,6 +16,7 @@ import com.kreskon.topify.viewModel.NowPlayingBottomSheetViewModel
 import com.kreskon.topify.viewModel.PlaylistViewModel
 import com.kreskon.topify.viewModel.PodcastViewModel
 import com.kreskon.topify.viewModel.RecentlySongsViewModel
+import com.kreskon.topify.viewModel.StatsViewModel
 import com.kreskon.topify.viewModel.SearchViewModel
 import com.kreskon.topify.viewModel.AutoEqViewModel
 import com.kreskon.topify.viewModel.SettingsViewModel
@@ -153,6 +154,11 @@ val viewModelModule =
         }
         viewModel {
             RecentlySongsViewModel(
+                get(),
+            )
+        }
+        viewModel {
+            StatsViewModel(
                 get(),
             )
         }

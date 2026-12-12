@@ -1,0 +1,91 @@
+package com.kreskon.topify.viewModel
+
+import androidx.lifecycle.viewModelScope
+import com.kreskon.topify.common.Config
+import com.kreskon.topify.domain.data.model.browse.album.Track
+import com.kreskon.topify.domain.mediaservice.handler.PlaylistType
+import com.kreskon.topify.domain.mediaservice.handler.QueueData
+import com.kreskon.topify.domain.repository.SongRepository
+import com.kreskon.topify.domain.utils.ListeningStats
+import com.kreskon.topify.domain.utils.StatsRange
+import com.kreskon.topify.domain.utils.listeningStats
+import com.kreskon.topify.domain.utils.rangeStart
+import com.kreskon.topify.domain.utils.toTrack
+import com.kreskon.topify.viewModel.base.BaseViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.stats_top_songs
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+data class StatsUi(
+    /** The range [stats] answers; the chips move on the tap, the numbers when this lands. */
+    val range: StatsRange,
+    val stats: ListeningStats,
+    /** [ListeningStats.topSongs] as playable rows, in their order. */
+    val topTracks: List<Track>,
+)
+
+/**
+ * Desktop's stats page (#396). Worked out again on each range switch and each write to the
+ * listening log, so a song playing shows up while it's open.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class StatsViewModel(
+    private val songRepository: SongRepository,
+) : BaseViewModel() {
+    private val _range = MutableStateFlow(lastRange)
+    val range: StateFlow<StatsRange> = _range
+
+    val ui: StateFlow<StatsUi?> =
+        combine(_range, songRepository.listenTimes()) { r, times -> r to times }
+            .mapLatest { (r, times) ->
+                val zone = TimeZone.currentSystemDefault()
+                val now = Clock.System.now()
+                val since = rangeStart(r, now.toLocalDateTime(zone).date, zone)
+                val stats = listeningStats(r, times, songRepository.getSongPlaysSince(since), now, zone)
+                val ids = stats.topSongs.map { it.videoId }
+                val rows = songRepository.getSongsByListVideoId(ids).first().associateBy { it.videoId }
+                StatsUi(r, stats, ids.mapNotNull { rows[it]?.toTrack() })
+            }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setRange(range: StatsRange) {
+        lastRange = range
+        _range.value = range
+    }
+
+    fun play(
+        tracks: List<Track>,
+        start: Int,
+    ) {
+        val first = tracks.getOrNull(start) ?: return
+        setQueueData(
+            QueueData.Data(
+                listTracks = ArrayList(tracks),
+                firstPlayedTrack = first,
+                playlistId = null,
+                playlistName = getString(Res.string.stats_top_songs),
+                playlistType = PlaylistType.RADIO,
+                continuation = null,
+            ),
+        )
+        loadMediaItem(first, Config.PLAYLIST_CLICK, start)
+    }
+
+    private companion object {
+        // Desktop keeps the range picked last while the app runs.
+        var lastRange = StatsRange.WEEK
+    }
+}

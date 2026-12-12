@@ -573,6 +573,7 @@ fun App(
                     }
                 }
 
+
                 // The fade and the pause are the whole ending; this only resets the timer to off.
                 LaunchedEffect(sleepTimerState.isDone) {
                     if (sleepTimerState.isDone) viewModel.stopSleepTimer()

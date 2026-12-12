@@ -49,11 +49,13 @@ import com.kreskon.topify.ui.icon.Add
 import com.kreskon.topify.ui.icon.ArrowForwardIos
 import com.kreskon.topify.ui.icon.DownloadForOffline
 import com.kreskon.topify.ui.icon.Favorite
+import com.kreskon.topify.ui.icon.Insights
 import com.kreskon.topify.ui.icon.PeopleAlt
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.icon.TrendingUp
 import com.kreskon.topify.ui.navigation.destination.list.PlaylistDestination
 import com.kreskon.topify.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import com.kreskon.topify.ui.navigation.destination.library.StatsDestination
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistType
 import com.kreskon.topify.ui.theme.typo
 import org.jetbrains.compose.resources.pluralStringResource
@@ -67,6 +69,7 @@ import topify.composeapp.generated.resources.liked_songs_count
 import topify.composeapp.generated.resources.most_played
 import topify.composeapp.generated.resources.new_playlist
 import topify.composeapp.generated.resources.see_all
+import topify.composeapp.generated.resources.stats_title
 
 /**
  * The four collections at the top of the All tab, two by two: an icon that says what each holds,
@@ -126,6 +129,13 @@ fun LibraryTilingBox(
                 onClick = onOpenArtists,
             )
         }
+        QuickTile(
+            icon = TopifyIcons.Insights,
+            title = stringResource(Res.string.stats_title),
+            countText = null,
+            cover = null,
+            modifier = Modifier.fillMaxWidth(),
+        ) { navController.navigate(StatsDestination) }
     }
 }
 

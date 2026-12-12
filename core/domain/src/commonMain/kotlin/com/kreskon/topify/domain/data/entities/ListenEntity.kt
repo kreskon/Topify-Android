@@ -27,3 +27,25 @@ data class ListenEntity(
      * sync can merge plays without a later migration rebuilding the index. */
     @ColumnInfo(defaultValue = "''") val origin: String = "",
 )
+
+/** A play's time and length, all the stats page needs for its calendar. */
+data class ListenTime(
+    val playedAt: Long,
+    val secs: Long,
+)
+
+/** One song's plays in the stats window, its first play ever, and what its song row knows. */
+data class SongPlays(
+    val videoId: String,
+    val plays: Long,
+    val secs: Long,
+    val firstAt: Long,
+    val title: String?,
+    val artistName: List<String>?,
+    val artistId: List<String>?,
+    val albumName: String?,
+    val albumId: String?,
+    val durationSeconds: Int?,
+    val thumbnails: String?,
+    val videoType: String?,
+)

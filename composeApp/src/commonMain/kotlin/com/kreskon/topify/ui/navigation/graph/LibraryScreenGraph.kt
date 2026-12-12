@@ -13,9 +13,11 @@ import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kreskon.topify.ui.navigation.destination.library.LibrarySearchDestination
 import com.kreskon.topify.ui.navigation.destination.library.LikedSongsDestination
+import com.kreskon.topify.ui.navigation.destination.library.StatsDestination
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistScreen
 import com.kreskon.topify.ui.screen.library.LibraryDynamicPlaylistType
 import com.kreskon.topify.ui.screen.library.LibrarySearchScreen
+import com.kreskon.topify.ui.screen.library.StatsScreen
 import com.kreskon.topify.ui.screen.other.PlaylistScreen
 import com.kreskon.topify.viewModel.SharedViewModel
 import org.koin.compose.koinInject
@@ -44,6 +46,9 @@ fun NavGraphBuilder.libraryScreenGraph(
             navController = navController,
             type = data.type,
         )
+    }
+    composable<StatsDestination> {
+        StatsScreen(innerPadding = innerPadding, navController = navController)
     }
     composable<LikedSongsDestination> {
         val sharedViewModel: SharedViewModel = koinInject()

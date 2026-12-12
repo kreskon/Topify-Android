@@ -117,7 +117,11 @@ internal class LocalDataSource(
         videoId: String,
         playedAt: Long,
         secs: Long,
-    ) = databaseDao.saveListen(videoId, playedAt, secs)
+    ) = databaseDao.saveListen(videoId, playedAt, secs, origin = "")
+
+    fun listenTimes() = databaseDao.listenTimes()
+
+    suspend fun getSongPlaysSince(since: Long) = databaseDao.getSongPlaysSince(since)
 
     suspend fun deleteUnfollowedArtists() = databaseDao.deleteUnfollowedArtists()
 
