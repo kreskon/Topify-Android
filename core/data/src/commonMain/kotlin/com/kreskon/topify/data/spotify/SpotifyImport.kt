@@ -15,6 +15,8 @@ import com.kreskon.topify.kotlinytmusicscraper.models.Album
 import com.kreskon.topify.kotlinytmusicscraper.models.Artist
 import com.kreskon.topify.kotlinytmusicscraper.models.ArtistItem
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
+import com.kreskon.topify.kotlinytmusicscraper.models.Thumbnail
+import com.kreskon.topify.kotlinytmusicscraper.models.Thumbnails
 import com.kreskon.topify.logger.Logger
 import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
@@ -82,6 +84,8 @@ data class Pick(
             duration = duration,
             thumbnail = thumbnail,
             explicit = explicit,
+            // A song row written on the phone takes its cover from here, not from [thumbnail].
+            thumbnails = thumbnail.takeIf { it.isNotEmpty() }?.let { Thumbnails(listOf(Thumbnail(it, null, null))) },
             musicVideoType = videoType,
         )
 }

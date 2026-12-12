@@ -1,5 +1,7 @@
 package com.kreskon.topify.data.spotify
 
+import com.kreskon.topify.data.mapping.toTrack
+import com.kreskon.topify.domain.utils.toSongEntity
 import com.kreskon.topify.kotlinytmusicscraper.models.Album
 import com.kreskon.topify.kotlinytmusicscraper.models.Artist
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
@@ -352,5 +354,23 @@ class SpotifyImportTest {
         val two = SpotifyReader.readFile(tmm.toByteArray(), "export.csv")
         assertEquals(listOf("Rock" to 2, "Party" to 1), two.map { it.name to it.tracks.size })
         assertEquals("csv_columns", assertFailsWith<SpotifyError> { SpotifyReader.readFile("a,b\n1,2\n".toByteArray(), "x.csv") }.code)
+    }
+
+    // Signed out, the playlist is written on the phone: each pick becomes a song row. A pick knows
+    // its cover only as one url, and a CSV row may have none; neither may stop the import.
+    @Test
+    fun aPickBecomesASongRowWithItsCover() {
+        val cover = "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+
+        val row = Pick(id = "abc", title = "One More Time", thumbnail = cover).toSongItem().toTrack().toSongEntity()
+
+        assertEquals(cover, row.thumbnails)
+    }
+
+    @Test
+    fun aPickWithoutACoverBecomesASongRowWithout() {
+        val row = Pick(id = "abc", title = "One More Time").toSongItem().toTrack().toSongEntity()
+
+        assertNull(row.thumbnails)
     }
 }
