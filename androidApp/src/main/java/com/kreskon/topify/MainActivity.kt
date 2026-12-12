@@ -1,5 +1,6 @@
 package com.kreskon.topify
 
+import com.kreskon.topify.domain.repository.DeviceLinkRepository
 import android.Manifest
 import kotlinx.coroutines.flow.map
 import com.kreskon.topify.domain.repository.ArtistRepository
@@ -66,6 +67,9 @@ class MainActivity : AppCompatActivity() {
     val viewModel: SharedViewModel by inject()
     val mediaPlayerHandler by inject<MediaPlayerHandler>()
     val dataStoreManager: DataStoreManager by inject()
+
+    /** The device link's socket is open while paired and this activity is started (or playing). */
+    private val deviceLink: DeviceLinkRepository by inject()
     private val downloadHandler: DownloadHandler by inject()
     private val artistRepository: ArtistRepository by inject()
 
@@ -93,12 +97,14 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         AppVisible.state.value = true
         startMusicService()
+        deviceLink.setForeground(true)
         viewModel.syncLikedMusic()
     }
 
     override fun onStop() {
         super.onStop()
         AppVisible.state.value = false
+        deviceLink.setForeground(false)
         if (shouldUnbind) {
             unbindService(serviceConnection)
         }

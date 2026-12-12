@@ -35,6 +35,7 @@ class RoomLinkTest {
     @Test
     fun serverOfMatchesHowTheSavedServerIsStored() {
         assertEquals("", ListenTogetherViewModel.serverOf("AB12CD34"))
+        assertEquals("", ListenTogetherViewModel.serverOf("AB12CD34@" + ListenTogetherViewModel.DEFAULT_SERVER_URL.removePrefix("wss://").removeSuffix("/ws")))
         assertEquals("wss://sync.example.org/ws", ListenTogetherViewModel.serverOf(inviteOfLink(makeLink("wss://sync.example.org/ws", "AB12CD34"))!!))
         assertNull(ListenTogetherViewModel.serverOf(" "))
     }

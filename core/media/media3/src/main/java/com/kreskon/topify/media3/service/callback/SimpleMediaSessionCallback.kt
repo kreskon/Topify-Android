@@ -51,6 +51,7 @@ import com.kreskon.topify.domain.utils.toTrack
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.media3.R
 import com.kreskon.topify.media3.extension.toMediaItem
+import com.kreskon.topify.media3.service.LinkSessionPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -131,6 +132,9 @@ internal class SimpleMediaSessionCallback(
     ): Int {
         Logger.d(TAG, "Player Command $playerCommand")
         logOutsideCommand(session, controller, playerCommand)
+        // The computer's remote takes next and previous itself (LinkSessionPlayer); also sending
+        // them through the handler skipped two songs on the computer.
+        if (session.player is LinkSessionPlayer) return super.onPlayerCommandRequest(session, controller, playerCommand)
         // Next and previous belong to the handler: it knows the 3 s rule (and its live-stream
         // exception), that a manual skip leaves Repeat One, going back to a replaced queue and the
         // autoplay top-up. "Previous media item" (Android Auto, some controllers) always means the
@@ -198,7 +202,7 @@ internal class SimpleMediaSessionCallback(
             }
 
             MEDIA_CUSTOM_COMMAND.REPEAT -> {
-                if (mediaPlayerHandler.followingRoom) {
+                if (session.player !is LinkSessionPlayer && mediaPlayerHandler.followingRoom) {
                     scope.launch { mediaPlayerHandler.onPlayerEvent(PlayerEvent.Repeat) }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
                 }

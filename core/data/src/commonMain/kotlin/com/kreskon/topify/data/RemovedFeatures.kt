@@ -16,10 +16,6 @@ internal object RemovedFeatures {
             // the rebrand gave it and the original one.
             "topify_lyrics_token",
             "limusic_lyrics_token",
-            // Device link: the pairing secret, the last room and this phone's id in it.
-            "device_link",
-            "device_link_last_room",
-            "device_id",
         )
 
     /**
