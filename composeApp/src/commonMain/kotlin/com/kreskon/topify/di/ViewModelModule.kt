@@ -1,5 +1,6 @@
 package com.kreskon.topify.di
 
+import com.kreskon.topify.viewModel.DeviceLinkViewModel
 import com.kreskon.topify.viewModel.AlbumViewModel
 import com.kreskon.topify.viewModel.ListenTogetherViewModel
 import com.kreskon.topify.viewModel.ArtistViewModel
@@ -174,6 +175,7 @@ val viewModelModule =
                 get(),
             )
         }
+        viewModel { DeviceLinkViewModel(repository = get()) }
         viewModel {
             ListenTogetherViewModel(
                 repository = get(),

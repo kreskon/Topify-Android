@@ -1,5 +1,7 @@
 package com.kreskon.topify.ui.navigation.graph
 
+import com.kreskon.topify.ui.screen.home.DevicesSettingsScreen
+import com.kreskon.topify.ui.navigation.destination.home.DevicesSettingsDestination
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -95,6 +97,12 @@ fun NavGraphBuilder.homeScreenGraph(
     }
     composable<LyricsSourcesDestination> {
         LyricsSourcesScreen(
+            navController = navController,
+            innerPadding = innerPadding,
+        )
+    }
+    composable<DevicesSettingsDestination> {
+        DevicesSettingsScreen(
             navController = navController,
             innerPadding = innerPadding,
         )
