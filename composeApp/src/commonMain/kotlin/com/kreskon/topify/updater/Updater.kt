@@ -59,7 +59,7 @@ data class ReleaseNote(
 )
 
 @Serializable
-private data class Release(
+internal data class Release(
     @SerialName("tag_name") val tag: String,
     val draft: Boolean = false,
     val prerelease: Boolean = false,
@@ -69,12 +69,36 @@ private data class Release(
 )
 
 @Serializable
-private data class Asset(
+internal data class Asset(
     val name: String,
     @SerialName("browser_download_url") val url: String,
     /** "sha256:<hex>", which GitHub computes on upload. */
     val digest: String? = null,
 )
+
+/**
+ * The newest of [releases] above [current] that has an APK for [abi], or null. The beta channel
+ * passes every release, so a stable one above the installed RC wins (1.1.0 over 1.1.0-rc.2, or a
+ * later 1.1.1) and beta installs move onto it; a stable one below it is never offered, however
+ * late it was published, since Android can't downgrade.
+ */
+internal fun pickUpdate(
+    releases: List<Release>,
+    abi: String,
+    current: String,
+): AvailableUpdate? =
+    releases
+        .filter { !it.draft }
+        .mapNotNull { release ->
+            val version = release.tag.removePrefix("v").takeIf(::isVersion) ?: return@mapNotNull null
+            val apk =
+                release.assets.firstOrNull { it.name.endsWith("-$abi.apk") }
+                    ?: release.assets.firstOrNull { it.name.endsWith("-universal.apk") }
+            // No digest, no install: it is the only check on the download besides the signature.
+            val sha256 = apk?.digest?.removePrefix("sha256:")?.takeIf { it != apk.digest } ?: return@mapNotNull null
+            AvailableUpdate(version, apk.url, sha256.lowercase())
+        }.maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
+        ?.takeIf { compareVersions(it.version, current) > 0 }
 
 /**
  * Desktop's updater on GitHub releases: a quiet check on launch and every [INTERVAL], a banner
@@ -130,19 +154,7 @@ object Updater {
             } else {
                 listOfNotNull(fetch("/releases/latest")?.let { json.decodeFromString<Release>(it) })
             }
-        val abi = preferredAbi()
-        return releases
-            .filter { !it.draft }
-            .mapNotNull { release ->
-                val version = release.tag.removePrefix("v").takeIf(::isVersion) ?: return@mapNotNull null
-                val apk =
-                    release.assets.firstOrNull { it.name.endsWith("-$abi.apk") }
-                        ?: release.assets.firstOrNull { it.name.endsWith("-universal.apk") }
-                // No digest, no install: it is the only check on the download besides the signature.
-                val sha256 = apk?.digest?.removePrefix("sha256:")?.takeIf { it != apk.digest } ?: return@mapNotNull null
-                AvailableUpdate(version, apk.url, sha256.lowercase())
-            }.maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
-            ?.takeIf { compareVersions(it.version, current) > 0 }
+        return pickUpdate(releases, preferredAbi(), current)
     }
 
     /**
