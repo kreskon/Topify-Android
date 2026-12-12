@@ -215,7 +215,6 @@ import topify.composeapp.generated.resources.backup_frequency
 import topify.composeapp.generated.resources.balance_media_loudness
 import topify.composeapp.generated.resources.cancel
 import topify.composeapp.generated.resources.change
-import topify.composeapp.generated.resources.change_language_warning
 import topify.composeapp.generated.resources.clear
 import topify.composeapp.generated.resources.clear_canvas_cache
 import topify.composeapp.generated.resources.clear_downloaded_cache
@@ -374,7 +373,6 @@ import topify.composeapp.generated.resources.sticky_shuffle
 import topify.composeapp.generated.resources.sticky_shuffle_hint
 import topify.composeapp.generated.resources.shuffle_whole_queue
 import topify.composeapp.generated.resources.shuffle_whole_queue_hint
-import topify.composeapp.generated.resources.warning
 import topify.composeapp.generated.resources.weekly
 import topify.composeapp.generated.resources.youtube_account
 import topify.composeapp.generated.resources.download_location
@@ -665,19 +663,8 @@ fun SettingScreen(
                                             confirm =
                                                 runBlocking { getString(Res.string.change) } to { state ->
                                                     val code = SUPPORTED_LANGUAGE.getCodeFromLanguage(state.selectOne?.getSelected() ?: "English")
-                                                    viewModel.setBasicAlertData(
-                                                        SettingBasicAlertState(
-                                                            title = runBlocking { getString(Res.string.warning) },
-                                                            message = runBlocking { getString(Res.string.change_language_warning) },
-                                                            confirm =
-                                                                runBlocking { getString(Res.string.change) } to {
-                                                                    sharedViewModel.activityRecreate()
-                                                                    viewModel.setBasicAlertData(null)
-                                                                    viewModel.changeLanguage(code)
-                                                                },
-                                                            dismiss = runBlocking { getString(Res.string.cancel) },
-                                                        ),
-                                                    )
+                                                    sharedViewModel.activityRecreate()
+                                                    viewModel.changeLanguage(code)
                                                 },
                                             dismiss = runBlocking { getString(Res.string.cancel) },
                                         ),

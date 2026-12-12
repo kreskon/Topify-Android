@@ -56,6 +56,9 @@ class TopifyApplication :
     private val dataStoreManager: DataStoreManager by inject()
     private lateinit var autoBackupScheduler: AutoBackupScheduler
 
+    // Covers' own connections, outside Ktor's pool: the network-change reset below drops both.
+    private val imageClient by lazy { OkHttpClient() }
+
     override fun onCreate() {
         super.onCreate()
         // First, so the rest of startup reaches the App log too (Settings → Developer option).
@@ -68,6 +71,7 @@ class TopifyApplication :
             Connectivity.reconnects().collect {
                 Logger.i("Network", "Connected again or moved to another network; dropping old connections")
                 dropIdleConnections()
+                imageClient.connectionPool.evictAll()
             }
         }
         configCrashlytics(this, BuildKonfig.sentryDsn)
@@ -146,9 +150,7 @@ class TopifyApplication :
                     add(NetworkFirstInterceptor { imageLoader })
                     add(
                         OkHttpNetworkFetcherFactory(
-                            callFactory = {
-                                OkHttpClient()
-                            },
+                            callFactory = { imageClient },
                         ),
                     )
                 }.diskCachePolicy(CachePolicy.ENABLED)
