@@ -144,6 +144,12 @@ Both live in **Settings ▸ Integrations**.
   listening to. The card at the top of the page is a live preview: tap any part of it to change what it
   shows. It goes away when you pause, unless you ask it to stay.
 
+## Something not working?
+
+If Device Link, Listen Together or anything else that goes through Topify's own servers stops working,
+check [status.kreskon.com](https://status.kreskon.com/) first: it shows whether they are up. The same link
+is in **Settings ▸ About ▸ Service status**. If everything there is green, open an issue.
+
 ## Build from source
 
 Needs JDK 21 and the Android SDK with API level 37 (`compileSdk = 37`).
