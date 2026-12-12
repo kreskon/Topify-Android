@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -69,7 +70,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -623,14 +623,25 @@ fun SettingScreen(
                                         ?: stringResource(if (account == null) Res.string.sign_in_hint else Res.string.youtube_account),
                                 smallSubtitle = true,
                                 leading = {
-                                    AsyncImage(
-                                        model = account?.thumbnailUrl,
-                                        placeholder = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        error = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        fallback = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(40.dp).clip(CircleShape),
-                                    )
+                                    // The icon sits under the picture, in the theme's colours: a bare vector
+                                    // painter has no tint, so signed out it used to draw a black blob.
+                                    Box(
+                                        Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            TopifyIcons.PeopleAlt,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                        account?.thumbnailUrl?.let {
+                                            AsyncImage(model = it, contentDescription = null, modifier = Modifier.fillMaxSize())
+                                        }
+                                    }
                                 },
                                 navigates = true,
                                 onClick = { showYouTubeAccountDialog = true },
