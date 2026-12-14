@@ -16,6 +16,9 @@ object TopifyCredits {
     const val WEBSITE_URL = "https://topify.kreskon.com/"
     const val SOURCE_URL = "https://github.com/kreskon/Topify-Android"
 
+    /** Kreskon's status page: whether Topify's own servers (sync, device link) are up. */
+    const val STATUS_URL = "https://status.kreskon.com/"
+
     /** The app Topify for Android is a fork of. */
     const val LIMUSIC = "Limusic for Android"
     const val LIMUSIC_AUTHOR = "SimoHypers"

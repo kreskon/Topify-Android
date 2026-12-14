@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.screen.home
 
+import com.kreskon.topify.ui.component.StatusPageLink
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,6 +256,7 @@ private fun Pairing(viewModel: DeviceLinkViewModel) {
                     style = typo().bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
+                if (it == PairResult.Unreachable) StatusPageLink()
             }
             Button(
                 onClick = { viewModel.pair(invite) },

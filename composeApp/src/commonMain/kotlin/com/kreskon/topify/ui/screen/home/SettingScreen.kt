@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -69,7 +70,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -185,6 +185,8 @@ import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.about
 import topify.composeapp.generated.resources.about_based_on
 import topify.composeapp.generated.resources.about_source_code
+import topify.composeapp.generated.resources.about_status
+import topify.composeapp.generated.resources.about_status_hint
 import topify.composeapp.generated.resources.about_website
 import topify.composeapp.generated.resources.animated_artwork_info
 import topify.composeapp.generated.resources.app_log
@@ -621,14 +623,25 @@ fun SettingScreen(
                                         ?: stringResource(if (account == null) Res.string.sign_in_hint else Res.string.youtube_account),
                                 smallSubtitle = true,
                                 leading = {
-                                    AsyncImage(
-                                        model = account?.thumbnailUrl,
-                                        placeholder = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        error = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        fallback = rememberVectorPainter(TopifyIcons.PeopleAlt),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(40.dp).clip(CircleShape),
-                                    )
+                                    // The icon sits under the picture, in the theme's colours: a bare vector
+                                    // painter has no tint, so signed out it used to draw a black blob.
+                                    Box(
+                                        Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            TopifyIcons.PeopleAlt,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                        account?.thumbnailUrl?.let {
+                                            AsyncImage(model = it, contentDescription = null, modifier = Modifier.fillMaxSize())
+                                        }
+                                    }
                                 },
                                 navigates = true,
                                 onClick = { showYouTubeAccountDialog = true },
@@ -2008,6 +2021,11 @@ fun SettingScreen(
                             SettingItem(
                                 title = stringResource(Res.string.about_source_code),
                                 onClick = { uriHandler.openUri(TopifyCredits.SOURCE_URL) },
+                            )
+                            SettingItem(
+                                title = stringResource(Res.string.about_status),
+                                subtitle = stringResource(Res.string.about_status_hint),
+                                onClick = { uriHandler.openUri(TopifyCredits.STATUS_URL) },
                             )
                         }
                         // Topify is a fork: the apps it is built on, each with its author and its source.
