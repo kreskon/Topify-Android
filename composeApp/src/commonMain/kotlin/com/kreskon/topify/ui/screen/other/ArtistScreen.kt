@@ -9,6 +9,8 @@ import com.kreskon.topify.ui.component.RoundAccentButton
 import com.kreskon.topify.ui.component.RoundIconButton
 import com.kreskon.topify.ui.component.TitleRow
 import topify.composeapp.generated.resources.radio
+import topify.composeapp.generated.resources.block_artist
+import topify.composeapp.generated.resources.more
 import topify.composeapp.generated.resources.shuffle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -107,6 +109,8 @@ import com.kreskon.topify.ui.component.HomeItemArtist
 import com.kreskon.topify.ui.component.HomeItemContentPlaylist
 import com.kreskon.topify.ui.component.HomeItemVideo
 import com.kreskon.topify.ui.component.PillIconButton
+import com.kreskon.topify.ui.component.ActionButton
+import com.kreskon.topify.ui.component.MenuSheet
 import com.kreskon.topify.ui.component.NowPlayingBottomSheet
 import com.kreskon.topify.ui.component.SongFullWidthItems
 import com.kreskon.topify.ui.component.pillSurface
@@ -116,6 +120,8 @@ import com.kreskon.topify.ui.component.selection.keyedRows
 import com.kreskon.topify.ui.component.selection.rememberTrackSelection
 import com.kreskon.topify.ui.component.selection.rowKey
 import com.kreskon.topify.ui.icon.ArrowBackIosNew
+import com.kreskon.topify.ui.icon.Block
+import com.kreskon.topify.ui.icon.MoreVert
 import com.kreskon.topify.ui.icon.Check
 import com.kreskon.topify.ui.icon.IosShare
 import com.kreskon.topify.ui.icon.Movie
@@ -176,6 +182,7 @@ fun ArtistScreen(
     // their picture. Keyed on the channel, so opening a different artist starts as video again —
     // keyed on a url it would not reset between two artists whose videos are both absent.
     var showHeaderVideo by rememberSaveable(channelId) { mutableStateOf(true) }
+    var pageMenu by remember { mutableStateOf(false) }
     val shareTitle = stringResource(Res.string.share)
     val artistLogo by viewModel.artistLogo.collectAsStateWithLifecycle()
 
@@ -541,6 +548,15 @@ fun ArtistScreen(
                                         ) {
                                             Icon(TopifyIcons.IosShare, contentDescription = shareTitle, tint = MaterialTheme.colorScheme.onSurface)
                                         }
+                                        if (!state.data.title.isNullOrBlank()) {
+                                            IconButton(onClick = { pageMenu = true }, modifier = Modifier.size(40.dp)) {
+                                                Icon(
+                                                    TopifyIcons.MoreVert,
+                                                    contentDescription = stringResource(Res.string.more),
+                                                    tint = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                                 state.data.description?.takeIf { it.isNotBlank() }?.let { text ->
@@ -623,6 +639,14 @@ fun ArtistScreen(
                     bottomPadding = innerPadding.calculateBottomPadding(),
                     from = state.data.title,
                 )
+                // Desktop's artist ⋮: what the pill has no room for.
+                if (pageMenu) {
+                    MenuSheet(onDismiss = { pageMenu = false }) { run ->
+                        ActionButton(icon = TopifyIcons.Block, text = Res.string.block_artist) {
+                            run { viewModel.blockArtist(channelId, state.data.title.orEmpty()) }
+                        }
+                    }
+                }
                 if (showBottomSheet && choosingTrack != null) {
                     NowPlayingBottomSheet(
                         onDismiss = {

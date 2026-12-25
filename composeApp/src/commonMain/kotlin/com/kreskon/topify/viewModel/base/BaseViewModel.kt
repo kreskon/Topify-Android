@@ -37,8 +37,14 @@ import multiplatform.network.cmptoast.ToastGravity
 import multiplatform.network.cmptoast.showToast
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.component.inject
+import com.kreskon.topify.domain.manager.DataStoreManager
+import com.kreskon.topify.domain.utils.BlockedArtist
+import com.kreskon.topify.domain.utils.blockArtist
+import com.kreskon.topify.domain.utils.blockList
 import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.blocked_artist
 import topify.composeapp.generated.resources.error
 import topify.composeapp.generated.resources.loading
 import topify.composeapp.generated.resources.starting_radio
@@ -138,6 +144,24 @@ abstract class BaseViewModel :
     /** This flow, with the pill above the mini player saying [label] until it ends. */
     protected fun <T> Flow<T>.busy(label: StringResource): Flow<T> =
         onStart { waits.update { it + label } }.onCompletion { waits.update { it - label } }
+
+    /**
+     * Block artist: left out of what Topify picks from now on, their upcoming songs out of the
+     * queue, and the song playing skipped if it's theirs.
+     */
+    fun blockArtist(
+        id: String?,
+        name: String,
+    ) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val store = get<DataStoreManager>()
+        viewModelScope.launch {
+            store.blockArtist(BlockedArtist(id?.takeIf { it.isNotBlank() }, clean))
+            mediaPlayerHandler.purgeBlocked(store.blockList())
+            makeToast(org.jetbrains.compose.resources.getString(Res.string.blocked_artist, clean))
+        }
+    }
 
     fun makeToast(message: String?) {
         showToast(

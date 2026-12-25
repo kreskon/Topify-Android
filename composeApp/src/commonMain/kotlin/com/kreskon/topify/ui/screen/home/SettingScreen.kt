@@ -188,6 +188,10 @@ import com.kreskon.topify.domain.mediaservice.queue.SHUFFLE_WHOLE_QUEUE_KEY
 import com.kreskon.topify.domain.mediaservice.queue.STICKY_SHUFFLE_KEY
 import org.koin.compose.viewmodel.koinViewModel
 import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.blocked_artists
+import topify.composeapp.generated.resources.blocked_artists_empty
+import topify.composeapp.generated.resources.blocked_artists_hint
+import topify.composeapp.generated.resources.unblock
 import topify.composeapp.generated.resources.about
 import topify.composeapp.generated.resources.about_based_on
 import topify.composeapp.generated.resources.about_source_code
@@ -1166,6 +1170,34 @@ fun SettingScreen(
                                 smallSubtitle = true,
                                 switch = (radioAudioOnly to { viewModel.setRadioAudioOnly(it) }),
                             )
+                        }
+                        // Desktop's Blocked artists, beside Videos. A row unblocks on tap.
+                        val blocked by viewModel.blockedArtists.collectAsStateWithLifecycle()
+                        SettingGroup(title = null) {
+                            SettingItem(
+                                title = stringResource(Res.string.blocked_artists),
+                                subtitle = stringResource(Res.string.blocked_artists_hint),
+                                smallSubtitle = true,
+                                otherView =
+                                    if (blocked.isEmpty()) {
+                                        {
+                                            Text(
+                                                stringResource(Res.string.blocked_artists_empty),
+                                                style = typo().bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                            )
+                            blocked.forEach { artist ->
+                                SettingItem(
+                                    title = artist.name,
+                                    value = stringResource(Res.string.unblock),
+                                    onClick = { viewModel.unblockArtist(artist) },
+                                )
+                            }
                         }
                         if (getPlatform() == Platform.Android) {
                             SettingGroup(title = stringResource(Res.string.audio)) {

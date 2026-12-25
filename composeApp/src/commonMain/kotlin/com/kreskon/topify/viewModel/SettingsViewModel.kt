@@ -61,6 +61,10 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.inject
 import com.kreskon.topify.lastfm.isLastfmAvailable
 import org.jetbrains.compose.resources.getString as formatString
+import com.kreskon.topify.domain.utils.BlockedArtist
+import com.kreskon.topify.domain.utils.blockedArtists
+import com.kreskon.topify.domain.utils.unblockArtist
+import topify.composeapp.generated.resources.unblocked_artist
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.backup_create_failed
 import topify.composeapp.generated.resources.backup_create_success
@@ -957,6 +961,15 @@ class SettingsViewModel(
      * the DataStore flow, which emits again on every write. Calling the getter here would only
      * stack a second collector on each toggle.
      */
+    val blockedArtists: StateFlow<List<BlockedArtist>> =
+        dataStoreManager.blockedArtists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun unblockArtist(artist: BlockedArtist) {
+        viewModelScope.launch {
+            if (dataStoreManager.unblockArtist(artist.key)) makeToast(formatString(Res.string.unblocked_artist, artist.name))
+        }
+    }
+
     fun setRadioAudioOnly(audioOnly: Boolean) {
         viewModelScope.launch {
             dataStoreManager.setRadioAudioOnly(audioOnly)

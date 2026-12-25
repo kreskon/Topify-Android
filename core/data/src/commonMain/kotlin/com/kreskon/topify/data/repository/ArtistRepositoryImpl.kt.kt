@@ -7,7 +7,9 @@ import com.kreskon.topify.domain.data.entities.ArtistEntity
 import com.kreskon.topify.domain.data.entities.ArtistMotionEntity
 import com.kreskon.topify.domain.data.model.browse.artist.ArtistBrowse
 import com.kreskon.topify.domain.repository.ArtistRepository
+import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.domain.utils.Resource
+import com.kreskon.topify.domain.utils.blockList
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.logger.Logger
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,7 @@ internal class ArtistRepositoryImpl(
     private val localDataSource: LocalDataSource,
     private val youTube: YouTube,
     private val librarySync: LibrarySync,
+    private val dataStoreManager: DataStoreManager,
 ) : ArtistRepository {
     override fun getAllArtists(limit: Int): Flow<List<ArtistEntity>> =
         flow {
@@ -156,7 +159,12 @@ internal class ArtistRepositoryImpl(
                 youTube
                     .artist(channelId)
                     .onSuccess { result ->
-                        emit(Resource.Success<ArtistBrowse>(parseArtistData(result)))
+                        // Only "Fans might also like" is Topify's pick here; the artist's own songs,
+                        // albums and videos stay, and so does a blocked artist's own page.
+                        val blocks = dataStoreManager.blockList()
+                        val page = parseArtistData(result)
+                        val related = page.related?.let { r -> r.copy(results = r.results.filterNot { blocks.blocksArtist(it.browseId, it.title) }) }
+                        emit(Resource.Success<ArtistBrowse>(page.copy(related = related)))
                     }.onFailure { e ->
                         Logger.d("Artist", "Error: ${e.message}")
                         emit(Resource.Error<ArtistBrowse>(e.message.toString()))

@@ -8,6 +8,7 @@ import com.kreskon.topify.domain.data.player.GenericCommandButton
 import com.kreskon.topify.domain.data.player.GenericMediaItem
 import com.kreskon.topify.domain.data.player.PlayerError
 import com.kreskon.topify.domain.mediaservice.player.MediaPlayerInterface
+import com.kreskon.topify.domain.utils.BlockList
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -96,6 +97,12 @@ interface MediaPlayerHandler {
 
     /** Removes the upcoming tracks added with Play next or Add to queue. */
     fun clearQueued()
+
+    /**
+     * Right after a block: takes [blocks]' upcoming songs out of the queue and skips the playing one
+     * if it's theirs. Played ones stay, and a room's guest leaves the host's queue alone.
+     */
+    suspend fun purgeBlocked(blocks: BlockList)
 
     /** Puts back the queue a click replaced, where it was left ("Back to …"). */
     fun backToPrevious()
