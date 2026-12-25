@@ -46,20 +46,6 @@ import com.kreskon.topify.viewModel.SettingsViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.cancel
-import topify.composeapp.generated.resources.lastfm_minutes
-import topify.composeapp.generated.resources.lastfm_minutes_value
-import topify.composeapp.generated.resources.lastfm_no_limit
-import topify.composeapp.generated.resources.lastfm_percent
-import topify.composeapp.generated.resources.lastfm_primary
-import topify.composeapp.generated.resources.lastfm_primary_hint
-import topify.composeapp.generated.resources.lastfm_split
-import topify.composeapp.generated.resources.lastfm_split_hint
-import topify.composeapp.generated.resources.lastfm_strict
-import topify.composeapp.generated.resources.lastfm_strict_hint
-import topify.composeapp.generated.resources.lastfm_timing_hint
-import topify.composeapp.generated.resources.lastfm_timing_reset
-import topify.composeapp.generated.resources.lastfm_what
-import topify.composeapp.generated.resources.lastfm_when
 import topify.composeapp.generated.resources.listenbrainz_connect
 import topify.composeapp.generated.resources.listenbrainz_connect_hint
 import topify.composeapp.generated.resources.listenbrainz_disconnect
@@ -73,6 +59,19 @@ import topify.composeapp.generated.resources.listenbrainz_status_disconnected
 import topify.composeapp.generated.resources.listenbrainz_status_paused
 import topify.composeapp.generated.resources.listenbrainz_stat_listens
 import topify.composeapp.generated.resources.listenbrainz_when
+import topify.composeapp.generated.resources.listenbrainz_timing_hint
+import topify.composeapp.generated.resources.listenbrainz_timing_reset
+import topify.composeapp.generated.resources.listenbrainz_what
+import topify.composeapp.generated.resources.listenbrainz_percent
+import topify.composeapp.generated.resources.listenbrainz_minutes
+import topify.composeapp.generated.resources.listenbrainz_no_limit
+import topify.composeapp.generated.resources.listenbrainz_minutes_value
+import topify.composeapp.generated.resources.listenbrainz_split
+import topify.composeapp.generated.resources.listenbrainz_split_hint
+import topify.composeapp.generated.resources.listenbrainz_primary
+import topify.composeapp.generated.resources.listenbrainz_primary_hint
+import topify.composeapp.generated.resources.listenbrainz_strict
+import topify.composeapp.generated.resources.listenbrainz_strict_hint
 import topify.composeapp.generated.resources.listenbrainz_timing_hint
 import topify.composeapp.generated.resources.listenbrainz_what
 import topify.composeapp.generated.resources.listenbrainz_user_token
@@ -190,43 +189,43 @@ fun ListenbrainzSettingsScreen(
                         Text(stringResource(Res.string.listenbrainz_timing_hint), style = typo().bodySmall)
                         if (cfg.percent != default.percent || cfg.minutes != default.minutes) {
                             TextButton(onClick = { set(cfg.copy(percent = default.percent, minutes = default.minutes)) }) {
-                                Text(stringResource(Res.string.lastfm_timing_reset))
+                                Text(stringResource(Res.string.listenbrainz_timing_reset))
                             }
                         }
                     }
                 },
             ) {
                 SliderRow(
-                    title = stringResource(Res.string.lastfm_percent),
+                    title = stringResource(Res.string.listenbrainz_percent),
                     value = cfg.percent,
                     range = 1..100,
                     label = { "$it%" },
                 ) { set(cfg.copy(percent = it)) }
                 SliderRow(
-                    title = stringResource(Res.string.lastfm_minutes),
+                    title = stringResource(Res.string.listenbrainz_minutes),
                     value = cfg.minutes,
                     range = 0..10,
-                    label = { if (it == 0) stringResource(Res.string.lastfm_no_limit) else stringResource(Res.string.lastfm_minutes_value, it) },
+                    label = { if (it == 0) stringResource(Res.string.listenbrainz_no_limit) else stringResource(Res.string.listenbrainz_minutes_value, it) },
                 ) { set(cfg.copy(minutes = it)) }
             }
 
             SettingGroup(title = stringResource(Res.string.listenbrainz_what)) {
                 SettingItem(
-                    title = stringResource(Res.string.lastfm_split),
-                    subtitle = stringResource(Res.string.lastfm_split_hint),
+                    title = stringResource(Res.string.listenbrainz_split),
+                    subtitle = stringResource(Res.string.listenbrainz_split_hint),
                     smallSubtitle = true,
                     switch = cfg.splitVideoTitles to { on: Boolean -> set(cfg.copy(splitVideoTitles = on)) },
                 )
                 SettingItem(
-                    title = stringResource(Res.string.lastfm_primary),
-                    subtitle = stringResource(Res.string.lastfm_primary_hint),
+                    title = stringResource(Res.string.listenbrainz_primary),
+                    subtitle = stringResource(Res.string.listenbrainz_primary_hint),
                     smallSubtitle = true,
                     switch = cfg.primaryArtist to { on: Boolean -> set(cfg.copy(primaryArtist = on)) },
                 )
                 if (cfg.primaryArtist) {
                     SettingItem(
-                        title = stringResource(Res.string.lastfm_strict),
-                        subtitle = stringResource(Res.string.lastfm_strict_hint),
+                        title = stringResource(Res.string.listenbrainz_strict),
+                        subtitle = stringResource(Res.string.listenbrainz_strict_hint),
                         smallSubtitle = true,
                         switch = cfg.primaryStrict to { on: Boolean -> set(cfg.copy(primaryStrict = on)) },
                     )
