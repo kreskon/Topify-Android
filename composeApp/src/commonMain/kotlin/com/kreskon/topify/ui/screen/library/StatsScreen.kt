@@ -83,6 +83,7 @@ import com.kreskon.topify.ui.icon.QueueMusic
 import com.kreskon.topify.ui.icon.Sun
 import com.kreskon.topify.ui.icon.Sunrise
 import com.kreskon.topify.ui.icon.Sunset
+import com.kreskon.topify.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kreskon.topify.ui.navigation.destination.list.AlbumDestination
 import com.kreskon.topify.ui.navigation.destination.list.ArtistDestination
 import com.kreskon.topify.ui.screen.home.CoverCard
@@ -242,6 +243,9 @@ fun StatsScreen(
                                     itemsIndexed(s.topArtists, key = { i, a -> "$i:${a.name}" }) { _, a ->
                                         CoverCard(a.thumbnail, a.name, listened(a.secs), Modifier.width(136.dp), round = true, titleMinLines = 2) {
                                             a.id?.let { navController.navigate(ArtistDestination(it)) }
+                                                ?: a.localName?.let {
+                                                    navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.LocalArtist(it).toStringParams()))
+                                                }
                                         }
                                     }
                                 }

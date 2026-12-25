@@ -1,6 +1,7 @@
 package com.kreskon.topify.utils
 
 import com.kreskon.topify.common.LOCAL_SONG
+import com.kreskon.topify.common.primaryArtist
 import com.kreskon.topify.domain.data.entities.SongEntity
 
 /** A music file on the phone, as Android's media library describes it. */
@@ -119,8 +120,3 @@ private fun LocalAudio.toSong(): LocalSong {
         track = track,
     )
 }
-
-/** "A feat. B" is filed under A, so an artist's guests don't split their songs. */
-private fun String.primaryArtist(): String = split(FEATURING, limit = 2).first().trim().ifEmpty { this }
-
-private val FEATURING = Regex(""" (?:feat\.|feat |ft\.|ft |featuring )""", RegexOption.IGNORE_CASE)
