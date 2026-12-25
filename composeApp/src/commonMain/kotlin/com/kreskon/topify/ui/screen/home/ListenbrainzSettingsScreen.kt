@@ -1,9 +1,7 @@
 package com.kreskon.topify.ui.screen.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,10 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,10 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -46,8 +40,6 @@ import com.kreskon.topify.listenbrainz.ListenbrainzAuth
 import com.kreskon.topify.ui.component.SettingGroup
 import com.kreskon.topify.ui.component.SettingItem
 import com.kreskon.topify.ui.component.SettingSheet
-import com.kreskon.topify.ui.icon.TopifyIcons
-import com.kreskon.topify.ui.icon.Listenbrainz
 import com.kreskon.topify.ui.icon.ListenbrainzOrange
 import com.kreskon.topify.ui.theme.typo
 import com.kreskon.topify.viewModel.SettingsViewModel
@@ -76,6 +68,13 @@ import topify.composeapp.generated.resources.listenbrainz_now_playing_hint
 import topify.composeapp.generated.resources.listenbrainz_scrobble
 import topify.composeapp.generated.resources.listenbrainz_scrobble_hint
 import topify.composeapp.generated.resources.listenbrainz_scrobbling_as
+import topify.composeapp.generated.resources.listenbrainz_gets
+import topify.composeapp.generated.resources.listenbrainz_status_disconnected
+import topify.composeapp.generated.resources.listenbrainz_status_paused
+import topify.composeapp.generated.resources.listenbrainz_stat_listens
+import topify.composeapp.generated.resources.listenbrainz_when
+import topify.composeapp.generated.resources.listenbrainz_timing_hint
+import topify.composeapp.generated.resources.listenbrainz_what
 import topify.composeapp.generated.resources.listenbrainz_user_token
 import topify.composeapp.generated.resources.listenbrainz_user_token_hint
 import topify.composeapp.generated.resources.log_out_from_listenbrainz
@@ -85,6 +84,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val SAMPLE = ScrobbleTrack("", "Nova Sky - Higher Ground (Official Video)", listOf("NovaSkyVEVO"), null, isVideo = true)
 
+/**
+ * ListenBrainz settings screen for configuring account connection, scrobbling preferences, timing, and rules.
+ */
 @Composable
 fun ListenbrainzSettingsScreen(
     innerPadding: PaddingValues,
@@ -114,6 +116,7 @@ fun ListenbrainzSettingsScreen(
 
     var presetSheet by remember { mutableStateOf(false) }
     var ruleSheet by remember { mutableStateOf<Int?>(null) }
+    val disconnectLabel = stringResource(Res.string.log_out_from_listenbrainz)
 
     Column(
         Modifier
@@ -136,14 +139,14 @@ fun ListenbrainzSettingsScreen(
                 SettingGroup(title = null) {
                     SettingItem(
                         title = stringResource(Res.string.listenbrainz_scrobbling_as, user),
-                        subtitle = profile?.let { "${it.listenCount} listens" } ?: "Connected",
+                        subtitle = profile?.let { "${it.listenCount} ${stringResource(Res.string.listenbrainz_stat_listens)}" } ?: "Connected",
                         smallSubtitle = true,
                     )
                     SettingItem(
                         title = stringResource(Res.string.log_out_from_listenbrainz),
                         subtitle = stringResource(Res.string.listenbrainz_disconnect),
                         smallSubtitle = true,
-                        onClick = { viewModel.logOutListenbrainz() },
+                        onClick = { viewModel.confirmLogOut(confirmLabel = disconnectLabel) { viewModel.logOutListenbrainz() } },
                     )
                 }
             }
@@ -156,6 +159,10 @@ fun ListenbrainzSettingsScreen(
                 signedIn = signedIn,
                 positionMs = if (song != null) timeline.current else 0,
                 durationMs = if (song != null) timeline.total else 0,
+                getsStringRes = Res.string.listenbrainz_gets,
+                disconnectedStringRes = Res.string.listenbrainz_status_disconnected,
+                pausedStringRes = Res.string.listenbrainz_status_paused,
+                accentColor = ListenbrainzOrange,
             )
 
             if (signedIn) {
@@ -177,10 +184,10 @@ fun ListenbrainzSettingsScreen(
 
             val default = ScrobbleConfig()
             SettingGroup(
-                title = stringResource(Res.string.lastfm_when),
+                title = stringResource(Res.string.listenbrainz_when),
                 footer = {
                     Column {
-                        Text(stringResource(Res.string.lastfm_timing_hint), style = typo().bodySmall)
+                        Text(stringResource(Res.string.listenbrainz_timing_hint), style = typo().bodySmall)
                         if (cfg.percent != default.percent || cfg.minutes != default.minutes) {
                             TextButton(onClick = { set(cfg.copy(percent = default.percent, minutes = default.minutes)) }) {
                                 Text(stringResource(Res.string.lastfm_timing_reset))
@@ -203,7 +210,7 @@ fun ListenbrainzSettingsScreen(
                 ) { set(cfg.copy(minutes = it)) }
             }
 
-            SettingGroup(title = stringResource(Res.string.lastfm_what)) {
+            SettingGroup(title = stringResource(Res.string.listenbrainz_what)) {
                 SettingItem(
                     title = stringResource(Res.string.lastfm_split),
                     subtitle = stringResource(Res.string.lastfm_split_hint),
@@ -324,10 +331,19 @@ fun ListenbrainzSettingsScreen(
                             }
                         },
                     ) {
-                        Text(stringResource(Res.string.listenbrainz_connect))
+                        if (isConnecting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Text(stringResource(Res.string.listenbrainz_connect))
+                        }
                     }
                 }
             }
         }
     }
+    SettingAlertDialog(viewModel)
 }
