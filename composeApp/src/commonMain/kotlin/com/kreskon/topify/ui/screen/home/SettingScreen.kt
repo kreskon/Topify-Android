@@ -127,11 +127,17 @@ import com.kreskon.topify.ui.navigation.destination.home.WhatsNewDestination
 import com.kreskon.topify.ui.navigation.destination.home.DiscordSettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.LyricsSourcesDestination
 import com.kreskon.topify.ui.navigation.destination.home.LastfmSettingsDestination
+import com.kreskon.topify.ui.navigation.destination.home.ListenbrainzSettingsDestination
 import topify.composeapp.generated.resources.lastfm_not_connected
 import topify.composeapp.generated.resources.lastfm_paused
 import com.kreskon.topify.ui.navigation.destination.home.SettingsSectionDestination
 import com.kreskon.topify.ui.icon.Discord
 import com.kreskon.topify.ui.icon.Lastfm
+import com.kreskon.topify.ui.icon.Listenbrainz
+import com.kreskon.topify.ui.icon.ListenbrainzOrange
+import topify.composeapp.generated.resources.listenbrainz_not_connected
+import topify.composeapp.generated.resources.listenbrainz_paused
+import topify.composeapp.generated.resources.listenbrainz_scrobbling_as
 import topify.composeapp.generated.resources.lastfm_approve_in_browser
 import topify.composeapp.generated.resources.lastfm_scrobbling_as
 import topify.composeapp.generated.resources.discord_not_signed_in
@@ -1507,6 +1513,32 @@ fun SettingScreen(
                                     onClick = { navController.navigate(LastfmSettingsDestination) },
                                 )
                             }
+                        }
+
+                        val listenbrainzLoggedIn by viewModel.listenbrainzLoggedIn.collectAsStateWithLifecycle()
+                        val listenbrainzUsername by viewModel.listenbrainzUsername.collectAsStateWithLifecycle()
+                        val listenbrainzConfig by viewModel.listenbrainzConfig.collectAsStateWithLifecycle()
+                        SettingGroup(title = null) {
+                            SettingItem(
+                                title = "ListenBrainz",
+                                subtitle =
+                                    when {
+                                        listenbrainzLoggedIn && !listenbrainzConfig.enabled -> stringResource(Res.string.listenbrainz_paused)
+                                        listenbrainzLoggedIn -> stringResource(Res.string.listenbrainz_scrobbling_as, listenbrainzUsername)
+                                        else -> stringResource(Res.string.listenbrainz_not_connected)
+                                    },
+                                smallSubtitle = true,
+                                leading = {
+                                    Box(
+                                        Modifier.size(40.dp).clip(CircleShape).background(ListenbrainzOrange),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(TopifyIcons.Listenbrainz, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                    }
+                                },
+                                navigates = true,
+                                onClick = { navController.navigate(ListenbrainzSettingsDestination) },
+                            )
                         }
                     }
                     SettingsSection.DEVICES -> Unit
