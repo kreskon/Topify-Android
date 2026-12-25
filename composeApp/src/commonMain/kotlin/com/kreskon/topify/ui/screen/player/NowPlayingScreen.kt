@@ -2,6 +2,8 @@
 
 package com.kreskon.topify.ui.screen.player
 
+import com.kreskon.topify.domain.utils.Ai
+import com.kreskon.topify.ui.component.aiFilter
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -729,6 +731,7 @@ fun NowPlayingScreenContent(
     }
     // holds: mid-switch the row is already the other version, and the switch must not drop out.
     val playingRow = artworkQueue.getOrNull(currentOrderIndex)?.takeIf { it.holds(nowPlayingVideoId) }
+    val ai = aiFilter()
     val twin = playingRow?.counterpart
     // ponytail: one height for all three styles, scaled by the font size because their controls
     // grow with it and the cover takes the cut. Raise it if a style still overflows.
@@ -768,6 +771,7 @@ fun NowPlayingScreenContent(
             canSwitchVersion = videosOn && (screenDataState.isVideo || twin != null),
             isShort = isShort,
             suggested = playingRow?.suggested == true,
+            isAi = playingRow?.let { ai.song(it) != Ai.Clean } == true,
         )
     val actions =
         NowPlayingContentActions(

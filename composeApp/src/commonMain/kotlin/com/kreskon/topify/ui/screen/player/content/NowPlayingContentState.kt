@@ -139,6 +139,8 @@ class NowPlayingContentState(
     val isShort: Boolean = false,
     /** Dynamic shuffle lined the playing track up: a sparkle by its title. */
     val suggested: Boolean = false,
+    /** The AI filter names the playing track's artist: the AI chip beside its title or explicit mark. */
+    val isAi: Boolean = false,
 ) {
     // The playback position and what follows it change 20 times a second while a song plays. They
     // are read through these getters, so a read happens where the value is drawn and only that

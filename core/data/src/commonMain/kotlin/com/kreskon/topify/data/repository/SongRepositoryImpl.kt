@@ -23,7 +23,7 @@ import com.kreskon.topify.domain.mediaservice.handler.MediaPlayerHandler
 import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.utils.MusicVideoType
 import com.kreskon.topify.domain.utils.Resource
-import com.kreskon.topify.domain.utils.blockList
+import com.kreskon.topify.domain.utils.pickFilter
 import com.kreskon.topify.domain.utils.isRadioQueueId
 import com.kreskon.topify.domain.utils.withoutBlocked
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
@@ -462,7 +462,7 @@ internal class SongRepositoryImpl(
                             newContinuation = next.continuation
                             val tracks = data.toListTrack()
                             // A radio is what Topify picked: blocked artists stay out of it.
-                            emit(Pair(if (isRadio) ArrayList(tracks.withoutBlocked(dataStoreManager.blockList())) else tracks, newContinuation))
+                            emit(Pair(if (isRadio) ArrayList(tracks.withoutBlocked(dataStoreManager.pickFilter())) else tracks, newContinuation))
                         }.onFailure { exception ->
                             Logger.w(TAG, "getContinueTrack: $exception")
                             emit(Pair(null, null))
@@ -666,7 +666,7 @@ internal class SongRepositoryImpl(
                                 .preferAudioWhenRadioAudioOnly(isRadio = true),
                         )
                         val nextContinuation = next.continuation
-                        val tracks = data.toListTrack().withoutBlocked(dataStoreManager.blockList(), videoId)
+                        val tracks = data.toListTrack().withoutBlocked(dataStoreManager.pickFilter(), videoId)
                         emit(Resource.Success<Pair<List<Track>, String?>>(Pair(tracks, nextContinuation)))
                     }.onFailure { exception ->
                         Logger.w(TAG, "getRelatedData: $exception")
@@ -690,7 +690,7 @@ internal class SongRepositoryImpl(
                         val radio = endpoint.playlistId?.isRadioQueueId() != false
                         // Radio audio only swaps a video seed for its song: that one is the seed too.
                         val twin = next.items.firstOrNull { it.id == endpoint.videoId }?.counterpart?.id
-                        val tracks = items.toListTrack().let { if (radio) it.withoutBlocked(dataStoreManager.blockList(), endpoint.videoId, twin) else it }
+                        val tracks = items.toListTrack().let { if (radio) it.withoutBlocked(dataStoreManager.pickFilter(), endpoint.videoId, twin) else it }
                         emit(Resource.Success(Pair(tracks, next.continuation)))
                     }.onFailure {
                         Logger.w(TAG, "getRadioFromEndpoint: $it")

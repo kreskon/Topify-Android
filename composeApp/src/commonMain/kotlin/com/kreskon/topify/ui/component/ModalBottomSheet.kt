@@ -24,6 +24,9 @@ import com.kreskon.topify.ui.icon.ArrowForwardIos
 import com.kreskon.topify.ui.icon.Block
 import topify.composeapp.generated.resources.go_to_artist
 import topify.composeapp.generated.resources.block_artist
+import topify.composeapp.generated.resources.ai_mark
+import com.kreskon.topify.ui.icon.SmartToy
+import com.kreskon.topify.domain.utils.Ai
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -833,7 +836,15 @@ private fun NowPlayingBottomSheetContent(
                     }
                     // Desktop's: blocks the first credited artist, linked or not (an unlinked byline is
                     // what this exists for).
+                    val ai = aiFilter()
                     song.listArtists.firstOrNull()?.takeIf { it.name.isNotBlank() }?.let { first ->
+                        // One the lists missed, while the AI filter is on.
+                        if (ai.on && ai.song(song.listArtists) == Ai.Clean) {
+                            ActionButton(icon = TopifyIcons.SmartToy, text = Res.string.ai_mark, subtitle = first.name) {
+                                viewModel.markAi(first.id, first.name)
+                                hideModalBottomSheet()
+                            }
+                        }
                         ActionButton(icon = TopifyIcons.Block, text = Res.string.block_artist, subtitle = first.name) {
                             viewModel.blockArtist(first.id, first.name)
                             hideModalBottomSheet()
@@ -2089,6 +2100,8 @@ fun ArtistBottomSheet(
     onFollow: (() -> Unit)?,
     shareLink: String,
     onBlock: (() -> Unit)? = null,
+    // Only while the AI filter is on and the artist isn't already AI.
+    onMarkAi: (() -> Unit)? = null,
 ) {
     MenuSheet(onDismiss) { run ->
         ActionButton(icon = TopifyIcons.Sensors, text = Res.string.start_radio, enable = onStartRadio != null) {
@@ -2101,6 +2114,7 @@ fun ArtistBottomSheet(
         ) { onFollow?.let(run) }
         val shareTitle = stringResource(Res.string.share)
         ActionButton(icon = TopifyIcons.Share, text = Res.string.share) { shareUrl(shareTitle, shareLink) }
+        onMarkAi?.let { ActionButton(icon = TopifyIcons.SmartToy, text = Res.string.ai_mark) { run(it) } }
         ActionButton(icon = TopifyIcons.Block, text = Res.string.block_artist, enable = onBlock != null) { onBlock?.let(run) }
     }
 }

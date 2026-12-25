@@ -15,6 +15,7 @@ import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.dsl.module
+import com.kreskon.topify.data.ai.AiLists
 import com.kreskon.topify.lyrics.LyricsProviders
 import com.kreskon.topify.lyrics.AppleMusicClient
 import kotlin.time.ExperimentalTime
@@ -63,6 +64,11 @@ val databaseModule =
 
         single {
             LyricsProviders()
+        }
+
+        // At start: it builds the AI filter fetches wait on (empty while the switch is off).
+        single(createdAtStart = true) {
+            AiLists(get())
         }
 
         // Not created at start, unlike the rest: nothing needs it until someone opens the AutoEq

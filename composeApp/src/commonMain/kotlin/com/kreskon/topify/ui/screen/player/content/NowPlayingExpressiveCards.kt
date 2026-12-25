@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.screen.player.content
 
+import com.kreskon.topify.ui.component.AiBadge
 import com.kreskon.topify.ui.component.creditName
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
@@ -948,6 +949,7 @@ internal fun ExpressiveCollapsedToolbar(
                                         )
                                     }
                                 }
+                                if (state.isAi) item { AiBadge(Modifier.padding(end = 4.dp), color = Color.White) }
                                 item(
                                     key = state.screenData.artistName,
                                 ) {

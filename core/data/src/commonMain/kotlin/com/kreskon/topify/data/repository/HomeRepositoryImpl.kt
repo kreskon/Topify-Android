@@ -17,7 +17,7 @@ import com.kreskon.topify.domain.data.model.mood.moodmoments.MoodsMomentObject
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.domain.repository.HomeRepository
 import com.kreskon.topify.domain.utils.Resource
-import com.kreskon.topify.domain.utils.blockList
+import com.kreskon.topify.domain.utils.pickFilter
 import com.kreskon.topify.domain.utils.withoutBlockedCards
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.logger.Logger
@@ -139,7 +139,7 @@ internal class HomeRepositoryImpl(
 //                                }
 //                        }
                         Logger.d("Repository", "List size: ${list.size}")
-                        emit(Resource.Success(continueParam to list.withoutBlockedCards(dataStoreManager.blockList())))
+                        emit(Resource.Success(continueParam to list.withoutBlockedCards(dataStoreManager.pickFilter())))
                     }.onFailure { error ->
                         emit(Resource.Error<Pair<String?, List<HomeItem>>>(error.message.toString()))
                     }
@@ -171,7 +171,7 @@ internal class HomeRepositoryImpl(
                         viewString,
                         songString,
                     )
-                emit(Resource.Success(newContinueParam to list.withoutBlockedCards(dataStoreManager.blockList())))
+                emit(Resource.Success(newContinueParam to list.withoutBlockedCards(dataStoreManager.pickFilter())))
             }.onFailure {
                 emit(Resource.Error<Pair<String?, List<HomeItem>>>(it.message.toString()))
             }
@@ -185,7 +185,7 @@ internal class HomeRepositoryImpl(
             youTube
                 .newRelease()
                 .onSuccess { result ->
-                    val blocks = dataStoreManager.blockList()
+                    val blocks = dataStoreManager.pickFilter()
                     emit(Resource.Success<List<HomeItem>>(parseNewRelease(result, newReleaseString, musicVideoString).withoutBlockedCards(blocks)))
                 }.onFailure { error ->
                     emit(Resource.Error<List<HomeItem>>(error.message.toString()))
@@ -329,7 +329,7 @@ internal class HomeRepositoryImpl(
                         browseId = "FEmusic_moods_and_genres_category",
                         params = params,
                     ).onSuccess { result ->
-                        val blocks = dataStoreManager.blockList()
+                        val blocks = dataStoreManager.pickFilter()
                         val data = parseGenreObject(result)?.let { g -> g.copy(itemsSong = g.itemsSong?.filterNot { blocks.blocks(it.artist) }) }
                         if (data != null) {
                             emit(Resource.Success<GenreObject>(data))
