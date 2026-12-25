@@ -22,6 +22,7 @@ import com.kreskon.topify.ktorext.dropIdleConnections
 import com.kreskon.topify.data.di.loader.loadAllModules
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.di.sharedLinkModule
 import com.kreskon.topify.di.viewModelModule
 import com.kreskon.topify.service.backup.AutoBackupScheduler
 import com.kreskon.topify.widget.followMediaWidget
@@ -91,7 +92,7 @@ class TopifyApplication :
                     isDevBuild = BuildConfig.DEBUG,
                 ),
             )
-            loadKoinModules(viewModelModule)
+            loadKoinModules(listOf(sharedLinkModule, viewModelModule))
         }
         // What features Topify removed left in the settings (the lyrics service's account).
         applicationScope.launch { dataStoreManager.removeObsoleteSettings() }

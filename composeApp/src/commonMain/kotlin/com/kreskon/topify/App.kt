@@ -59,6 +59,7 @@ import com.kreskon.topify.expect.Orientation
 import com.kreskon.topify.expect.currentOrientation
 import com.kreskon.topify.ui.component.TopifyNavigationRail
 import com.kreskon.topify.ui.component.BusyPill
+import com.kreskon.topify.ui.component.SharedLinkPrompt
 import com.kreskon.topify.ui.component.UpdateBanner
 import com.kreskon.topify.ui.icon.ArrowForwardIos
 import com.kreskon.topify.ui.icon.TopifyIcons
@@ -215,7 +216,7 @@ fun App(
                 when (appPath) {
                     "watch" -> {
                         data.getQueryParameter("v")?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
+                            viewModel.onSharedSongLink(videoId)
                         }
                     }
 
@@ -346,7 +347,8 @@ fun App(
                             data.host == "youtu.be" -> path
                             else -> null
                         }?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
+                            viewModel.setIntent(null)
+                            viewModel.onSharedSongLink(videoId)
                         }
                     }
                 }
@@ -576,6 +578,8 @@ fun App(
                         isShowNowPlaylistScreen = false
                     }
                 }
+
+                SharedLinkPrompt()
 
                 // Desktop's quiet update check: on open, then every six hours while the app stays up.
                 LaunchedEffect(Unit) {
