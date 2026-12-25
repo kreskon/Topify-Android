@@ -2,6 +2,7 @@
 
 package com.kreskon.topify.ui.screen.player
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.domain.utils.Ai
 import com.kreskon.topify.ui.component.aiFilter
 import androidx.compose.animation.Animatable
@@ -959,10 +960,15 @@ fun NowPlayingScreenContent(
                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToPlaylist(playlist.id))
                 showAddToPlaylistDirectly = false
             },
-            onYTPlaylistClick = { playlist ->
-                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToYouTubePlaylist(playlist.browseId))
-                showAddToPlaylistDirectly = false
-            },
+            onYTPlaylistClick =
+                if (uiState.songUIState.videoId.isLocalSong()) {
+                    null
+                } else {
+                    { playlist ->
+                        viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToYouTubePlaylist(playlist.browseId))
+                        showAddToPlaylistDirectly = false
+                    }
+                },
             videoId = uiState.songUIState.videoId,
         )
     }

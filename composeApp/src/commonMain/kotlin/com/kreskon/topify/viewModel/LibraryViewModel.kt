@@ -1,5 +1,6 @@
 package com.kreskon.topify.viewModel
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.domain.data.entities.NotificationEntity
 import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.Config
@@ -26,25 +27,34 @@ import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.utils.LocalResource
 import com.kreskon.topify.domain.utils.isRadioPlaylistId
 import com.kreskon.topify.domain.data.model.browse.album.Track
+import com.kreskon.topify.domain.data.model.library.LibraryCollectionPreview
 import com.kreskon.topify.domain.data.type.ArtistType
 import com.kreskon.topify.domain.mediaservice.handler.DownloadHandler
 import com.kreskon.topify.domain.mediaservice.handler.QueueData
 import com.kreskon.topify.domain.mediaservice.handler.PlaylistType as QueuePlaylistType
 import com.kreskon.topify.domain.utils.toTrack
+import com.kreskon.topify.expect.hasLocalCover
+import com.kreskon.topify.expect.readLocalAudio
+import com.kreskon.topify.utils.LocalMusic
 import com.kreskon.topify.viewModel.base.BaseViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.plus
@@ -146,6 +156,20 @@ class LibraryViewModel(
 
     private val _libraryOverview: MutableStateFlow<LibraryOverview?> = MutableStateFlow(null)
     val libraryOverview: StateFlow<LibraryOverview?> get() = _libraryOverview.asStateFlow()
+
+    private val _localMusic: MutableStateFlow<LibraryCollectionPreview?> = MutableStateFlow(null)
+
+    /** The Local music tile: its count, zero until the app may read the files, and covers of the albums added last. */
+    val localMusic: StateFlow<LibraryCollectionPreview?> get() = _localMusic.asStateFlow()
+
+    fun getLocalMusic() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val music = LocalMusic(readLocalAudio().orEmpty())
+            // shortcut: looks for art in the 20 newest albums only, raise it if a library with older art shows a plain tile.
+            val covers = music.covers.take(20).asFlow().filter { hasLocalCover(it) }.take(3).toList()
+            _localMusic.value = LibraryCollectionPreview(music.songs.size, covers)
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val youtubeLoggedIn = dataStoreManager.loggedIn.mapLatest { it == DataStoreManager.TRUE }
@@ -506,10 +530,11 @@ class LibraryViewModel(
 private const val SYNC_GAP_MS = 250L
 
 /** The songs a downloaded playlist, album or local playlist was asked to hold. */
+/** The songs a downloaded playlist or album should have on the phone; its music files already are. */
 fun PlaylistType.trackIds(): List<String> =
     when (this) {
         is PlaylistEntity -> tracks
         is AlbumEntity -> tracks
         is LocalPlaylistEntity -> tracks
         else -> null
-    }.orEmpty()
+    }.orEmpty().filterNot { it.isLocalSong() }

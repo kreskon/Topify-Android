@@ -2,6 +2,7 @@ package com.kreskon.topify.viewModel
 
 import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.Config
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.common.LOCAL_PLAYLIST_ID
 import com.kreskon.topify.domain.data.entities.DownloadState
 import com.kreskon.topify.domain.data.entities.DownloadState.STATE_DOWNLOADED
@@ -544,6 +545,7 @@ class LocalPlaylistViewModel(
                                 syncState = pl.syncState,
                                 ytPlaylistId = pl.youtubePlaylistId,
                                 trackCount = pl.tracks?.size ?: 0,
+                                hasLocalSongs = pl.tracks.orEmpty().any { id -> id.isLocalSong() },
                                 sort = saved ?: it.sort,
                             )
                         }
@@ -717,6 +719,8 @@ data class LocalPlaylistState(
     val syncState: Int = LocalPlaylistEntity.YouTubeSyncState.NotSynced,
     val ytPlaylistId: String? = null,
     val trackCount: Int = 0,
+    /** Holds music files from the phone, so it can't move to YouTube. */
+    val hasLocalSongs: Boolean = false,
     val page: Int = 0,
     val isLoadedFull: Boolean = false,
     val loadState: PlaylistLoadState = PlaylistLoadState.Loading,

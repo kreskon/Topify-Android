@@ -1,5 +1,6 @@
 package com.kreskon.topify.data.repository
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.common.ITAG
 import com.kreskon.topify.common.MERGING_DATA_TYPE
 import com.kreskon.topify.common.QUALITY
@@ -284,6 +285,7 @@ internal class StreamRepositoryImpl(
 
     override suspend fun takePlaybackPing(videoId: String): PlaybackPing? =
         withContext(Dispatchers.IO) {
+            if (videoId.isLocalSong()) return@withContext null
             // A stream being resolved writes its block in a moment; audio from the cache or a
             // download writes none, and a row an earlier play spent stays spent.
             val row =

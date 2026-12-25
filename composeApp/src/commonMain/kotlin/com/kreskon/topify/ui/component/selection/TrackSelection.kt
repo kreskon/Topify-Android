@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.component.selection
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -399,8 +400,12 @@ fun TrackSelectionBar(
                                     action(TopifyIcons.Delete, stringResource(Res.string.remove_from_this_playlist)) { confirmRemove = true }
                                 }
                                 action(TopifyIcons.Repeat, stringResource(Res.string.play_only_these_on_repeat), thenExit { sharedViewModel.playOnRepeat(it, from) })
-                                action(TopifyIcons.Download, stringResource(Res.string.download), thenExit { selectionViewModel.downloadTracks(it) })
-                                action(TopifyIcons.FavoriteBorder, stringResource(Res.string.like), thenExit { selectionViewModel.likeTracks(it) })
+                                // Nothing to download or like when every pick is a music file from the phone.
+                                val picks = selection.tracks(rows)
+                                if (picks.isEmpty() || picks.any { !it.videoId.isLocalSong() }) {
+                                    action(TopifyIcons.Download, stringResource(Res.string.download), thenExit { selectionViewModel.downloadTracks(it) })
+                                    action(TopifyIcons.FavoriteBorder, stringResource(Res.string.like), thenExit { selectionViewModel.likeTracks(it) })
+                                }
                             }
                         }
                     }

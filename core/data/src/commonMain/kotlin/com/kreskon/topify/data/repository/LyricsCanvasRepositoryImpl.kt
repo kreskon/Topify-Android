@@ -2,6 +2,7 @@
 
 package com.kreskon.topify.data.repository
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.domain.data.model.browse.artist.sameArtistName
 import com.kreskon.topify.data.db.datasource.LocalDataSource
 import com.kreskon.topify.data.mapping.toLyrics
@@ -88,7 +89,7 @@ internal class LyricsCanvasRepositoryImpl(
                 return@withContext cached.takeUnless { it.error }
             }
             if (song != null) return@withContext onVideo(videoId, song, title, artist, album, order)
-            val query = LyricsQuery(videoId, title, artist, album, durationSeconds.takeIf { it > 0 })
+            val query = LyricsQuery(videoId, title, artist, album, durationSeconds.takeIf { it > 0 }, searched = videoId.isLocalSong())
             val sources = order.filter { it.second }.map { it.first }
             // Synced beats plain: the first synced answer down the list wins, and only when none is
             // synced does the first plain one. A miss is cached only when some provider answered:
@@ -155,7 +156,7 @@ internal class LyricsCanvasRepositoryImpl(
             suspend fun ask(
                 id: String,
                 seconds: Int?,
-            ) = askLyricsSource(source, LyricsQuery(id, title, artist, album, seconds?.takeIf { it > 0 }, searched), now)
+            ) = askLyricsSource(source, LyricsQuery(id, title, artist, album, seconds?.takeIf { it > 0 }, searched || id.isLocalSong()), now)
             if (song == null || searched) return@withContext ask(videoId, durationSeconds)
             // What getLyrics shows from this source, or the video's own when the song has none.
             ask(song.videoId, song.durationSeconds)?.ontoVideo(videoId, song.twinSegments) ?: ask(videoId, durationSeconds)
@@ -201,7 +202,11 @@ internal class LyricsCanvasRepositoryImpl(
     ): LyricsEntity? =
         when (source) {
             LyricsSource.YOUTUBE ->
-                youTube.plainLyrics(query.videoId).getOrThrow()?.takeIf { it.isNotBlank() }?.let(::parseUnsyncedLyrics)?.toEntity(query.videoId, source, now)
+                if (query.videoId.isLocalSong()) {
+                    null
+                } else {
+                    youTube.plainLyrics(query.videoId).getOrThrow()?.takeIf { it.isNotBlank() }?.let(::parseUnsyncedLyrics)?.toEntity(query.videoId, source, now)
+                }
             else -> lyricsProviders.ask(source.id, query)?.toEntity(query.videoId, source, now)
         }
 
