@@ -91,6 +91,7 @@ import com.kreskon.topify.utils.isAppLinkAvailable
 import com.kreskon.topify.utils.libraryTabOf
 import com.kreskon.topify.viewModel.ListenTogetherViewModel
 import com.kreskon.topify.viewModel.SharedViewModel
+import com.kreskon.topify.viewModel.songLinkVideoId
 import com.kreskon.topify.viewModel.base.BaseViewModel
 import com.kreskon.topify.ui.screen.home.SharePrompt
 import dev.chrisbanes.haze.hazeSource
@@ -342,11 +343,7 @@ fun App(
                     }
 
                     else -> {
-                        when {
-                            path == "watch" -> data.getQueryParameter("v")
-                            data.host == "youtu.be" -> path
-                            else -> null
-                        }?.let { videoId ->
+                        songLinkVideoId(data)?.let { videoId ->
                             viewModel.setIntent(null)
                             viewModel.onSharedSongLink(videoId)
                         }
