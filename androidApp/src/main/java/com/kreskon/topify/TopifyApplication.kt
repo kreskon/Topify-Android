@@ -48,6 +48,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 import com.kreskon.topify.crashlytics.configCrashlytics
 import com.kreskon.topify.lastfm.configLastfm
+import com.kreskon.topify.listenbrainz.configListenbrainz
 import java.io.File
 import java.lang.reflect.Field
 
@@ -80,6 +81,7 @@ class TopifyApplication :
         }
         configCrashlytics(this, BuildKonfig.sentryDsn)
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
+        configListenbrainz(BuildConfig.VERSION_NAME)
         // Before Koin: the player and the launch download check read which songs are kept as files.
         DownloadFolder.load(this)
         startKoin {

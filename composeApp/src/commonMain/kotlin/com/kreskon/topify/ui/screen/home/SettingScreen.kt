@@ -135,10 +135,6 @@ import topify.composeapp.generated.resources.lastfm_paused
 import com.kreskon.topify.ui.navigation.destination.home.SettingsSectionDestination
 import com.kreskon.topify.ui.icon.Discord
 import com.kreskon.topify.ui.icon.Lastfm
-import com.kreskon.topify.ui.icon.Listenbrainz
-import com.kreskon.topify.ui.icon.ListenbrainzOrange
-import topify.composeapp.generated.resources.listenbrainz_not_connected
-import topify.composeapp.generated.resources.listenbrainz_paused
 import topify.composeapp.generated.resources.listenbrainz_scrobbling_as
 import topify.composeapp.generated.resources.lastfm_approve_in_browser
 import topify.composeapp.generated.resources.lastfm_scrobbling_as
@@ -1585,27 +1581,20 @@ fun SettingScreen(
                             }
                         }
 
-                        val listenbrainzLoggedIn by viewModel.listenbrainzLoggedIn.collectAsStateWithLifecycle()
-                        val listenbrainzUsername by viewModel.listenbrainzUsername.collectAsStateWithLifecycle()
-                        val listenbrainzConfig by viewModel.listenbrainzConfig.collectAsStateWithLifecycle()
+                        val listenbrainzUser by viewModel.listenbrainzUser.collectAsStateWithLifecycle()
+                        val listenbrainzProblem by viewModel.listenbrainzProblem.collectAsStateWithLifecycle()
+                        val scrobbleConfig by viewModel.lastfmConfig.collectAsStateWithLifecycle()
                         SettingGroup(title = null) {
                             SettingItem(
                                 title = "ListenBrainz",
                                 subtitle =
                                     when {
-                                        listenbrainzLoggedIn && !listenbrainzConfig.enabled -> stringResource(Res.string.listenbrainz_paused)
-                                        listenbrainzLoggedIn -> stringResource(Res.string.listenbrainz_scrobbling_as, listenbrainzUsername)
-                                        else -> stringResource(Res.string.listenbrainz_not_connected)
+                                        listenbrainzUser.isEmpty() -> stringResource(Res.string.lastfm_not_connected)
+                                        !scrobbleConfig.enabled -> stringResource(Res.string.lastfm_paused)
+                                        else -> listenbrainzProblem?.let { stringResource(it.text) } ?: stringResource(Res.string.listenbrainz_scrobbling_as, listenbrainzUser)
                                     },
                                 smallSubtitle = true,
-                                leading = {
-                                    Box(
-                                        Modifier.size(40.dp).clip(CircleShape).background(ListenbrainzOrange),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(TopifyIcons.Listenbrainz, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                                    }
-                                },
+                                leading = { ServiceBadge(ScrobbleService.LISTENBRAINZ) },
                                 navigates = true,
                                 onClick = { navController.navigate(ListenbrainzSettingsDestination) },
                             )
