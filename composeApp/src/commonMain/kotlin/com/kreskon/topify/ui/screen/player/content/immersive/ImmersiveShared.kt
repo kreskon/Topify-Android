@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.screen.player.content.immersive
 
+import com.kreskon.topify.ui.component.AiBadge
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -349,28 +350,30 @@ internal fun ImmersiveHeaderActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val likeBurst = rememberHeartBurstState()
-        Box(
-            modifier =
-                Modifier
-                    .immersivePressInflate()
-                    .size(32.dp)
-                    .heartBurst(likeBurst)
-                    .clip(CircleShape)
-                    .clickable {
-                        if (!state.controllerState.isLiked) likeBurst.fire()
-                        actions.onUIEvent(UIEvent.ToggleLike)
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            Crossfade(targetState = state.controllerState.isLiked, label = "immersiveFavorite") { liked ->
-                Icon(
-                    imageVector = if (liked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
-                    contentDescription = "",
-                    tint = Color.White,
-                    // The ⋯ glyph's size; the 32dp box around it keeps the tap target.
-                    modifier = Modifier.size(24.dp),
-                )
+        if (!state.controllerState.isLocalSong) {
+            val likeBurst = rememberHeartBurstState()
+            Box(
+                modifier =
+                    Modifier
+                        .immersivePressInflate()
+                        .size(32.dp)
+                        .heartBurst(likeBurst)
+                        .clip(CircleShape)
+                        .clickable {
+                            if (!state.controllerState.isLiked) likeBurst.fire()
+                            actions.onUIEvent(UIEvent.ToggleLike)
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Crossfade(targetState = state.controllerState.isLiked, label = "immersiveFavorite") { liked ->
+                    Icon(
+                        imageVector = if (liked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
+                        contentDescription = "",
+                        tint = Color.White,
+                        // The ⋯ glyph's size; the 32dp box around it keeps the tap target.
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
         ImmersiveGlyphButton(icon = TopifyIcons.MoreVert, onClick = { actions.onShowMoreSheet() })
@@ -424,6 +427,7 @@ internal fun ImmersiveCompactHeader(
                 if (state.screenData.isExplicit) {
                     ExplicitBadge(modifier = Modifier.size(20.dp).padding(end = 4.dp))
                 }
+                if (state.isAi) AiBadge(Modifier.padding(end = 4.dp), color = typography.compactArtist.color)
                 Text(
                     text = state.screenData.artistName,
                     style = typography.compactArtist,

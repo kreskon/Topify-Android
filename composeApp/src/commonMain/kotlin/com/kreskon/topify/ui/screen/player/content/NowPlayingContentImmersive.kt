@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.screen.player.content
 
+import com.kreskon.topify.ui.component.AiBadge
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -958,6 +959,7 @@ internal fun ImmersiveMainTitleRow(
                 if (state.screenData.isExplicit) {
                     ExplicitBadge(modifier = Modifier.size(20.dp).padding(end = 4.dp))
                 }
+                if (state.isAi) AiBadge(Modifier.padding(end = 4.dp), color = typography.mainArtist.color)
                 Text(
                     text = state.screenData.artistName,
                     style = typography.mainArtist,
@@ -1114,7 +1116,7 @@ private fun ImmersiveArtworkPage(
                                 .padding(bottom = bottomContentHeightDp.dp)
                                 .doubleTapToLike(
                                     state.controllerState.isLiked,
-                                    onLike = { actions.onUIEvent(UIEvent.ToggleLike) },
+                                    onLike = state.onLike(actions),
                                     onTap = onToggleVideoOverlay,
                                     onLongPress = actions.onShowMoreSheet,
                                 ),
@@ -1285,7 +1287,7 @@ private fun ImmersiveArtworkPage(
                         .height(artworkHeight)
                         .doubleTapToLike(
                             state.controllerState.isLiked,
-                            onLike = { actions.onUIEvent(UIEvent.ToggleLike) },
+                            onLike = state.onLike(actions),
                             onTap = if (fullscreenCanvas) actions.onToggleControls else null,
                             onLongPress = actions.onShowMoreSheet,
                         ),

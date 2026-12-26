@@ -2,6 +2,7 @@ package com.kreskon.topify.viewModel
 
 import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.Config
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.domain.data.entities.DownloadState
 import com.kreskon.topify.domain.data.entities.LocalPlaylistEntity
 import com.kreskon.topify.domain.data.entities.SongEntity
@@ -64,7 +65,7 @@ class SongSelectionViewModel(
      */
     fun downloadTracks(tracks: List<Track>) {
         viewModelScope.launch {
-            val pending = stored(tracks).filter { it.downloadState == DownloadState.STATE_NOT_DOWNLOADED }
+            val pending = stored(tracks.filterNot { it.videoId.isLocalSong() }).filter { it.downloadState == DownloadState.STATE_NOT_DOWNLOADED }
             if (pending.isEmpty()) return@launch
             val refused = downloadUtils.downloadTracks(pending).size
             val queued = pending.size - refused
@@ -81,7 +82,7 @@ class SongSelectionViewModel(
     /** One like at a time, as each is a write to the account when signed in. Toasts once all are in. */
     fun likeTracks(tracks: List<Track>) {
         viewModelScope.launch {
-            val songs = stored(tracks)
+            val songs = stored(tracks.filterNot { it.videoId.isLocalSong() })
             val failed = songs.filterNot { it.liked }.count { !songRepository.updateLikeStatus(it.videoId, 1) }
             makeToast(
                 if (failed > 0) {

@@ -1,5 +1,7 @@
 package com.kreskon.topify.ui.component
 
+import com.kreskon.topify.common.isLocalSong
+import com.kreskon.topify.domain.utils.Ai
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -45,7 +47,7 @@ import topify.composeapp.generated.resources.move_to_youtube_music
 // the sheet opened are all gone. Callers wrap them in key(request) so a new ⋮ tap always gets a
 // fresh menu, even while an earlier one still waits on a fetch.
 
-/** The Save to playlist picker: a local playlist (never [exceptLocalId]) or one of the account's. */
+/** The Save to playlist picker: a local playlist (never [exceptLocalId]) or, with no file of the phone's in it, one of the account's. */
 @Composable
 fun SaveTracksSheet(
     tracks: List<Track>,
@@ -62,7 +64,12 @@ fun SaveTracksSheet(
         listYouTubePlaylist = youTubePlaylists,
         onDismiss = onDismiss,
         onClick = { playlist -> selectionViewModel.addTracksToPlaylist(playlist.id, tracks) },
-        onYTPlaylistClick = { playlist -> selectionViewModel.addTracksToYouTubePlaylist(playlist.browseId, tracks) },
+        onYTPlaylistClick =
+            if (tracks.any { it.videoId.isLocalSong() }) {
+                null
+            } else {
+                { playlist -> selectionViewModel.addTracksToYouTubePlaylist(playlist.browseId, tracks) }
+            },
     )
 }
 
@@ -269,8 +276,10 @@ fun LocalPlaylistMenu(
                 viewModel.withFullTracks(onDone = { fetching = false }) { saveTracks = it }
             },
             onEditPlaylist = { editing = true },
-            // Signed in only, and not for a playlist synced back when Sync kept both copies.
-            onMoveToYouTube = { moving = true }.takeIf { signedIn == DataStoreManager.TRUE && uiState.ytPlaylistId == null },
+            // Signed in only, not for a playlist synced back when Sync kept both copies, nor for one
+            // with music files in it: they can't go along.
+            onMoveToYouTube =
+                { moving = true }.takeIf { signedIn == DataStoreManager.TRUE && uiState.ytPlaylistId == null && !uiState.hasLocalSongs },
             onDelete = { deleting = true },
             onRemoveShortcut = onRemoveShortcut,
             onAddShortcut = onAddShortcut,
@@ -337,12 +346,18 @@ fun ArtistMenu(
     // Also retries one that failed last time: the view model outlives the menu.
     LaunchedEffect(Unit) { if (viewModel.artistScreenState.value !is ArtistScreenState.Success) viewModel.browseArtist(channelId) }
     val loaded = state is ArtistScreenState.Success
+    val ai = aiFilter()
     ArtistBottomSheet(
         onDismiss = onClose,
         followed = followed,
         onStartRadio = state.data.radioParam?.takeIf { loaded }?.let { { viewModel.onRadioClick(it) } },
         onFollow = { viewModel.updateFollowed(if (followed) 0 else 1, channelId) }.takeIf { loaded },
         shareLink = "https://music.youtube.com/channel/$channelId",
+        onBlock = state.data.title?.takeIf { loaded && it.isNotBlank() }?.let { name -> { viewModel.blockArtist(channelId, name) } },
+        onMarkAi =
+            state.data.title
+                ?.takeIf { loaded && it.isNotBlank() && ai.on && ai.artist(channelId, it) == Ai.Clean }
+                ?.let { name -> { viewModel.markAi(channelId, name) } },
     )
 }
 

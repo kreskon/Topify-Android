@@ -22,7 +22,9 @@ import com.kreskon.topify.ktorext.dropIdleConnections
 import com.kreskon.topify.data.di.loader.loadAllModules
 import com.kreskon.topify.domain.manager.DataStoreManager
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.di.sharedLinkModule
 import com.kreskon.topify.di.viewModelModule
+import com.kreskon.topify.link.linkModule
 import com.kreskon.topify.service.backup.AutoBackupScheduler
 import com.kreskon.topify.widget.followMediaWidget
 import com.kreskon.topify.utils.NetworkFirstInterceptor
@@ -46,6 +48,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 import com.kreskon.topify.crashlytics.configCrashlytics
 import com.kreskon.topify.lastfm.configLastfm
+import com.kreskon.topify.listenbrainz.configListenbrainz
 import java.io.File
 import java.lang.reflect.Field
 
@@ -78,6 +81,7 @@ class TopifyApplication :
         }
         configCrashlytics(this, BuildKonfig.sentryDsn)
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
+        configListenbrainz(BuildConfig.VERSION_NAME)
         // Before Koin: the player and the launch download check read which songs are kept as files.
         DownloadFolder.load(this)
         startKoin {
@@ -91,7 +95,7 @@ class TopifyApplication :
                     isDevBuild = BuildConfig.DEBUG,
                 ),
             )
-            loadKoinModules(viewModelModule)
+            loadKoinModules(listOf(linkModule, sharedLinkModule, viewModelModule))
         }
         // What features Topify removed left in the settings (the lyrics service's account).
         applicationScope.launch { dataStoreManager.removeObsoleteSettings() }

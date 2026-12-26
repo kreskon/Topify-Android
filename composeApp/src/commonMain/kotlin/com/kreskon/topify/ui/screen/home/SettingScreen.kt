@@ -1,5 +1,7 @@
 package com.kreskon.topify.ui.screen.home
 
+import topify.composeapp.generated.resources.remove
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -127,11 +129,13 @@ import com.kreskon.topify.ui.navigation.destination.home.WhatsNewDestination
 import com.kreskon.topify.ui.navigation.destination.home.DiscordSettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.LyricsSourcesDestination
 import com.kreskon.topify.ui.navigation.destination.home.LastfmSettingsDestination
+import com.kreskon.topify.ui.navigation.destination.home.ListenbrainzSettingsDestination
 import topify.composeapp.generated.resources.lastfm_not_connected
 import topify.composeapp.generated.resources.lastfm_paused
 import com.kreskon.topify.ui.navigation.destination.home.SettingsSectionDestination
 import com.kreskon.topify.ui.icon.Discord
 import com.kreskon.topify.ui.icon.Lastfm
+import topify.composeapp.generated.resources.listenbrainz_scrobbling_as
 import topify.composeapp.generated.resources.lastfm_approve_in_browser
 import topify.composeapp.generated.resources.lastfm_scrobbling_as
 import topify.composeapp.generated.resources.discord_not_signed_in
@@ -182,6 +186,22 @@ import com.kreskon.topify.domain.mediaservice.queue.SHUFFLE_WHOLE_QUEUE_KEY
 import com.kreskon.topify.domain.mediaservice.queue.STICKY_SHUFFLE_KEY
 import org.koin.compose.viewmodel.koinViewModel
 import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.blocked_artists
+import topify.composeapp.generated.resources.hide_ai
+import topify.composeapp.generated.resources.hide_ai_hint
+import topify.composeapp.generated.resources.ai_marked_label
+import topify.composeapp.generated.resources.ai_not_ai
+import topify.composeapp.generated.resources.ai_status
+import topify.composeapp.generated.resources.ai_status_empty
+import topify.composeapp.generated.resources.ai_licence_aislist
+import topify.composeapp.generated.resources.ai_licence_soundproof
+import com.kreskon.topify.ui.component.AiLinks
+import com.kreskon.topify.ui.component.aiFilter
+import java.text.NumberFormat
+import java.time.format.FormatStyle
+import topify.composeapp.generated.resources.blocked_artists_empty
+import topify.composeapp.generated.resources.blocked_artists_hint
+import topify.composeapp.generated.resources.unblock
 import topify.composeapp.generated.resources.about
 import topify.composeapp.generated.resources.about_based_on
 import topify.composeapp.generated.resources.about_source_code
@@ -379,6 +399,12 @@ import topify.composeapp.generated.resources.sticky_shuffle
 import topify.composeapp.generated.resources.sticky_shuffle_hint
 import topify.composeapp.generated.resources.shuffle_whole_queue
 import topify.composeapp.generated.resources.shuffle_whole_queue_hint
+import topify.composeapp.generated.resources.add_to_queue
+import topify.composeapp.generated.resources.open_song_links
+import topify.composeapp.generated.resources.open_song_links_info
+import topify.composeapp.generated.resources.play_next
+import topify.composeapp.generated.resources.play_now
+import topify.composeapp.generated.resources.shared_link_ask
 import topify.composeapp.generated.resources.weekly
 import topify.composeapp.generated.resources.youtube_account
 import topify.composeapp.generated.resources.download_location
@@ -533,6 +559,7 @@ fun SettingScreen(
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
     val equalizerEnabled by viewModel.equalizerEnabled.collectAsStateWithLifecycle()
     val equalizerType by viewModel.equalizerType.collectAsStateWithLifecycle()
+    val sharedLinkAction by viewModel.sharedLinkAction.collectAsStateWithLifecycle()
     val lastfmLoggedIn by viewModel.lastfmLoggedIn.collectAsStateWithLifecycle()
     val lastfmUsername by viewModel.lastfmUsername.collectAsStateWithLifecycle()
     val richPresenceEnabled by viewModel.richPresenceEnabled.collectAsStateWithLifecycle()
@@ -1106,6 +1133,39 @@ fun SettingScreen(
                                 smallSubtitle = true,
                                 switch = (shuffleWholeQueue to { viewModel.setQueueSetting(SHUFFLE_WHOLE_QUEUE_KEY, it) }),
                             )
+                            val sharedLinkActionLabels =
+                                listOf(
+                                    DataStoreManager.SHARED_LINK_ACTION_ASK to stringResource(Res.string.shared_link_ask),
+                                    DataStoreManager.SHARED_LINK_ACTION_PLAY_NOW to stringResource(Res.string.play_now),
+                                    DataStoreManager.SHARED_LINK_ACTION_PLAY_NEXT to stringResource(Res.string.play_next),
+                                    DataStoreManager.SHARED_LINK_ACTION_ADD_TO_QUEUE to stringResource(Res.string.add_to_queue),
+                                )
+                            SettingItem(
+                                title = stringResource(Res.string.open_song_links),
+                                subtitle = stringResource(Res.string.open_song_links_info),
+                                smallSubtitle = true,
+                                navigates = true,
+                                value = sharedLinkActionLabels.firstOrNull { it.first == sharedLinkAction }?.second ?: "",
+                                onClick = {
+                                    viewModel.setAlertData(
+                                        SettingAlertState(
+                                            title = runBlocking { getString(Res.string.open_song_links) },
+                                            selectOne =
+                                                SettingAlertState.SelectData(
+                                                    listSelect = sharedLinkActionLabels.map { (it.first == sharedLinkAction) to it.second },
+                                                ),
+                                            confirm =
+                                                runBlocking { getString(Res.string.change) } to { state ->
+                                                    val selected = state.selectOne?.getSelected()
+                                                    sharedLinkActionLabels.firstOrNull { it.second == selected }?.first?.let {
+                                                        viewModel.setSharedLinkAction(it)
+                                                    }
+                                                },
+                                            dismiss = runBlocking { getString(Res.string.cancel) },
+                                        ),
+                                    )
+                                },
+                            )
                         }
                         SettingGroup(title = stringResource(Res.string.videos)) {
                             SettingItem(
@@ -1120,6 +1180,58 @@ fun SettingScreen(
                                 smallSubtitle = true,
                                 switch = (radioAudioOnly to { viewModel.setRadioAudioOnly(it) }),
                             )
+                        }
+                        // Desktop's AI-generated music, between Videos and Blocked artists. Off by default; a
+                        // correction row goes back to what the lists say on tap.
+                        val aiOn by viewModel.aiFilterOn.collectAsStateWithLifecycle()
+                        val aiCorrections by viewModel.aiCorrections.collectAsStateWithLifecycle()
+                        SettingGroup(title = null) {
+                            SettingItem(
+                                title = stringResource(Res.string.hide_ai),
+                                subtitle = stringResource(Res.string.hide_ai_hint),
+                                smallSubtitle = true,
+                                switch = (aiOn to { viewModel.setAiFilter(it) }),
+                                otherView = if (aiOn) ({ AiListsStatus() }) else null,
+                            )
+                            if (aiOn) {
+                                aiCorrections.forEach { (artist, marked) ->
+                                    SettingItem(
+                                        title = artist.name,
+                                        subtitle = stringResource(if (marked) Res.string.ai_marked_label else Res.string.ai_not_ai),
+                                        smallSubtitle = true,
+                                        value = stringResource(Res.string.remove),
+                                        onClick = { viewModel.forgetAi(artist) },
+                                    )
+                                }
+                            }
+                        }
+                        // Desktop's Blocked artists, beside Videos. A row unblocks on tap.
+                        val blocked by viewModel.blockedArtists.collectAsStateWithLifecycle()
+                        SettingGroup(title = null) {
+                            SettingItem(
+                                title = stringResource(Res.string.blocked_artists),
+                                subtitle = stringResource(Res.string.blocked_artists_hint),
+                                smallSubtitle = true,
+                                otherView =
+                                    if (blocked.isEmpty()) {
+                                        {
+                                            Text(
+                                                stringResource(Res.string.blocked_artists_empty),
+                                                style = typo().bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                            )
+                            blocked.forEach { artist ->
+                                SettingItem(
+                                    title = artist.name,
+                                    value = stringResource(Res.string.unblock),
+                                    onClick = { viewModel.unblockArtist(artist) },
+                                )
+                            }
                         }
                         if (getPlatform() == Platform.Android) {
                             SettingGroup(title = stringResource(Res.string.audio)) {
@@ -1467,6 +1579,25 @@ fun SettingScreen(
                                     onClick = { navController.navigate(LastfmSettingsDestination) },
                                 )
                             }
+                        }
+
+                        val listenbrainzUser by viewModel.listenbrainzUser.collectAsStateWithLifecycle()
+                        val listenbrainzProblem by viewModel.listenbrainzProblem.collectAsStateWithLifecycle()
+                        val scrobbleConfig by viewModel.lastfmConfig.collectAsStateWithLifecycle()
+                        SettingGroup(title = null) {
+                            SettingItem(
+                                title = "ListenBrainz",
+                                subtitle =
+                                    when {
+                                        listenbrainzUser.isEmpty() -> stringResource(Res.string.lastfm_not_connected)
+                                        !scrobbleConfig.enabled -> stringResource(Res.string.lastfm_paused)
+                                        else -> listenbrainzProblem?.let { stringResource(it.text) } ?: stringResource(Res.string.listenbrainz_scrobbling_as, listenbrainzUser)
+                                    },
+                                smallSubtitle = true,
+                                leading = { ServiceBadge(ScrobbleService.LISTENBRAINZ) },
+                                navigates = true,
+                                onClick = { navController.navigate(ListenbrainzSettingsDestination) },
+                            )
                         }
                     }
                     SettingsSection.DEVICES -> Unit
@@ -2476,3 +2607,36 @@ internal fun SettingAlertDialog(viewModel: SettingsViewModel) {
         )
     }
 }
+
+/** How many artists the lists hold and when they were built, and the credits each licence asks for. */
+@Composable
+private fun AiListsStatus() {
+    val ai = aiFilter()
+    val uriHandler = LocalUriHandler.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (ai.entries > 0) {
+                val date =
+                    DateTimeFormatter
+                        .ofLocalizedDate(FormatStyle.MEDIUM)
+                        .withZone(ZoneId.systemDefault())
+                        .format(Instant.ofEpochSecond(ai.builtAt))
+                stringResource(Res.string.ai_status, NumberFormat.getIntegerInstance().format(ai.entries), date)
+            } else {
+                stringResource(Res.string.ai_status_empty)
+            },
+            style = typo().bodySmall,
+            color = muted,
+        )
+        for ((text, url) in listOf(Res.string.ai_licence_aislist to AiLinks.AISLIST, Res.string.ai_licence_soundproof to AiLinks.SOUNDPROOF)) {
+            Text(
+                stringResource(text),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { uriHandler.openUri(url) },
+            )
+        }
+    }
+}
+

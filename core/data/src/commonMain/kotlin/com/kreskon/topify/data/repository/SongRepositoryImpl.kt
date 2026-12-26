@@ -1,5 +1,6 @@
 package com.kreskon.topify.data.repository
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.common.MERGING_DATA_TYPE
 import com.kreskon.topify.data.db.datasource.LocalDataSource
 import com.kreskon.topify.data.di.LOCAL_PLAYER_HANDLER
@@ -23,7 +24,9 @@ import com.kreskon.topify.domain.mediaservice.handler.MediaPlayerHandler
 import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.utils.MusicVideoType
 import com.kreskon.topify.domain.utils.Resource
+import com.kreskon.topify.domain.utils.pickFilter
 import com.kreskon.topify.domain.utils.isRadioQueueId
+import com.kreskon.topify.domain.utils.withoutBlocked
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
 import com.kreskon.topify.kotlinytmusicscraper.models.WatchEndpoint
@@ -277,6 +280,8 @@ internal class SongRepositoryImpl(
         likeStatus: Int,
     ): Boolean =
         withContext(Dispatchers.Main) {
+            // YouTube Music has no such song to like.
+            if (videoId.isLocalSong()) return@withContext true
             likeEpoch++
             val song = localDataSource.getSong(videoId)
             localDataSource.updateLiked(likeStatus, videoId)
@@ -312,6 +317,7 @@ internal class SongRepositoryImpl(
         disliked: Boolean,
     ): Boolean =
         withContext(Dispatchers.Main) {
+            if (videoId.isLocalSong()) return@withContext true
             likeEpoch++
             // removelike clears a dislike the same way it clears a like.
             val written = withContext(Dispatchers.IO) { if (disliked) youTube.dislike(videoId) else youTube.removeFromLiked(videoId) }
@@ -458,7 +464,9 @@ internal class SongRepositoryImpl(
                                 playlistId.startsWith("RRDAMVM") || playlistId.isRadioQueueId()
                             data.addAll(next.items.preferAudioWhenRadioAudioOnly(isRadio))
                             newContinuation = next.continuation
-                            emit(Pair(data.toListTrack(), newContinuation))
+                            val tracks = data.toListTrack()
+                            // A radio is what Topify picked: blocked artists stay out of it.
+                            emit(Pair(if (isRadio) ArrayList(tracks.withoutBlocked(dataStoreManager.pickFilter())) else tracks, newContinuation))
                         }.onFailure { exception ->
                             Logger.w(TAG, "getContinueTrack: $exception")
                             emit(Pair(null, null))
@@ -508,7 +516,7 @@ internal class SongRepositoryImpl(
                         videoId
                     }
                 // The player asks before a queue is restored, with no track yet: nothing to look up.
-                if (id.isBlank()) return@flow emit(null)
+                if (id.isBlank() || id.isLocalSong()) return@flow emit(null)
                 youTube
                     .getSongInfo(id)
                     .onSuccess { songInfo ->
@@ -551,7 +559,7 @@ internal class SongRepositoryImpl(
         }
 
     override suspend fun refreshLikeFromYouTube(videoId: String): Track? {
-        if (!librarySync.loggedIn()) return null
+        if (!librarySync.loggedIn() || videoId.isLocalSong()) return null
         val epoch = likeEpoch
         val info = withContext(Dispatchers.IO) { youTube.getWatchInfo(videoId) }.getOrNull() ?: return null
         val row = info.row?.toTrack()
@@ -635,6 +643,7 @@ internal class SongRepositoryImpl(
     private fun SongEntity.missesLinks() = artistId.orEmpty().none { it.isNotBlank() } || albumId.isNullOrBlank()
 
     override suspend fun fillMissingLinks(videoId: String) {
+        if (videoId.isLocalSong()) return
         val song = localDataSource.getSong(videoId) ?: return
         if (!song.missesLinks() || !linkLookups.add(videoId)) return
         val row = withContext(Dispatchers.IO) { youTube.getWatchInfo(videoId) }.getOrNull()?.row ?: return
@@ -662,7 +671,8 @@ internal class SongRepositoryImpl(
                                 .preferAudioWhenRadioAudioOnly(isRadio = true),
                         )
                         val nextContinuation = next.continuation
-                        emit(Resource.Success<Pair<List<Track>, String?>>(Pair(data.toListTrack().toList(), nextContinuation)))
+                        val tracks = data.toListTrack().withoutBlocked(dataStoreManager.pickFilter(), videoId)
+                        emit(Resource.Success<Pair<List<Track>, String?>>(Pair(tracks, nextContinuation)))
                     }.onFailure { exception ->
                         Logger.w(TAG, "getRelatedData: $exception")
                         emit(Resource.Error<Pair<List<Track>, String?>>(exception.message.toString()))
@@ -680,7 +690,13 @@ internal class SongRepositoryImpl(
                             next.items.preferAudioWhenRadioAudioOnly(
                                 isRadio = endpoint.playlistId?.isRadioQueueId() == true,
                             )
-                        emit(Resource.Success(Pair(items.toListTrack(), next.continuation)))
+                        // A radio (or a bare song's automix) loses blocked artists, keeping the seed; a
+                        // playlist played through `next` is the user's pick and plays whole.
+                        val radio = endpoint.playlistId?.isRadioQueueId() != false
+                        // Radio audio only swaps a video seed for its song: that one is the seed too.
+                        val twin = next.items.firstOrNull { it.id == endpoint.videoId }?.counterpart?.id
+                        val tracks = items.toListTrack().let { if (radio) it.withoutBlocked(dataStoreManager.pickFilter(), endpoint.videoId, twin) else it }
+                        emit(Resource.Success(Pair(tracks, next.continuation)))
                     }.onFailure {
                         Logger.w(TAG, "getRadioFromEndpoint: $it")
                         emit(Resource.Error(it.message ?: "Error"))

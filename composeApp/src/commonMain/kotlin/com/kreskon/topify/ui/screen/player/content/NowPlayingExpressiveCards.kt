@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.screen.player.content
 
+import com.kreskon.topify.ui.component.AiBadge
 import com.kreskon.topify.ui.component.creditName
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
@@ -177,7 +178,7 @@ internal fun ExpressiveArtworkCardPage(
         }
     }
     val liked = state.controllerState.isLiked
-    val like = { actions.onUIEvent(UIEvent.ToggleLike) }
+    val like = state.onLike(actions)
 
     Box(
         contentAlignment = Alignment.Center,
@@ -948,6 +949,7 @@ internal fun ExpressiveCollapsedToolbar(
                                         )
                                     }
                                 }
+                                if (state.isAi) item { AiBadge(Modifier.padding(end = 4.dp), color = Color.White) }
                                 item(
                                     key = state.screenData.artistName,
                                 ) {
@@ -970,10 +972,12 @@ internal fun ExpressiveCollapsedToolbar(
                         }
                     }
                     Spacer(modifier = Modifier.width(15.dp))
-                    HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
-                        actions.onUIEvent(UIEvent.ToggleLike)
+                    if (!state.controllerState.isLocalSong) {
+                        HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
+                            actions.onUIEvent(UIEvent.ToggleLike)
+                        }
+                        Spacer(modifier = Modifier.width(15.dp))
                     }
-                    Spacer(modifier = Modifier.width(15.dp))
                     Crossfade(targetState = state.timelineState.loading, label = "") {
                         if (it) {
                             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {

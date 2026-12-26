@@ -1,5 +1,6 @@
 package com.kreskon.topify.ui.component
 
+import com.kreskon.topify.domain.utils.Ai
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.waiting_for_network
 import org.jetbrains.compose.resources.stringResource
@@ -331,13 +332,15 @@ fun TopifyMiniPlayer(
                     MiniPlayerTrack(song = neighbour, remoteDevice = null, isPlaying = false, waitingForNetwork = false, suggested = track?.suggested == true)
                 }
             }
-            IconButton(onClick = { sharedViewModel.onUIEvent(UIEvent.ToggleLike) }) {
-                Icon(
-                    imageVector = if (control.isLiked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
-                    contentDescription = null,
-                    tint = if (control.isLiked) MaterialTheme.colorScheme.primary else onBackground,
-                    modifier = Modifier.size(22.dp),
-                )
+            if (!control.isLocalSong) {
+                IconButton(onClick = { sharedViewModel.onUIEvent(UIEvent.ToggleLike) }) {
+                    Icon(
+                        imageVector = if (control.isLiked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
+                        contentDescription = null,
+                        tint = if (control.isLiked) MaterialTheme.colorScheme.primary else onBackground,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
             Box(
                 Modifier
@@ -439,7 +442,8 @@ private fun MiniPlayerTrack(
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            TitleWithSuggestedMark(suggested, size = 12.dp) { weight ->
+            val ai = aiFilter()
+            TitleWithSuggestedMark(suggested, size = 12.dp, ai = song != null && ai.song(song) != Ai.Clean) { weight ->
                 Text(
                     text = song?.title.orEmpty(),
                     style = typo().titleSmall,

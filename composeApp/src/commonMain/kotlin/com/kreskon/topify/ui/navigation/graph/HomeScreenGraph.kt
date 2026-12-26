@@ -18,6 +18,7 @@ import com.kreskon.topify.ui.navigation.destination.home.SettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.DiscordSettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.LyricsSourcesDestination
 import com.kreskon.topify.ui.navigation.destination.home.LastfmSettingsDestination
+import com.kreskon.topify.ui.navigation.destination.home.ListenbrainzSettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.NavigationSettingsDestination
 import com.kreskon.topify.ui.navigation.destination.home.SettingsSectionDestination
 import com.kreskon.topify.ui.screen.home.ListenTogetherScreen
@@ -28,6 +29,7 @@ import com.kreskon.topify.ui.screen.home.SettingScreen
 import com.kreskon.topify.ui.screen.home.DiscordSettingsScreen
 import com.kreskon.topify.ui.screen.home.LyricsSourcesScreen
 import com.kreskon.topify.ui.screen.home.LastfmSettingsScreen
+import com.kreskon.topify.ui.screen.home.ListenbrainzSettingsScreen
 import com.kreskon.topify.ui.screen.home.NavigationSettingsScreen
 import com.kreskon.topify.ui.screen.home.SettingsSection
 import com.kreskon.topify.ui.screen.other.AppLogScreen
@@ -91,6 +93,12 @@ fun NavGraphBuilder.homeScreenGraph(
     }
     composable<LastfmSettingsDestination> {
         LastfmSettingsScreen(
+            navController = navController,
+            innerPadding = innerPadding,
+        )
+    }
+    composable<ListenbrainzSettingsDestination> {
+        ListenbrainzSettingsScreen(
             navController = navController,
             innerPadding = innerPadding,
         )

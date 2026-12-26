@@ -10,6 +10,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.common.MEDIA_CUSTOM_COMMAND
 import com.kreskon.topify.common.MERGING_DATA_TYPE
 import com.kreskon.topify.domain.data.entities.SongEntity
@@ -49,7 +50,7 @@ fun MediaItem?.toSongEntity(): SongEntity? =
 @JvmName("MediaItemtoSongEntity")
 @UnstableApi
 fun SongEntity.toMediaItem(): MediaItem {
-    val isSong = (this.thumbnails?.contains("w544") == true && this.thumbnails?.contains("h544") == true)
+    val isSong = videoId.isLocalSong() || (this.thumbnails?.contains("w544") == true && this.thumbnails?.contains("h544") == true)
     return MediaItem
         .Builder()
         .setMediaId(this.videoId)

@@ -15,7 +15,6 @@ import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.AppIdentity
 import com.kreskon.topify.common.Config.DOWNLOAD_CACHE
 import com.kreskon.topify.common.Config.PLAYLIST_CLICK
-import com.kreskon.topify.common.Config.SONG_CLICK
 import com.kreskon.topify.common.LibraryChipType
 import com.kreskon.topify.common.SELECTED_LANGUAGE
 import com.kreskon.topify.common.STATUS_DONE
@@ -60,8 +59,6 @@ import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.repository.StreamRepository
 import com.kreskon.topify.domain.utils.Resource
 import com.kreskon.topify.domain.utils.toLyrics
-import com.kreskon.topify.domain.utils.toTrack
-import com.kreskon.topify.logger.LogLevel
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.utils.VersionManager
 import com.kreskon.topify.viewModel.base.BaseViewModel
@@ -102,14 +99,13 @@ import com.kreskon.topify.lastfm.checkApproval
 import com.kreskon.topify.lastfm.requestToken
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.added_to_queue
-import topify.composeapp.generated.resources.error
+import topify.composeapp.generated.resources.opening_link
 import topify.composeapp.generated.resources.discord_login_failed
 import topify.composeapp.generated.resources.lastfm_connect_timeout
 import topify.composeapp.generated.resources.lastfm_login_failed
 import topify.composeapp.generated.resources.lastfm_scrobbling_as
 import topify.composeapp.generated.resources.login_success
 import topify.composeapp.generated.resources.play_next
-import topify.composeapp.generated.resources.shared
 import topify.composeapp.generated.resources.youtube_write_failed
 import kotlin.reflect.KClass
 
@@ -974,7 +970,7 @@ class SharedViewModel(
             runCatching { spotifyImport.resolve(link) }
                 .onSuccess { r ->
                     when (r) {
-                        is Resolved.Song -> loadSharedMediaItem(r.song.id)
+                        is Resolved.Song -> onSharedSongLink(r.song.id)
                         is Resolved.AlbumPage -> open(AlbumDestination(browseId = r.browseId))
                         is Resolved.ArtistPage -> open(ArtistDestination(channelId = r.channelId))
                         Resolved.Import -> open(SpotifyImportDestination(link))
@@ -987,46 +983,16 @@ class SharedViewModel(
         }
     }
 
-    fun loadSharedMediaItem(videoId: String) {
-        viewModelScope.launch {
-            val localSong = songRepository.getSongById(videoId).firstOrNull()
-            if (localSong != null) {
-                val track = localSong.toTrack()
-                mediaPlayerHandler.setQueueData(
-                    QueueData.Data(
-                        listTracks = arrayListOf(track),
-                        firstPlayedTrack = track,
-                        playlistId = "RDAMVM$videoId",
-                        playlistName = getString(Res.string.shared),
-                        playlistType = PlaylistType.RADIO,
-                        continuation = null,
-                    ),
-                )
-                loadMediaItemFromTrack(track, SONG_CLICK)
-            } else {
-                streamRepository.getFullMetadata(videoId).collectLatest { response ->
-                    val track = response.data
-                    when (response) {
-                        is Resource.Success if (track != null) -> {
-                            mediaPlayerHandler.setQueueData(
-                                QueueData.Data(
-                                    listTracks = arrayListOf(track),
-                                    firstPlayedTrack = track,
-                                    playlistId = "RDAMVM$videoId",
-                                    playlistName = getString(Res.string.shared),
-                                    playlistType = PlaylistType.RADIO,
-                                    continuation = null,
-                                ),
-                            )
-                            loadMediaItemFromTrack(track, SONG_CLICK)
-                        }
+    private val sharedLinks: SharedLinkHandler by inject()
 
-                        else -> {
-                            log("Load shared media item error: ${response.message}", LogLevel.WARN)
-                            makeToast("${getString(Res.string.error)}: ${response.message}")
-                        }
-                    }
-                }
+    /** Handles a song link opened in the app according to the saved choice. */
+    fun onSharedSongLink(videoId: String) {
+        viewModelScope.launch {
+            val action = sharedLinks.action()
+            if (action == DataStoreManager.SHARED_LINK_ACTION_ASK) {
+                sharedLinks.ask(videoId)
+            } else {
+                busy(Res.string.opening_link) { sharedLinks.handle(videoId, action) }
             }
         }
     }
@@ -1556,7 +1522,7 @@ data class NowPlayingScreenData(
 private fun String.isCanvasVideoUrl(): Boolean = contains(".mp4") || contains(".m3u8")
 
 private const val NEW_PLAYLIST_WHERE = "new_playlist_where"
-private const val ARTWORK_COLOR = "artwork_color"
+internal const val ARTWORK_COLOR = "artwork_color"
 private const val FLAT_PROGRESS_BAR = "flat_progress_bar"
 private const val COMPACT_NAV_BAR = "compact_nav_bar"
 private const val BOTTOM_BAR_TABS = "bottom_bar_tabs"

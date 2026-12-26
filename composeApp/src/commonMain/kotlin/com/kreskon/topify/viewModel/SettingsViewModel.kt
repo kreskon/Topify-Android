@@ -43,6 +43,11 @@ import com.kreskon.topify.lastfm.LASTFM_CONFIG_KEY
 import com.kreskon.topify.lastfm.LastfmProfile
 import com.kreskon.topify.lastfm.profile
 import com.kreskon.topify.lastfm.ScrobbleConfig
+import com.kreskon.topify.listenbrainz.LISTENBRAINZ_PROBLEM_KEY
+import com.kreskon.topify.listenbrainz.ListenbrainzAuth
+import com.kreskon.topify.listenbrainz.ListenbrainzProblem
+import com.kreskon.topify.listenbrainz.listenbrainzListenCount
+import com.kreskon.topify.listenbrainz.validateListenbrainzToken
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -56,6 +61,15 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.inject
 import com.kreskon.topify.lastfm.isLastfmAvailable
 import org.jetbrains.compose.resources.getString as formatString
+import com.kreskon.topify.domain.utils.BlockedArtist
+import com.kreskon.topify.domain.utils.blockedArtists
+import com.kreskon.topify.domain.utils.unblockArtist
+import com.kreskon.topify.domain.utils.aiAllowed
+import com.kreskon.topify.domain.utils.aiFilterOn
+import com.kreskon.topify.domain.utils.aiMarked
+import com.kreskon.topify.domain.utils.forgetAi
+import com.kreskon.topify.domain.utils.setAiFilter
+import topify.composeapp.generated.resources.unblocked_artist
 import topify.composeapp.generated.resources.Res
 import topify.composeapp.generated.resources.backup_create_failed
 import topify.composeapp.generated.resources.backup_create_success
@@ -485,6 +499,39 @@ class SettingsViewModel(
         viewModelScope.launch { dataStoreManager.putString(LASTFM_CONFIG_KEY, config.toJson()) }
     }
 
+    /** Checks [token] and stores it, then says how it went. */
+    fun connectListenbrainz(
+        token: String,
+        onResult: (ListenbrainzAuth) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val auth = validateListenbrainzToken(token)
+            if (auth is ListenbrainzAuth.Valid) dataStoreManager.setListenbrainzSession(userToken = token, username = auth.username)
+            onResult(auth)
+        }
+    }
+
+    fun logOutListenbrainz() {
+        viewModelScope.launch { dataStoreManager.setListenbrainzSession(userToken = "", username = "") }
+    }
+
+    /** The ListenBrainz account, or empty when signed out. Its settings are Last.fm's, [lastfmConfig]. */
+    val listenbrainzUser: StateFlow<String> =
+        dataStoreManager.listenbrainzUsername.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    /** How many listens the account has, fetched when someone looks at the page. */
+    val listenbrainzListens: StateFlow<Long?> =
+        dataStoreManager.listenbrainzUsername
+            .map { name -> name.takeIf { it.isNotEmpty() }?.let { listenbrainzListenCount(it) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Why ListenBrainz is refusing listens, or null when it isn't. */
+    val listenbrainzProblem: StateFlow<ListenbrainzProblem?> =
+        dataStoreManager
+            .getString(LISTENBRAINZ_PROBLEM_KEY)
+            .map { name -> ListenbrainzProblem.entries.find { it.name == name } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun logOutDiscord() {
         viewModelScope.launch {
             dataStoreManager.setDiscordTokens("", "", 0)
@@ -895,6 +942,30 @@ class SettingsViewModel(
      * the DataStore flow, which emits again on every write. Calling the getter here would only
      * stack a second collector on each toggle.
      */
+    val blockedArtists: StateFlow<List<BlockedArtist>> =
+        dataStoreManager.blockedArtists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val aiFilterOn: StateFlow<Boolean> = dataStoreManager.aiFilterOn().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** The listener's AI corrections, each with whether it marks (true) or clears (false) the artist. */
+    val aiCorrections: StateFlow<List<Pair<BlockedArtist, Boolean>>> =
+        combine(dataStoreManager.aiMarked(), dataStoreManager.aiAllowed()) { marked, allowed -> marked.map { it to true } + allowed.map { it to false } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setAiFilter(on: Boolean) {
+        viewModelScope.launch { dataStoreManager.setAiFilter(on) }
+    }
+
+    fun forgetAi(artist: BlockedArtist) {
+        viewModelScope.launch { dataStoreManager.forgetAi(artist.key) }
+    }
+
+    fun unblockArtist(artist: BlockedArtist) {
+        viewModelScope.launch {
+            if (dataStoreManager.unblockArtist(artist.key)) makeToast(formatString(Res.string.unblocked_artist, artist.name))
+        }
+    }
+
     fun setRadioAudioOnly(audioOnly: Boolean) {
         viewModelScope.launch {
             dataStoreManager.setRadioAudioOnly(audioOnly)
@@ -1180,6 +1251,19 @@ class SettingsViewModel(
     fun setEqualizerType(type: String) {
         viewModelScope.launch {
             dataStoreManager.setEqualizerType(type)
+        }
+    }
+
+    val sharedLinkAction: StateFlow<String> =
+        dataStoreManager.sharedLinkAction.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            DataStoreManager.SHARED_LINK_ACTION_ASK,
+        )
+
+    fun setSharedLinkAction(action: String) {
+        viewModelScope.launch {
+            dataStoreManager.setSharedLinkAction(action)
         }
     }
 

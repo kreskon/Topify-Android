@@ -532,7 +532,7 @@ private fun NowPlayingSongHeader(
         title = state.screenData.nowPlayingTitle,
         artist = state.screenData.artistName,
         liked = state.controllerState.isLiked,
-        onLike = { actions.onUIEvent(UIEvent.ToggleLike) },
+        onLike = state.onLike(actions),
         onMore = actions.onShowMoreSheet,
         onAddToPlaylist = actions.onShowAddToPlaylist,
     )
@@ -702,7 +702,7 @@ private fun CurrentArtwork(
     Box(
         Modifier.fillMaxSize().doubleTapToLike(
             state.controllerState.isLiked,
-            onLike = { actions.onUIEvent(UIEvent.ToggleLike) },
+            onLike = state.onLike(actions),
             onLongPress = actions.onShowMoreSheet,
         ),
         contentAlignment = Alignment.Center,
@@ -802,7 +802,7 @@ private fun TitleRow(
         Column(Modifier.weight(1f)) {
             // Like sits on the title's line, not between title and artist.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TitleWithSuggestedMark(state.suggested, Modifier.weight(1f), size = 16.dp) { weight ->
+                TitleWithSuggestedMark(state.suggested, Modifier.weight(1f), size = 16.dp, ai = state.isAi) { weight ->
                     Text(
                         text = state.screenData.nowPlayingTitle,
                         style = typo().titleLarge,
@@ -811,21 +811,23 @@ private fun TitleRow(
                         modifier = weight.basicMarquee().clickable(onClick = actions.onNavigateToAlbum),
                     )
                 }
-                IconButton(onClick = actions.onShowComments, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        TopifyIcons.Comment,
-                        contentDescription = stringResource(Res.string.comments),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                IconButton(onClick = { actions.onUIEvent(UIEvent.ToggleLike) }, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        if (liked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(28.dp),
-                    )
+                if (!state.controllerState.isLocalSong) {
+                    IconButton(onClick = actions.onShowComments, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            TopifyIcons.Comment,
+                            contentDescription = stringResource(Res.string.comments),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    IconButton(onClick = { actions.onUIEvent(UIEvent.ToggleLike) }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            if (liked) TopifyIcons.Favorite else TopifyIcons.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                 }
             }
             Text(
@@ -878,7 +880,7 @@ internal fun CoverThumb(
                 .clip(shape)
                 .doubleTapToLike(
                     state.controllerState.isLiked,
-                    onLike = { actions.onUIEvent(UIEvent.ToggleLike) },
+                    onLike = state.onLike(actions),
                     onLongPress = actions.onShowMoreSheet,
                 ),
     )

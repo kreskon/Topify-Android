@@ -20,8 +20,15 @@ import topify.composeapp.generated.resources.sleep_timer_turn_off
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.produceState
+import com.kreskon.topify.common.LOCAL_SONG
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.ui.icon.ArrowForwardIos
+import com.kreskon.topify.ui.icon.Block
 import topify.composeapp.generated.resources.go_to_artist
+import topify.composeapp.generated.resources.block_artist
+import topify.composeapp.generated.resources.ai_mark
+import com.kreskon.topify.ui.icon.SmartToy
+import com.kreskon.topify.domain.utils.Ai
 import com.kreskon.topify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -125,6 +132,8 @@ import com.kreskon.topify.domain.utils.toListName
 import com.kreskon.topify.expect.copyToClipboard
 import com.kreskon.topify.expect.shareUrl
 import com.kreskon.topify.extension.greyScale
+import com.kreskon.topify.extension.shimmer
+import com.kreskon.topify.ui.theme.LocalAppColors
 import com.kreskon.topify.ui.icon.AccessAlarm
 import com.kreskon.topify.ui.icon.Add
 import com.kreskon.topify.ui.icon.AddCircleOutline
@@ -255,6 +264,7 @@ import topify.composeapp.generated.resources.sleep_timer
 import topify.composeapp.generated.resources.sleep_timer_end_of_song
 import topify.composeapp.generated.resources.sleep_timer_off
 import topify.composeapp.generated.resources.song_info
+import topify.composeapp.generated.resources.song_info_file
 import topify.composeapp.generated.resources.song_info_likes
 import topify.composeapp.generated.resources.song_info_loudness
 import topify.composeapp.generated.resources.song_info_plays
@@ -311,6 +321,10 @@ fun InfoPlayerBottomSheet(
             val info = screenDataState.songInfoData
             val about =
                 listOfNotNull(
+                    // A music file of the phone's own has nothing but where it is.
+                    songEntity?.videoId?.takeIf { it.isLocalSong() }?.let {
+                        stringResource(Res.string.song_info_file) to it.removePrefix(LOCAL_SONG).removePrefix("/storage/emulated/0/")
+                    },
                     info?.viewCount?.let { stringResource(Res.string.song_info_plays) to "%,d".format(it) },
                     info?.like?.let { stringResource(Res.string.song_info_likes) to "%,d".format(it) },
                     info?.uploadDate?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.song_info_uploaded) to it },
@@ -433,7 +447,7 @@ fun InfoPlayerBottomSheet(
                         }
                     }
 
-                    if (songEntity?.videoId != null) {
+                    if (songEntity?.videoId?.isLocalSong() == false) {
                         SettingGroup(title = null) {
                             Row(
                                 modifier =
@@ -655,9 +669,12 @@ private fun NowPlayingBottomSheetContent(
             onClick = {
                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToPlaylist(it.id))
             },
-            onYTPlaylistClick = {
-                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToYouTubePlaylist(it.browseId))
-            },
+            onYTPlaylistClick =
+                if (uiState.songUIState.videoId.isLocalSong()) {
+                    null
+                } else {
+                    { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToYouTubePlaylist(it.browseId)) }
+                },
             videoId = uiState.songUIState.videoId,
         )
     }
@@ -708,16 +725,14 @@ private fun NowPlayingBottomSheetContent(
                     ) {}
                     Spacer(modifier = Modifier.height(10.dp))
                     val song = uiState.songUIState
+                    // A music file on the phone: every row that is about YouTube Music's song goes.
+                    val local = song.videoId.isLocalSong()
                     val colors = rememberSurfaceDarkColors()
                     SongMenuHeader(
                         thumbnail = song.thumbnails,
                         title = song.title,
-                        subtitle =
-                            listOfNotNull(
-                                song.listArtists.toListName().connectArtists().takeIf { it.isNotBlank() },
-                                song.album?.name?.takeIf { it.isNotBlank() },
-                            ).joinToString(" • "),
-                        liked = song.liked,
+                        subtitle = songMenuSubtitle(song.listArtists.toListName().connectArtists(), song.album?.name),
+                        liked = song.liked.takeUnless { local },
                         onLike = { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.ToggleLike) },
                     )
                     // What the menu is opened for most of the time, one tap each and no row to find:
@@ -759,7 +774,7 @@ private fun NowPlayingBottomSheetContent(
                                 filled = downloaded,
                             ) {
                                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
-                            },
+                            }.takeUnless { local },
                         )
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -776,17 +791,19 @@ private fun NowPlayingBottomSheetContent(
                         QueueItemActions(position = queuePosition, onDone = hideModalBottomSheet)
                     }
                     // Desktop's TrackMenu order from here.
-                    ActionButton(
-                        icon = TopifyIcons.Sensors,
-                        text = Res.string.start_radio,
-                    ) {
-                        viewModel.onUIEvent(
-                            NowPlayingBottomSheetUIEvent.StartRadio(
-                                videoId = song.videoId,
-                                name = "\"${song.title}\" ${runBlocking { getString(Res.string.radio) }}",
-                            ),
-                        )
-                        hideModalBottomSheet()
+                    if (!local) {
+                        ActionButton(
+                            icon = TopifyIcons.Sensors,
+                            text = Res.string.start_radio,
+                        ) {
+                            viewModel.onUIEvent(
+                                NowPlayingBottomSheetUIEvent.StartRadio(
+                                    videoId = song.videoId,
+                                    name = "\"${song.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                                ),
+                            )
+                            hideModalBottomSheet()
+                        }
                     }
                     // One linked artist opens straight away; with several the row opens in place and
                     // lists them under it.
@@ -831,9 +848,25 @@ private fun NowPlayingBottomSheetContent(
                             }
                         }
                     }
+                    // Desktop's: blocks the first credited artist, linked or not (an unlinked byline is
+                    // what this exists for).
+                    val ai = aiFilter()
+                    song.listArtists.firstOrNull()?.takeIf { it.name.isNotBlank() && !local }?.let { first ->
+                        // One the lists missed, while the AI filter is on.
+                        if (ai.on && ai.song(song.listArtists) == Ai.Clean) {
+                            ActionButton(icon = TopifyIcons.SmartToy, text = Res.string.ai_mark, subtitle = first.name) {
+                                viewModel.markAi(first.id, first.name)
+                                hideModalBottomSheet()
+                            }
+                        }
+                        ActionButton(icon = TopifyIcons.Block, text = Res.string.block_artist, subtitle = first.name) {
+                            viewModel.blockArtist(first.id, first.name)
+                            hideModalBottomSheet()
+                        }
+                    }
                     // A track can carry an album id with no title (its row links an album but never
                     // spells the name out): it still opens, just without the name under the row.
-                    song.album?.id?.let { albumId ->
+                    song.album?.id?.takeIf { it.isNotBlank() }?.let { albumId ->
                         ActionButton(
                             icon = TopifyIcons.Album,
                             text = Res.string.go_to_album,
@@ -845,7 +878,7 @@ private fun NowPlayingBottomSheetContent(
                         }
                     }
                     // A YouTube rating: nothing to send it to while signed out.
-                    if (uiState.loggedIn) {
+                    if (uiState.loggedIn && !local) {
                         // Stays open, like desktop's: the thumb filling in is the answer to the tap.
                         ActionButton(
                             icon = if (song.disliked) TopifyIcons.ThumbDown else TopifyIcons.ThumbDownOutlined,
@@ -854,11 +887,13 @@ private fun NowPlayingBottomSheetContent(
                             viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.ToggleDislike)
                         }
                     }
-                    ActionButton(
-                        icon = TopifyIcons.Share,
-                        text = Res.string.share,
-                    ) {
-                        viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share)
+                    if (!local) {
+                        ActionButton(
+                            icon = TopifyIcons.Share,
+                            text = Res.string.share,
+                        ) {
+                            viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share)
+                        }
                     }
                     // The player's own rows.
                     if (setSleepTimerEnable) {
@@ -903,7 +938,7 @@ private fun NowPlayingBottomSheetContent(
                             changePlaybackSpeedPitch = true
                         }
                     }
-                    if (onShowComments != null) {
+                    if (onShowComments != null && !local) {
                         ActionButton(icon = TopifyIcons.Comment, text = Res.string.comments) {
                             hideModalBottomSheet()
                             onShowComments()
@@ -945,15 +980,20 @@ private fun NowPlayingBottomSheetContent(
     }
 }
 
-/** The song at the top of its menu, with Like as a heart at the right instead of a row. */
+/**
+ * The song at the top of its menu, with Like as a heart at the right instead of a row. [loading]
+ * shows a shimmer placeholder; [failed] shows an error icon in place of the cover.
+ */
 @Composable
-private fun SongMenuHeader(
+internal fun SongMenuHeader(
     thumbnail: String?,
     title: String,
     subtitle: String,
     // Null: no heart (a collection's download sheet).
     liked: Boolean?,
     onLike: () -> Unit = {},
+    loading: Boolean = false,
+    failed: Boolean = false,
 ) {
     val colors = rememberSurfaceDarkColors()
     // Flips on the tap; the song's own state catches up once the write lands.
@@ -962,22 +1002,52 @@ private fun SongMenuHeader(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model =
-                ImageRequest
-                    .Builder(LocalPlatformContext.current)
-                    .data(thumbnail)
-                    .diskCachePolicy(CachePolicy.ENABLED)
-                    .diskCacheKey(thumbnail)
-                    .crossfade(550)
-                    .build(),
-            placeholder = rememberHolderPainter(),
-            error = rememberHolderPainter(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(52.dp).clip(rounded(10.dp)),
-        )
+        if (loading || failed) {
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(rounded(10.dp))
+                    .background(LocalAppColors.current.shimmerBackground)
+                    .then(if (loading) Modifier.shimmer() else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (failed) {
+                    Icon(TopifyIcons.Error, contentDescription = null, tint = colors.subtitle, modifier = Modifier.size(24.dp))
+                }
+            }
+        } else {
+            AsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(LocalPlatformContext.current)
+                        .data(thumbnail)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .diskCacheKey(thumbnail)
+                        .crossfade(550)
+                        .build(),
+                placeholder = rememberHolderPainter(),
+                error = rememberHolderPainter(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(52.dp).clip(rounded(10.dp)),
+            )
+        }
         Spacer(Modifier.width(12.dp))
+        if (loading) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0.75f to 16.dp, 0.5f to 14.dp).forEach { (width, height) ->
+                    Box(
+                        Modifier
+                            .fillMaxWidth(width)
+                            .height(height)
+                            .clip(rounded(4.dp))
+                            .background(LocalAppColors.current.shimmerBackground)
+                            .shimmer(),
+                    )
+                }
+            }
+            return@Row
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = title,
@@ -1007,19 +1077,27 @@ private fun SongMenuHeader(
     }
 }
 
-private class QuickAction(
+/** "Artist • Album", leaving out whichever is blank. */
+internal fun songMenuSubtitle(
+    artists: String?,
+    album: String?,
+): String = listOfNotNull(artists?.takeIf { it.isNotBlank() }, album?.takeIf { it.isNotBlank() }).joinToString(" • ")
+
+internal class QuickAction(
     val icon: ImageVector,
     val label: String,
     // Downloaded: the circle fills with the accent, as a done state.
     val filled: Boolean = false,
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 )
 
 /** One of the song menu's big actions: the icon in an accent-tinted circle, the label beside it. */
 @Composable
-private fun QuickTile(
+internal fun QuickTile(
     action: QuickAction,
     modifier: Modifier,
+    maxLines: Int = 1,
 ) {
     val colors = rememberSurfaceDarkColors()
     val accent = MaterialTheme.colorScheme.primary
@@ -1028,7 +1106,7 @@ private fun QuickTile(
             .height(56.dp)
             .clip(rounded(16.dp))
             .background(colors.content.copy(alpha = 0.06f))
-            .clickable(onClick = action.onClick)
+            .then(if (action.enabled) Modifier.clickable(onClick = action.onClick) else Modifier.greyScale())
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1047,8 +1125,8 @@ private fun QuickTile(
         Text(
             action.label,
             style = typo().labelSmall,
-            color = colors.content,
-            maxLines = 1,
+            color = if (action.enabled) colors.content else colors.disabled,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -2027,7 +2105,7 @@ fun LocalPlaylistBottomSheet(
 }
 
 /**
- * An artist card's menu, desktop's card rows that Android has: radio, follow, share. A null action
+ * An artist card's menu, desktop's card rows that Android has: radio, follow, share, block. A null action
  * greys its row out, so the sheet keeps its size while the artist loads.
  */
 @Composable
@@ -2037,6 +2115,9 @@ fun ArtistBottomSheet(
     onStartRadio: (() -> Unit)?,
     onFollow: (() -> Unit)?,
     shareLink: String,
+    onBlock: (() -> Unit)? = null,
+    // Only while the AI filter is on and the artist isn't already AI.
+    onMarkAi: (() -> Unit)? = null,
 ) {
     MenuSheet(onDismiss) { run ->
         ActionButton(icon = TopifyIcons.Sensors, text = Res.string.start_radio, enable = onStartRadio != null) {
@@ -2049,6 +2130,8 @@ fun ArtistBottomSheet(
         ) { onFollow?.let(run) }
         val shareTitle = stringResource(Res.string.share)
         ActionButton(icon = TopifyIcons.Share, text = Res.string.share) { shareUrl(shareTitle, shareLink) }
+        onMarkAi?.let { ActionButton(icon = TopifyIcons.SmartToy, text = Res.string.ai_mark) { run(it) } }
+        ActionButton(icon = TopifyIcons.Block, text = Res.string.block_artist, enable = onBlock != null) { onBlock?.let(run) }
     }
 }
 

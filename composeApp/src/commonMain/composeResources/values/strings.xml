@@ -453,6 +453,13 @@
     <string name="sticky_shuffle_hint">Leave off and shuffle applies only to what's playing: opening an album or playlist afterwards plays it in order.</string>
     <string name="shuffle_whole_queue">Shuffle the whole queue</string>
     <string name="shuffle_whole_queue_hint">Shuffle mixes the songs you added with Add to queue in with the playlist. Leave off and they play after it, in the order you added them. Play next always plays next.</string>
+    <string name="open_song_links">Opening song links</string>
+    <string name="open_song_links_info">What to do with a song link while something is playing</string>
+    <string name="shared_link_ask">Ask every time</string>
+    <string name="play_now">Play now</string>
+    <string name="remember_my_choice">Remember my choice</string>
+    <string name="could_not_load_song_info">Couldn't load song info</string>
+    <string name="opening_link">Opening link</string>
     <string name="continue_playing">Continue Playing</string>
     <string name="playback_speed_pitch"><![CDATA[Playback speed & pitch]]></string>
     <string name="playback_speed_pitch_disabled"><![CDATA[Playback speed & pitch (disabled when crossfade is enabled)]]></string>
@@ -634,6 +641,24 @@
     <string name="lastfm_rule_no_change">No change</string>
     <string name="lastfm_remove">Remove</string>
     <string name="lastfm_login_failed">Could not log in to Last.fm. Please try again.</string>
+    <string name="listenbrainz_connect">Connect ListenBrainz</string>
+    <string name="listenbrainz_connect_hint">Paste your user token here. You can copy it from your ListenBrainz settings page.</string>
+    <string name="listenbrainz_open_settings">Open ListenBrainz settings</string>
+    <string name="listenbrainz_user_token">User token</string>
+    <string name="listenbrainz_token_invalid">ListenBrainz doesn't know this token. Copy it again in full.</string>
+    <string name="listenbrainz_unreachable">Could not reach ListenBrainz. Check your connection and try again.</string>
+    <string name="listenbrainz_scrobbling_as">Scrobbling to ListenBrainz as %1$s</string>
+    <string name="listenbrainz_listens">Listens: %1$s</string>
+    <string name="listenbrainz_problem_email">Not scrobbling: verify your MetaBrainz email so ListenBrainz accepts your listens.</string>
+    <string name="listenbrainz_problem_rejected">Not scrobbling: ListenBrainz no longer accepts this token. Log out, then connect with a new one.</string>
+    <string name="log_out_from_listenbrainz">Log out from ListenBrainz</string>
+    <string name="listenbrainz_gets">ListenBrainz gets</string>
+    <string name="listenbrainz_status_disconnected">Connect ListenBrainz to scrobble</string>
+    <string name="listenbrainz_now_playing_hint">Tells ListenBrainz what is playing as each track starts.</string>
+    <string name="listenbrainz_timing_hint">Whichever comes first. ListenBrainz's own rule is half the track or 4 minutes. Tracks under 30 seconds never count.</string>
+    <string name="listenbrainz_timing_reset">Use ListenBrainz's rule</string>
+    <string name="listenbrainz_strict_hint">Also sends "A &amp; B" as A. Leave off if you listen to joint acts.</string>
+    <string name="scrobble_shared_hint">Last.fm and ListenBrainz share the settings on this page.</string>
     <string name="youtube_liked_music">YouTube Liked Music</string>
     <string name="keep_your_youtube_playlist_offline">Keep YouTube playlists offline</string>
     <string name="keep_your_youtube_playlist_offline_description">Save a copy of your YouTube playlists on this phone, so they still open without a connection.</string>
@@ -730,7 +755,7 @@
     <string name="settings_playback_hint">Quality, equalizer, crossfade</string>
     <string name="settings_lyrics_hint">Sources, style, romanization, offset</string>
     <string name="settings_integrations">Integrations</string>
-    <string name="settings_integrations_hint">Discord, Last.fm</string>
+    <string name="settings_integrations_hint">Discord, Last.fm, ListenBrainz</string>
     <string name="settings_data">Data</string>
     <string name="settings_data_hint">Downloads, cache, history, backup</string>
     <string name="settings_downloads">Downloads</string>
@@ -824,6 +849,7 @@
     <string name="ltd_camera_none">This device has no camera. Type the code instead.</string>
     <string name="ltd_camera_failed">The camera couldn’t start. Another app may be using it.</string>
     <string name="song_info">Song info</string>
+    <string name="song_info_file">File</string>
     <string name="song_info_plays">Plays</string>
     <string name="song_info_likes">Likes</string>
     <string name="song_info_uploaded">Uploaded</string>
@@ -1132,6 +1158,34 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="go_to_artist">Go to artist</string>
+    <string name="block_artist">Block artist</string>
+    <string name="blocked_artist">Blocked %1$s</string>
+    <string name="unblocked_artist">Unblocked %1$s</string>
+    <string name="blocked_artists">Blocked artists</string>
+    <string name="blocked_artists_hint">Blocked artists are left out of radio, autoplay and recommendations. Playlists and albums you open still play everything in them.</string>
+    <string name="blocked_artists_empty">Nobody blocked yet. Use Block artist in a song’s menu or on an artist’s page.</string>
+    <string name="unblock">Unblock</string>
+    <!-- Hide AI-generated music, desktop Topify's wording -->
+    <string name="ai_mark">Mark as AI</string>
+    <string name="ai_marked_toast">Marked %1$s as AI</string>
+    <string name="ai_shows_again">%1$s shows again</string>
+    <plurals name="ai_hidden">
+        <item quantity="one">%1$d song from an AI artist hidden</item>
+        <item quantity="other">%1$d songs from AI artists hidden</item>
+    </plurals>
+    <string name="ai_show">Show</string>
+    <string name="ai_banner">Community lists name this artist as AI-generated music. Their songs stay out of Home, radio and mixes.</string>
+    <string name="ai_banner_own">You marked this artist as AI. Their songs stay out of Home, radio and mixes.</string>
+    <string name="ai_not_ai">Not AI</string>
+    <string name="ai_report">Report a mistake</string>
+    <string name="ai_report_to_aislist">Report to AiSList</string>
+    <string name="hide_ai">Hide AI-generated music</string>
+    <string name="hide_ai_hint">Keeps AI artists out of recommendations and search. Your library only marks them.</string>
+    <string name="ai_status">%1$s artists listed, updated %2$s</string>
+    <string name="ai_status_empty">Lists not downloaded yet</string>
+    <string name="ai_licence_aislist">Channel list by AiSList, CC BY-NC 4.0</string>
+    <string name="ai_licence_soundproof">Artist list by SoundProof, ODbL 1.0, including Soul Over AI under CC BY 4.0</string>
+    <string name="ai_marked_label">Marked as AI</string>
     <!-- YouTube account menu and sign-in, desktop Topify's wording -->
     <string name="sign_in">Sign in</string>
     <string name="sign_in_hint">Sign in with your Google account to reach your YouTube Music library and playlists.</string>
@@ -1292,4 +1346,13 @@
     <string name="spotify_import_error_not_found">Couldn't find that on YouTube Music.</string>
     <string name="spotify_import_error_signed_out">Your YouTube Music sign-in expired. Sign in again and try again.</string>
     <string name="spotify_import_error_cooldown">YouTube Music asked Topify to slow down, so imports are paused until %1$s. Everything found so far is saved.</string>
+    <string name="local_music">Local music</string>
+    <string name="local_music_ask_title">Your own music files</string>
+    <string name="local_music_ask_hint">Topify can play the music files already on this phone. It needs your permission to find them, and they never leave this phone.</string>
+    <string name="local_music_allow">Allow access to music</string>
+    <string name="empty_local_title">No music files here</string>
+    <string name="empty_local_hint">Songs you copy to this phone show up on this page. The ones you download in Topify are in Downloads.</string>
+    <string name="various_artists">Various artists</string>
+    <string name="local_song_unplayable">Can't play %1$s. The file is gone, or this phone can't play its format.</string>
+    <string name="local_song_stays_here">Music files on this phone only play on this phone.</string>
 </resources>

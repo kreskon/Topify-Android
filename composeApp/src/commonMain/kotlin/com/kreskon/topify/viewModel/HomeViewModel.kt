@@ -4,6 +4,11 @@ import androidx.lifecycle.viewModelScope
 import com.kreskon.topify.common.SELECTED_LANGUAGE
 import com.kreskon.topify.common.SUPPORTED_LANGUAGE
 import com.kreskon.topify.domain.data.entities.SongEntity
+import com.kreskon.topify.domain.utils.BlockList
+import com.kreskon.topify.domain.utils.AiFilter
+import kotlinx.coroutines.flow.filterNotNull
+import com.kreskon.topify.domain.utils.blockedArtists
+import com.kreskon.topify.domain.utils.withoutBlockedCards
 import com.kreskon.topify.domain.data.model.home.HomeItem
 import com.kreskon.topify.domain.data.model.library.LibraryOverview
 import com.kreskon.topify.domain.manager.DataStoreManager
@@ -24,6 +29,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -104,6 +110,13 @@ class HomeViewModel(
 
     init {
         homeJob = Job()
+        // A block or Mark as AI from a menu on Home (or the AI lists arriving) takes the artist off
+        // the shelves on screen too, no refetch.
+        viewModelScope.launch {
+            combine(dataStoreManager.blockedArtists().distinctUntilChanged(), AiFilter.list.filterNotNull(), ::BlockList)
+                .drop(1)
+                .collect { blocks -> _homeItemList.update { it.withoutBlockedCards(blocks) } }
+        }
         // One trigger for everything that changes what Home shows: region, language, the YouTube
         // session and the mood chip. Four collectors used to start a full reload each at launch.
         // The short debounce also lets a new sign-in reach the scraper before the reload asks.

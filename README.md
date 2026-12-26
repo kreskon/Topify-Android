@@ -74,7 +74,7 @@ fonts. Three player styles, and a Home you arrange around your Shortcuts.
 
 ### Connected
 
-Last.fm scrobbling with a live look at what each play sends, and Discord Rich Presence with a card
+Last.fm and ListenBrainz scrobbling with a live look at what each play sends, and Discord Rich Presence with a card
 you change by tapping it.
 
 </td>
@@ -134,12 +134,14 @@ and shifts every line to make up for Bluetooth delay.
 
 ## Scrobbling & Discord
 
-Both live in **Settings ▸ Integrations**.
+All three live in **Settings ▸ Integrations**.
 
 - **Last.fm**: tap **Connect Last.fm** and approve Topify in your browser. Tracks scrobble at the halfway
   point or after four minutes, Last.fm's own rule, unless you move the sliders. A Now scrobbling card puts
   YouTube's title next to what Last.fm gets, and rules, ready-made or your own, clean titles up before
   they're sent.
+- **ListenBrainz**: copy the user token from your [ListenBrainz settings](https://listenbrainz.org/settings/)
+  and paste it in. The timing, the rules and the scrobble switch are the ones Last.fm uses.
 - **Discord**: tap **Sign in with Discord** and approve in your browser. Topify only gets to set what you're
   listening to. The card at the top of the page is a live preview: tap any part of it to change what it
   shows. It goes away when you pause, unless you ask it to stay.

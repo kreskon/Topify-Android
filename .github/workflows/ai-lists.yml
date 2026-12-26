@@ -1,0 +1,53 @@
+name: AI lists
+
+# Rebuilds the two lists behind "Hide AI-generated music" (scripts/ai-lists.mjs) and publishes them
+# on the `ai-lists` branch, where the app reads them. The branch holds one commit, replaced each day.
+# A source that is down, or that moved too much for one day, fails the run and leaves the old lists.
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # push the ai-lists branch
+
+concurrency:
+  group: ai-lists
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build and publish
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          node --test scripts/ai-lists.test.mjs
+          old=$(mktemp -d) out=$(mktemp -d)
+          if git ls-remote --exit-code origin refs/heads/ai-lists >/dev/null; then
+            git fetch --depth=1 origin ai-lists
+            for f in channels.bin names.bin; do git cat-file blob "FETCH_HEAD:$f" >"$old/$f"; done
+          fi
+          node scripts/ai-lists.mjs "$out" "$old"
+          cat >"$out/README.md" <<'MD'
+          # Lists for "Hide AI-generated music"
+
+          Built daily by `scripts/ai-lists.mjs` on the default branch; the format is described there.
+
+          - `channels.bin`: channel ids from [AiSList](https://github.com/Override92/AiSList), hashed. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+          - `names.bin`: verified AI artists from [SoundProof](https://github.com/NuclearBlox/SoundProof-Dumps), hashed. [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), partly from [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+          MD
+          git switch --orphan ai-lists-build
+          cp "$out"/* .
+          git add README.md channels.bin names.bin
+          git commit -qm "chore: rebuild the AI lists"
+          git push --force origin HEAD:refs/heads/ai-lists

@@ -37,8 +37,19 @@ import multiplatform.network.cmptoast.ToastGravity
 import multiplatform.network.cmptoast.showToast
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.component.inject
+import com.kreskon.topify.domain.manager.DataStoreManager
+import com.kreskon.topify.domain.utils.BlockedArtist
+import com.kreskon.topify.domain.utils.blockArtist
+import com.kreskon.topify.domain.utils.blockList
+import com.kreskon.topify.domain.utils.BlockList
+import com.kreskon.topify.domain.utils.allowAi
+import com.kreskon.topify.domain.utils.markAi
+import topify.composeapp.generated.resources.ai_marked_toast
+import topify.composeapp.generated.resources.ai_shows_again
 import topify.composeapp.generated.resources.Res
+import topify.composeapp.generated.resources.blocked_artist
 import topify.composeapp.generated.resources.error
 import topify.composeapp.generated.resources.loading
 import topify.composeapp.generated.resources.starting_radio
@@ -138,6 +149,57 @@ abstract class BaseViewModel :
     /** This flow, with the pill above the mini player saying [label] until it ends. */
     protected fun <T> Flow<T>.busy(label: StringResource): Flow<T> =
         onStart { waits.update { it + label } }.onCompletion { waits.update { it - label } }
+
+    /**
+     * Block artist: left out of what Topify picks from now on, their upcoming songs out of the
+     * queue, and the song playing skipped if it's theirs.
+     */
+    fun blockArtist(
+        id: String?,
+        name: String,
+    ) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val store = get<DataStoreManager>()
+        viewModelScope.launch {
+            store.blockArtist(BlockedArtist(id?.takeIf { it.isNotBlank() }, clean))
+            mediaPlayerHandler.purgeBlocked(store.blockList())
+            makeToast(org.jetbrains.compose.resources.getString(Res.string.blocked_artist, clean))
+        }
+    }
+
+    /**
+     * Mark as AI (offered while the AI filter is on): hidden from what Topify picks, and their
+     * upcoming songs out of the queue, skipping the one playing if it's theirs, like a block.
+     */
+    fun markAi(
+        id: String?,
+        name: String,
+    ) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val channel = id?.takeIf { it.isNotBlank() }
+        val store = get<DataStoreManager>()
+        viewModelScope.launch {
+            store.markAi(BlockedArtist(channel, clean))
+            // By channel id only: a name would take another artist of the same name with it, so a
+            // row that links no channel leaves the queue alone.
+            channel?.let { mediaPlayerHandler.purgeBlocked(BlockList(listOf(BlockedArtist(it, "")))) }
+            makeToast(org.jetbrains.compose.resources.getString(Res.string.ai_marked_toast, clean))
+        }
+    }
+
+    /** Not AI, from an AI artist's page: beats every list for them. */
+    fun allowAi(
+        id: String?,
+        name: String,
+    ) {
+        val store = get<DataStoreManager>()
+        viewModelScope.launch {
+            store.allowAi(BlockedArtist(id?.takeIf { it.isNotBlank() }, name.trim()))
+            makeToast(org.jetbrains.compose.resources.getString(Res.string.ai_shows_again, name.trim()))
+        }
+    }
 
     fun makeToast(message: String?) {
         showToast(

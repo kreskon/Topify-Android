@@ -1,5 +1,6 @@
 package com.kreskon.topify.domain.extension
 
+import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.common.MERGING_DATA_TYPE
 import com.kreskon.topify.domain.data.entities.SongEntity
 import com.kreskon.topify.domain.data.model.browse.album.Track
@@ -69,7 +70,7 @@ fun GenericMediaItem.toSongEntity(): SongEntity =
     )
 
 fun SongEntity.toGenericMediaItem(): GenericMediaItem {
-    val isSong = (this.thumbnails?.contains("w544") == true && this.thumbnails.contains("h544"))
+    val isSong = videoId.isLocalSong() || (this.thumbnails?.contains("w544") == true && this.thumbnails.contains("h544"))
     return GenericMediaItem(
         mediaId = this.videoId,
         uri = this.videoId,
