@@ -93,6 +93,7 @@ import com.kreskon.topify.common.DownloadTwins
 import com.kreskon.topify.media3.service.mediasourcefactory.DroppedVideos
 import com.kreskon.topify.media3.service.mediasourcefactory.VideoDroppedException
 import com.kreskon.topify.media3.service.mediasourcefactory.hasAudioOf
+import com.kreskon.topify.domain.data.player.StreamSilentException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -420,6 +421,8 @@ private fun provideResolvingDataSourceFactory(
         if (!resolved) {
             if (videoOfDownload) dropVideo()
             PlaybackRefusals.reasonFor(videoId)?.let { throw StreamRefusedException(videoId, it) }
+            // Only at a song's start, where the queue can still move on: one already playing waits.
+            if (dataSpec.position == 0L && UnreachableStreams.isSilent(videoId)) throw StreamSilentException(videoId)
             if (videoId in UnreachableStreams) throw StreamUnreachableException(videoId)
             Logger.e("Stream", "Failed to resolve stream URL for $mediaId")
             throw java.io.IOException("Failed to resolve stream URL for $mediaId")

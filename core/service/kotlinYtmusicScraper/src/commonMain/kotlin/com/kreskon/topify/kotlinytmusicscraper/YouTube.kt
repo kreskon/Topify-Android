@@ -92,6 +92,7 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.getSuggestionSongItems
 import com.kreskon.topify.kotlinytmusicscraper.parser.hasReloadParams
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseCollaborationInviteResponse
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.domain.data.player.StreamSilentException
 import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlHandler
 import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlParser
 import io.ktor.client.call.body
@@ -1643,7 +1644,9 @@ class YouTube {
         // mobile data a timed-out probe of WEB_REMIX's stream left the anonymous fallbacks' bot
         // check as the verdict, and that paused every download.
         if (probeUnanswered && !streamRefused) {
-            throw lastError ?: java.io.IOException("No answer from googlevideo for $videoId")
+            // A lookup the network cut short says the network is going. With every client heard, only
+            // the audio servers are silent.
+            throw lastError?.takeIf { it is java.io.IOException } ?: StreamSilentException(videoId)
         }
         // Some networks get every file URL cut off after its first MiB, from every client, while the
         // same audio streams whole as HLS segments (#802).

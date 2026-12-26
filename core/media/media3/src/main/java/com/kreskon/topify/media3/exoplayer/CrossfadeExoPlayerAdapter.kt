@@ -60,6 +60,7 @@ import com.kreskon.topify.media3.service.mediasourcefactory.DroppedVideos
 import com.kreskon.topify.common.MERGING_DATA_TYPE
 import com.kreskon.topify.media3.audio.LoudnessAudioProcessor
 import com.kreskon.topify.media3.audio.loudnessGain
+import com.kreskon.topify.media3.service.mediasourcefactory.isStreamSilent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -1779,6 +1780,7 @@ internal class CrossfadeExoPlayerAdapter(
                 errorCodeName = error.errorCodeName,
                 message = error.message,
                 refusal = error.refusalReason(),
+                streamSilent = error.isStreamSilent(),
             )
         // Media3's OkHttpDataSource folds every OkHttp failure (DNS, TLS, refused, timeout, EMFILE)
         // into ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, so the code alone says nothing: log the

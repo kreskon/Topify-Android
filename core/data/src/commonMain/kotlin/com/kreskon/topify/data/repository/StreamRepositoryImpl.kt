@@ -27,6 +27,7 @@ import com.kreskon.topify.kotlinytmusicscraper.models.response.PlayerResponse
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.domain.data.player.HlsAudioFallbacks
 import com.kreskon.topify.kotlinytmusicscraper.isHlsAudioFallback
+import com.kreskon.topify.domain.data.player.StreamSilentException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -253,7 +254,11 @@ internal class StreamRepositoryImpl(
                     }
                 }.onFailure {
                     // Nothing came back (DNS, a dead socket, a timeout): the network's fault, not the song's.
-                    if (it is java.io.IOException) UnreachableStreams.mark(videoId) else UnreachableStreams.clear(videoId)
+                    when (it) {
+                        is StreamSilentException -> UnreachableStreams.markSilent(videoId)
+                        is java.io.IOException -> UnreachableStreams.mark(videoId)
+                        else -> UnreachableStreams.clear(videoId)
+                    }
                     if (it is PlayerRefusedException) {
                         PlaybackRefusals.record(videoId, it.reason ?: it.status)
                         if (it.isBotCheck) PlaybackRefusals.block(it.reason ?: it.status)

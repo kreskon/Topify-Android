@@ -99,6 +99,7 @@ import com.kreskon.topify.discord.discordAccessToken
 import com.kreskon.topify.discord.pickAvatar
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.lastfm.ScrobbleTrack
+import com.kreskon.topify.domain.data.player.UnreachableStreams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -2040,14 +2041,21 @@ internal class MediaServiceHandlerImpl(
                 Logger.e("Player Error", "onPlayerError (${error.errorCode}): ${error.message}")
                 pushPlayerError(error)
                 // YouTube refused this song (taken down, region locked), or it is a file on the phone that
-                // is gone or can't be decoded: skip it like desktop does.
+                // is gone or can't be decoded, or its audio server is silent and the song before it
+                // played (a second silent song in a row is an outage): skip it like desktop does. A
+                // silent song that was only loaded, not played (a restored queue), keeps its place.
                 // Not on a bot check, which refuses every song (it is what blocked holds); not past the
                 // last track, where repeat-all would spin on a queue that never plays; not as a room
                 // guest, whose host decides what plays.
                 val refusal = error.refusal
                 val skipped = q.items.getOrNull(q.current)
                 val badFile = skipped?.takeIf { it.videoId.isLocalSong() }?.let { ToastType.LocalSongUnplayable(it.title) }
-                val skipToast = badFile ?: refusal?.takeIf { it != PlaybackRefusals.blocked.value }?.let { ToastType.PlaybackSkipped(skipped?.title.orEmpty(), it) }
+                val silent =
+                    skipped
+                        ?.takeIf { error.streamSilent && player.playWhenReady && UnreachableStreams.isOnlySilent(it.videoId) }
+                        ?.let { ToastType.SilentStreamSkipped(it.title) }
+                val skipToast =
+                    badFile ?: silent ?: refusal?.takeIf { it != PlaybackRefusals.blocked.value }?.let { ToastType.PlaybackSkipped(skipped?.title.orEmpty(), it) }
                 if (skipToast != null && !followingRoom && skipped != null && q.current + 1 < q.items.size) {
                     Logger.w("Player Error", "Skipping ${skipped.videoId}: ${refusal ?: error.errorCodeName}")
                     if (isAppInForeground()) showToast(skipToast)
@@ -2055,7 +2063,12 @@ internal class MediaServiceHandlerImpl(
                     return
                 }
                 if (isAppInForeground()) {
-                    showToast(badFile ?: error.refusal?.let(ToastType::PlaybackRefused) ?: ToastType.PlayerError(error.errorCodeName))
+                    showToast(
+                        badFile
+                            ?: ToastType.AudioServersSilent.takeIf { error.streamSilent }
+                            ?: error.refusal?.let(ToastType::PlaybackRefused)
+                            ?: ToastType.PlayerError(error.errorCodeName),
+                    )
                 } else {
                     Logger.d("Player Error", "App is not in foreground, skipping toast")
                 }
