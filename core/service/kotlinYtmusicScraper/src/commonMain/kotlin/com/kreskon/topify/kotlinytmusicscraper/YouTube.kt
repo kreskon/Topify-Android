@@ -29,7 +29,6 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.LibraryPage
 import com.kreskon.topify.kotlinytmusicscraper.parser.HistoryShelf
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseHistory
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseLibraryPage
-import com.kreskon.topify.kotlinytmusicscraper.models.SearchSuggestions
 import com.kreskon.topify.kotlinytmusicscraper.models.SectionListRenderer
 import com.kreskon.topify.kotlinytmusicscraper.models.SongInfo
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
@@ -77,7 +76,6 @@ import com.kreskon.topify.kotlinytmusicscraper.pages.PlaylistPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.RelatedPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.SearchPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.SearchResult
-import com.kreskon.topify.kotlinytmusicscraper.pages.SearchSuggestionPage
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistContinuationToTrackWithSetVideoId
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistContinuationToTracks
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistToTrack
@@ -2074,30 +2072,7 @@ class YouTube {
 
     suspend fun getYTMusicSearchSuggestions(query: String) =
         runCatching {
-            val response = ytMusic.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>()
-            SearchSuggestions(
-                queries =
-                    response.contents
-                        ?.getOrNull(0)
-                        ?.searchSuggestionsSectionRenderer
-                        ?.contents
-                        ?.mapNotNull { content ->
-                            content.searchSuggestionRenderer
-                                ?.suggestion
-                                ?.runs
-                                ?.joinToString(separator = "") { it.text }
-                        }.orEmpty(),
-                recommendedItems =
-                    response.contents
-                        ?.getOrNull(1)
-                        ?.searchSuggestionsSectionRenderer
-                        ?.contents
-                        ?.mapNotNull {
-                            it.musicResponsiveListItemRenderer?.let { renderer ->
-                                SearchSuggestionPage.fromMusicResponsiveListItemRenderer(renderer)
-                            }
-                        }.orEmpty(),
-            )
+            ytMusic.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>().toSearchSuggestions()
         }
 
     suspend fun scrapeYouTube(videoId: String) =
