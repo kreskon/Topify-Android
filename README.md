@@ -167,6 +167,14 @@ Release builds sign with your own key: point `topify.signing` in `local.properti
 holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. The version lives in
 `gradle/libs.versions.toml`, see [docs/VERSIONING.md](docs/VERSIONING.md).
 
+## Plans & community
+
+[What is agreed on](https://github.com/kreskon/Topify-Android/issues?q=is%3Aopen+label%3Aaccepted) will be
+built. Bugs and ideas go to [Issues](https://github.com/kreskon/Topify-Android/issues/new/choose); a thumbs
+up on one that is already there counts. You get a comment when a release has what you reported.
+
+Most strings are shared with Limusic: translate them on [its Weblate](https://hosted.weblate.org/projects/limusic/).
+
 ## How it works
 
 - A Kotlin client, grown from SimpMusic's, speaks YouTube's InnerTube API. Streams resolve the way the
