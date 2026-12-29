@@ -38,6 +38,7 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.CollaborationRefusedExcept
 import com.kreskon.topify.kotlinytmusicscraper.parser.getPlaylistContinuation
 import com.kreskon.topify.kotlinytmusicscraper.parser.getPlaylistRadioEndpoint
 import com.kreskon.topify.kotlinytmusicscraper.parser.getPlaylistShuffleEndpoint
+import com.kreskon.topify.kotlinytmusicscraper.parser.getSuggestionsToken
 import com.kreskon.topify.kotlinytmusicscraper.parser.params
 import com.kreskon.topify.kotlinytmusicscraper.parser.playlistSortMenu
 import com.kreskon.topify.logger.Logger
@@ -631,6 +632,7 @@ internal class PlaylistRepositoryImpl(
                                                 radioEndpoint = radioEndpoint?.toYouTubeWatchEndpoint(),
                                                 privacy = privacy ?: playlist.privacy,
                                                 owned = editableHeader != null || localCollab,
+                                                suggestionsToken = result.getSuggestionsToken().takeIf { editableHeader != null || localCollab },
                                                 saved = saved,
                                                 sortMenu = shelf?.header?.playlistSortMenu(),
                                                 collaborative = playlist.collaborative || localCollab,

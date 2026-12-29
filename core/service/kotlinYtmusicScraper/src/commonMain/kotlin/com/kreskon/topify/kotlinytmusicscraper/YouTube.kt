@@ -87,9 +87,6 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.getPlaylistContinuation
 import com.kreskon.topify.kotlinytmusicscraper.parser.CollaborationInviteResult
 import com.kreskon.topify.kotlinytmusicscraper.parser.CollaborationRefusedException
 import com.kreskon.topify.kotlinytmusicscraper.parser.editAction
-import com.kreskon.topify.kotlinytmusicscraper.parser.getReloadParams
-import com.kreskon.topify.kotlinytmusicscraper.parser.getSuggestionSongItems
-import com.kreskon.topify.kotlinytmusicscraper.parser.hasReloadParams
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseCollaborationInviteResponse
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.domain.data.player.StreamSilentException
@@ -764,34 +761,6 @@ class YouTube {
             }
 
             return@runCatching listPair
-        }
-
-    suspend fun getSuggestionsTrackForPlaylist(playlistId: String): Result<Pair<String?, List<SongItem>?>?> =
-        runCatching {
-            val initialResponse =
-                ytMusic
-                    .playlist(
-                        if (playlistId.startsWith("VL")) playlistId else "VL$playlistId",
-                    ).body<BrowseResponse>()
-            var continuation = initialResponse.getPlaylistContinuation()
-            Logger.d(TAG, "YouTube: getSuggestionsTrackForPlaylist: $continuation")
-            while (continuation != null) {
-                val continuationResponse =
-                    ytMusic
-                        .browse(
-                            client = WEB_REMIX,
-                            setLogin = true,
-                            params = "wAEB",
-                            continuation = continuation,
-                        ).body<BrowseResponse>()
-                Logger.d(TAG, "YouTube: getSuggestionsTrackForPlaylist: ${continuationResponse.getReloadParams()}")
-                if (continuationResponse.hasReloadParams()) {
-                    return@runCatching Pair(continuationResponse.getReloadParams(), continuationResponse.getSuggestionSongItems())
-                } else {
-                    continuation = continuationResponse.getContinuePlaylistContinuation()
-                }
-            }
-            return@runCatching null
         }
 
     suspend fun getPlaylistFullTracks(playlistId: String): Result<List<SongItem>> =
