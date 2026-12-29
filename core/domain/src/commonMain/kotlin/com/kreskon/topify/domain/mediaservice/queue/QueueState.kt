@@ -92,9 +92,13 @@ class QueueState {
     /**
      * Set this queue aside so Previous can come back to it. Takes [items], [shuffleOrig] and
      * [dynamic] rather than copying them: only a caller that replaces them right after may call
-     * this, and anything that reads them (sticky shuffle) reads them first.
+     * this, and anything that reads them (sticky shuffle) reads them first. [cleared] when its
+     * playing track plays on in the queue that follows.
      */
-    fun keepContext(positionMs: Long) {
+    fun keepContext(
+        positionMs: Long,
+        cleared: Boolean = false,
+    ) {
         if (items.isEmpty()) return
         prev =
             PrevContext(
@@ -108,6 +112,7 @@ class QueueState {
                 radio = radio,
                 positionMs = positionMs,
                 played = played,
+                cleared = cleared,
             )
         items = mutableListOf()
         played = HashSet()
@@ -151,6 +156,8 @@ class PrevContext(
     val radio: Boolean,
     val positionMs: Long,
     val played: MutableSet<String>,
+    /** Clear queue took it down around the track playing, which goes on when this comes back. */
+    val cleared: Boolean,
 )
 
 /** Desktop's queue settings, as DataStore string keys holding "true" or "false" (default off). */
@@ -453,7 +460,7 @@ fun QueueState.clearAround(positionMs: Long): Boolean {
     if (items.size < 2) return false
     val playing = items[current].unmarked()
     val wasShuffled = shuffled
-    keepContext(positionMs)
+    keepContext(positionMs, cleared = true)
     items = mutableListOf(playing)
     current = 0
     epoch++
@@ -686,8 +693,7 @@ fun radioSeedFor(sourceId: String?): String? {
  */
 fun QueueState.prevTrackTitle(): String? {
     val p = prev?.takeIf { current == 0 } ?: return null
-    val track = p.items[p.current]
-    return p.sourceName?.takeIf { items.firstOrNull()?.videoId == track.videoId } ?: track.title
+    return p.sourceName?.takeIf { p.cleared } ?: p.items[p.current].title
 }
 
 /** Drop played rows beyond [keep] from the front. Returns how many went. */
