@@ -84,6 +84,7 @@ class QueueState {
 
     /** Move the play pointer within this queue. Past the head, Previous has a track of its own. */
     fun seekTo(index: Int) {
+        items.getOrNull(current)?.let { played.add(it.videoId) }
         current = index
         items.getOrNull(index)?.let { played.add(it.videoId) }
         if (index > 0) prev = null
@@ -520,7 +521,7 @@ fun QueueState.setShuffle(
     when {
         cur == ShuffleMode.Off -> {
             shuffleOrig = items.toMutableList()
-            if (!radio) liftUnplayed()
+            if (!radio) liftUnplayed(whole)
             shuffleUpcoming(items, current, whole)
         }
         next == ShuffleMode.Off -> {
@@ -554,10 +555,14 @@ fun QueueState.setShuffle(
  * Move the rows above the pointer that never played in this queue ([QueueState.played]) to the end
  * of what is left of the playlist, so the shuffle that follows mixes them in (upstream #77). A
  * radio's rows above the pointer are its history whether heard or not, and autoplay's filler and
- * suggestions only ever sit ahead.
+ * suggestions only ever sit ahead. A manual add stays where the user put it.
  */
-private fun QueueState.liftUnplayed() {
-    val unheard = { t: Track -> t.videoId !in played && !t.autoplay && !t.suggested }
+private fun QueueState.liftUnplayed(whole: Boolean) {
+    val playing = items[current].videoId
+    // By either version: a row may have been swapped for its other one since it played.
+    val unheard = { t: Track ->
+        takesSuggestion(t, whole) && t.videoId != playing && t.videoId !in played && t.counterpart?.videoId !in played
+    }
     val above = items.subList(0, current)
     val lifted = above.filter(unheard)
     if (lifted.isEmpty()) return

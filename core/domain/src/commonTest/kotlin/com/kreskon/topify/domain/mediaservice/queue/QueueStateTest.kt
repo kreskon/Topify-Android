@@ -524,6 +524,37 @@ class QueueStateTest {
         assertEquals("a3", q.items[0].videoId)
     }
 
+    // Started partway into a playlist, shuffle turned on after: the songs before it have their turn
+    // too, and only what was played stays behind.
+    @Test
+    fun shuffleTurnedOnPartwayTakesInTheWholePlaylist() {
+        val items = (0 until 8).map { song("p$it") }.toMutableList().apply { add(1, added("mine")) }
+        val q = queue(*items.toTypedArray(), current = 5)
+        q.seekTo(6) // p4 was played, now p5
+        assertTrue(q.setShuffle(ShuffleMode.On, whole = false))
+        assertEquals(listOf("mine", "p4", "p5"), ids(q.items.take(q.current + 1)), "played rows and an add stay")
+        assertEquals(listOf("p0", "p1", "p2", "p3", "p6", "p7"), ids(q.items.drop(q.current + 1)).sorted())
+
+        // Off puts the playlist back in its order, still on the playing song.
+        assertTrue(q.setShuffle(ShuffleMode.Off, whole = false))
+        assertEquals("p5", q.items[q.current].videoId)
+        assertEquals(listOf("p0", "mine", "p1", "p2", "p3", "p4", "p5", "p6", "p7"), ids(q.items))
+
+        // Gone to another queue and Back to this one: still played, under its other version too.
+        q.startSong(song("x"), positionMs = 0, radio = false, sticky = false, gen = 1)
+        assertEquals(setOf("x"), q.played, "another queue starts with a clean slate")
+        q.restoreContext(q.prev!!)
+        val p4 = q.items.indexOfFirst { it.videoId == "p4" }
+        q.items[p4] = song("p4-video").copy(counterpart = song("p4"))
+        assertTrue(q.setShuffle(ShuffleMode.On, whole = false))
+        assertEquals(listOf("mine", "p4-video", "p5"), ids(q.items.take(q.current + 1)))
+
+        // A radio has nothing to go back for.
+        val radio = queue(song("a"), song("b"), song("now"), song("c"), current = 2, radio = true)
+        assertTrue(radio.setShuffle(ShuffleMode.On, whole = false))
+        assertEquals(listOf("a", "b", "now"), ids(radio.items.take(3)))
+    }
+
     @Test
     fun autoplayAppendsMarkedTracksAndMoveMakesThemYours() {
         val q = queue(song("a"), song("b"))
