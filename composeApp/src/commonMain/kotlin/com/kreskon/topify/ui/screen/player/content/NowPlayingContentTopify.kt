@@ -9,9 +9,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.kreskon.topify.expect.ui.PlatformBackHandler
-import com.kreskon.topify.ui.component.QueueActions
+import com.kreskon.topify.ui.component.QueueBackTo
 import com.kreskon.topify.ui.component.QueueList
 import com.kreskon.topify.ui.component.QueueTopBar
+import com.kreskon.topify.ui.component.rememberQueueSelection
 import com.kreskon.topify.ui.component.SongHeader
 import com.kreskon.topify.ui.component.lyrics.ShareLyricsSheet
 import com.kreskon.topify.ui.component.lyrics.toShareLyricsLines
@@ -452,17 +453,26 @@ private fun QueueView(
     actions: NowPlayingContentActions,
 ) {
     var reordering by rememberSaveable { mutableStateOf(false) }
+    val selection = rememberQueueSelection(reordering) { reordering = it }
     Column(Modifier.fillMaxSize()) {
         // Lined up with the player's own top row, so the chevron stays put across views.
         QueueTopBar(
             onClose = actions.onDismiss,
             reordering = reordering,
             onReorderingChange = { reordering = it },
+            selection = selection,
             modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp),
         )
-        QueueActions()
+        QueueBackTo()
         // Over the player's frosted cover, or its cover-coloured gradient before Android 12.
-        QueueList(onMore = actions.onQueueItemMore, bottomInset = 0.dp, overCover = true, reordering = reordering, modifier = Modifier.weight(1f)) {
+        QueueList(
+            onMore = actions.onQueueItemMore,
+            bottomInset = 0.dp,
+            overCover = true,
+            reordering = reordering,
+            selection = selection,
+            modifier = Modifier.weight(1f),
+        ) {
             NowPlayingSongHeader(state, actions)
         }
         Spacer(Modifier.height(8.dp))
