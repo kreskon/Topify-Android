@@ -84,6 +84,7 @@ class QueueState {
 
     /** Move the play pointer within this queue. Past the head, Previous has a track of its own. */
     fun seekTo(index: Int) {
+        items.getOrNull(current)?.let { played.add(it.videoId) }
         current = index
         items.getOrNull(index)?.let { played.add(it.videoId) }
         if (index > 0) prev = null
@@ -92,9 +93,13 @@ class QueueState {
     /**
      * Set this queue aside so Previous can come back to it. Takes [items], [shuffleOrig] and
      * [dynamic] rather than copying them: only a caller that replaces them right after may call
-     * this, and anything that reads them (sticky shuffle) reads them first.
+     * this, and anything that reads them (sticky shuffle) reads them first. [cleared] when its
+     * playing track plays on in the queue that follows.
      */
-    fun keepContext(positionMs: Long) {
+    fun keepContext(
+        positionMs: Long,
+        cleared: Boolean = false,
+    ) {
         if (items.isEmpty()) return
         prev =
             PrevContext(
@@ -108,6 +113,7 @@ class QueueState {
                 radio = radio,
                 positionMs = positionMs,
                 played = played,
+                cleared = cleared,
             )
         items = mutableListOf()
         played = HashSet()
@@ -151,6 +157,8 @@ class PrevContext(
     val radio: Boolean,
     val positionMs: Long,
     val played: MutableSet<String>,
+    /** Clear queue took it down around the track playing, which goes on when this comes back. */
+    val cleared: Boolean,
 )
 
 /** Desktop's queue settings, as DataStore string keys holding "true" or "false" (default off). */
@@ -437,6 +445,32 @@ fun QueueState.removeAt(index: Int): Boolean {
     return true
 }
 
+/** Several rows out at once, the last first: a row taken out leaves the places before it as they were. */
+fun QueueState.removeAll(positions: List<Int>): Boolean =
+    positions.distinct().sortedDescending().fold(false) { changed, i -> removeAt(i) || changed }
+
+/** Several upcoming rows go right behind the playing one, in the order they had. */
+fun QueueState.moveToNext(positions: List<Int>): Boolean =
+    positions.distinct().filter { it > current }.sorted().foldIndexed(false) { k, changed, from -> move(from, current + 1 + k) || changed }
+
+/**
+ * Clear queue: the playing track carries on alone, as if started from one song, so autoplay goes on
+ * from it and not from the list that went. That list is kept for "Back to …".
+ */
+fun QueueState.clearAround(positionMs: Long): Boolean {
+    if (items.size < 2) return false
+    val playing = items[current].unmarked()
+    val wasShuffled = shuffled
+    keepContext(positionMs, cleared = true)
+    items = mutableListOf(playing)
+    current = 0
+    epoch++
+    radio = false
+    hydrating = null
+    shuffleOrig = if (wasShuffled) items.toMutableList() else null
+    return true
+}
+
 /**
  * Drag to reorder: only upcoming tracks move, and only among themselves. A track you put somewhere
  * yourself is yours, so it stops counting as autoplay's.
@@ -487,7 +521,7 @@ fun QueueState.setShuffle(
     when {
         cur == ShuffleMode.Off -> {
             shuffleOrig = items.toMutableList()
-            if (!radio) liftUnplayed()
+            if (!radio) liftUnplayed(whole)
             shuffleUpcoming(items, current, whole)
         }
         next == ShuffleMode.Off -> {
@@ -521,10 +555,14 @@ fun QueueState.setShuffle(
  * Move the rows above the pointer that never played in this queue ([QueueState.played]) to the end
  * of what is left of the playlist, so the shuffle that follows mixes them in (upstream #77). A
  * radio's rows above the pointer are its history whether heard or not, and autoplay's filler and
- * suggestions only ever sit ahead.
+ * suggestions only ever sit ahead. A manual add stays where the user put it.
  */
-private fun QueueState.liftUnplayed() {
-    val unheard = { t: Track -> t.videoId !in played && !t.autoplay && !t.suggested }
+private fun QueueState.liftUnplayed(whole: Boolean) {
+    val playing = items[current].videoId
+    // By either version: a row may have been swapped for its other one since it played.
+    val unheard = { t: Track ->
+        takesSuggestion(t, whole) && t.videoId != playing && t.videoId !in played && t.counterpart?.videoId !in played
+    }
     val above = items.subList(0, current)
     val lifted = above.filter(unheard)
     if (lifted.isEmpty()) return
@@ -654,8 +692,14 @@ fun radioSeedFor(sourceId: String?): String? {
     return if (id.startsWith("RD")) id else "RDAMPL$id"
 }
 
-/** The track the "Back to …" line names, while Previous can still reach it. */
-fun QueueState.prevTrackTitle(): String? = if (current != 0) null else prev?.let { it.items[it.current].title }
+/**
+ * What the "Back to …" line names, while Previous can still reach it: the track the kept queue was
+ * on, or where that queue came from when it was cleared around the track still playing.
+ */
+fun QueueState.prevTrackTitle(): String? {
+    val p = prev?.takeIf { current == 0 } ?: return null
+    return p.sourceName?.takeIf { p.cleared } ?: p.items[p.current].title
+}
 
 /** Drop played rows beyond [keep] from the front. Returns how many went. */
 fun trimPlayed(

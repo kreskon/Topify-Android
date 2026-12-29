@@ -29,7 +29,6 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.LibraryPage
 import com.kreskon.topify.kotlinytmusicscraper.parser.HistoryShelf
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseHistory
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseLibraryPage
-import com.kreskon.topify.kotlinytmusicscraper.models.SearchSuggestions
 import com.kreskon.topify.kotlinytmusicscraper.models.SectionListRenderer
 import com.kreskon.topify.kotlinytmusicscraper.models.SongInfo
 import com.kreskon.topify.kotlinytmusicscraper.models.SongItem
@@ -77,7 +76,6 @@ import com.kreskon.topify.kotlinytmusicscraper.pages.PlaylistPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.RelatedPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.SearchPage
 import com.kreskon.topify.kotlinytmusicscraper.pages.SearchResult
-import com.kreskon.topify.kotlinytmusicscraper.pages.SearchSuggestionPage
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistContinuationToTrackWithSetVideoId
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistContinuationToTracks
 import com.kreskon.topify.kotlinytmusicscraper.parser.fromPlaylistToTrack
@@ -87,11 +85,9 @@ import com.kreskon.topify.kotlinytmusicscraper.parser.getPlaylistContinuation
 import com.kreskon.topify.kotlinytmusicscraper.parser.CollaborationInviteResult
 import com.kreskon.topify.kotlinytmusicscraper.parser.CollaborationRefusedException
 import com.kreskon.topify.kotlinytmusicscraper.parser.editAction
-import com.kreskon.topify.kotlinytmusicscraper.parser.getReloadParams
-import com.kreskon.topify.kotlinytmusicscraper.parser.getSuggestionSongItems
-import com.kreskon.topify.kotlinytmusicscraper.parser.hasReloadParams
 import com.kreskon.topify.kotlinytmusicscraper.parser.parseCollaborationInviteResponse
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.domain.data.player.StreamSilentException
 import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlHandler
 import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlParser
 import io.ktor.client.call.body
@@ -763,34 +759,6 @@ class YouTube {
             }
 
             return@runCatching listPair
-        }
-
-    suspend fun getSuggestionsTrackForPlaylist(playlistId: String): Result<Pair<String?, List<SongItem>?>?> =
-        runCatching {
-            val initialResponse =
-                ytMusic
-                    .playlist(
-                        if (playlistId.startsWith("VL")) playlistId else "VL$playlistId",
-                    ).body<BrowseResponse>()
-            var continuation = initialResponse.getPlaylistContinuation()
-            Logger.d(TAG, "YouTube: getSuggestionsTrackForPlaylist: $continuation")
-            while (continuation != null) {
-                val continuationResponse =
-                    ytMusic
-                        .browse(
-                            client = WEB_REMIX,
-                            setLogin = true,
-                            params = "wAEB",
-                            continuation = continuation,
-                        ).body<BrowseResponse>()
-                Logger.d(TAG, "YouTube: getSuggestionsTrackForPlaylist: ${continuationResponse.getReloadParams()}")
-                if (continuationResponse.hasReloadParams()) {
-                    return@runCatching Pair(continuationResponse.getReloadParams(), continuationResponse.getSuggestionSongItems())
-                } else {
-                    continuation = continuationResponse.getContinuePlaylistContinuation()
-                }
-            }
-            return@runCatching null
         }
 
     suspend fun getPlaylistFullTracks(playlistId: String): Result<List<SongItem>> =
@@ -1643,7 +1611,9 @@ class YouTube {
         // mobile data a timed-out probe of WEB_REMIX's stream left the anonymous fallbacks' bot
         // check as the verdict, and that paused every download.
         if (probeUnanswered && !streamRefused) {
-            throw lastError ?: java.io.IOException("No answer from googlevideo for $videoId")
+            // A lookup the network cut short says the network is going. With every client heard, only
+            // the audio servers are silent.
+            throw lastError?.takeIf { it is java.io.IOException } ?: StreamSilentException(videoId)
         }
         // Some networks get every file URL cut off after its first MiB, from every client, while the
         // same audio streams whole as HLS segments (#802).
@@ -2102,30 +2072,7 @@ class YouTube {
 
     suspend fun getYTMusicSearchSuggestions(query: String) =
         runCatching {
-            val response = ytMusic.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>()
-            SearchSuggestions(
-                queries =
-                    response.contents
-                        ?.getOrNull(0)
-                        ?.searchSuggestionsSectionRenderer
-                        ?.contents
-                        ?.mapNotNull { content ->
-                            content.searchSuggestionRenderer
-                                ?.suggestion
-                                ?.runs
-                                ?.joinToString(separator = "") { it.text }
-                        }.orEmpty(),
-                recommendedItems =
-                    response.contents
-                        ?.getOrNull(1)
-                        ?.searchSuggestionsSectionRenderer
-                        ?.contents
-                        ?.mapNotNull {
-                            it.musicResponsiveListItemRenderer?.let { renderer ->
-                                SearchSuggestionPage.fromMusicResponsiveListItemRenderer(renderer)
-                            }
-                        }.orEmpty(),
-            )
+            ytMusic.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>().toSearchSuggestions()
         }
 
     suspend fun scrapeYouTube(videoId: String) =

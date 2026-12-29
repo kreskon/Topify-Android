@@ -61,6 +61,9 @@ interface MediaPlayerHandler {
     /** Removes the queue row at [position]; the playing one stays. */
     fun removeMediaItem(position: Int)
 
+    /** Removes the queue rows at [positions] in one change; the playing one stays. */
+    fun removeMediaItems(positions: List<Int>)
+
     /** Plays the queue row at [index]. */
     fun playMediaItemInMediaSource(index: Int)
 
@@ -80,6 +83,9 @@ interface MediaPlayerHandler {
 
     fun getCurrentMediaItem(): GenericMediaItem?
 
+    /** Moves the upcoming rows at [positions] right after the playing one, in their order. */
+    fun moveItemsToPlayNext(positions: List<Int>)
+
     /** Moves the queue track at [position] to play right after the current one. */
     suspend fun moveItemToPlayNext(position: Int)
 
@@ -97,6 +103,9 @@ interface MediaPlayerHandler {
 
     /** Removes the upcoming tracks added with Play next or Add to queue. */
     fun clearQueued()
+
+    /** Takes everything but the playing song off the queue; [backToPrevious] brings it back. */
+    fun clearQueue()
 
     /**
      * Right after a block: takes [blocks]' upcoming songs out of the queue and skips the playing one
@@ -358,6 +367,14 @@ sealed class ToastType(
         val title: String,
         val reason: String,
     ) : ToastType(reason)
+
+    /** The audio server that holds [title] did not answer, so the queue moved on to the next song. */
+    data class SilentStreamSkipped(
+        val title: String,
+    ) : ToastType(title)
+
+    /** No audio server answers, for this song or the one before it: the queue stays here. */
+    data object AudioServersSilent : ToastType()
 
     /** A music file on the phone that was moved, deleted, or is in a format it can't decode. */
     data class LocalSongUnplayable(

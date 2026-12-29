@@ -93,7 +93,6 @@ import com.kreskon.topify.domain.data.type.PlaylistType
 import com.kreskon.topify.domain.repository.SongRepository
 import com.kreskon.topify.domain.utils.connectArtists
 import com.kreskon.topify.domain.utils.toListName
-import com.kreskon.topify.ui.icon.Add
 import com.kreskon.topify.ui.icon.Check
 import com.kreskon.topify.ui.icon.DownloadForOffline
 import com.kreskon.topify.ui.icon.DragHandle
@@ -107,7 +106,6 @@ import com.kreskon.topify.ui.theme.LocalForceDarkText
 import com.kreskon.topify.ui.theme.typo
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import topify.composeapp.generated.resources.Res
@@ -573,110 +571,6 @@ internal fun SwipeToQueueBox(
                     },
             content = content,
         )
-    }
-}
-
-@Composable
-fun SuggestItems(
-    track: Track,
-    isPlaying: Boolean,
-    onClickListener: (() -> Unit)? = null,
-    onAddClickListener: (() -> Unit)? = null,
-    forceDark: Boolean = LocalForceDarkText.current,
-) {
-    val contentColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val subtitleColor = if (forceDark) Color(0xC4FFFFFF) else MaterialTheme.colorScheme.onSurfaceVariant
-    Box(
-        modifier =
-            Modifier
-                .clickable {
-                    if (onClickListener != null) {
-                        onClickListener()
-                    }
-                }.animateContentSize(),
-    ) {
-        Row(
-            Modifier
-                .padding(vertical = 6.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.size(40.dp)) {
-                Crossfade(isPlaying) {
-                    if (it) {
-                        AudioPlayingIndicator(
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        val thumb = track.thumbnails?.lastOrNull()?.url
-                        AsyncImage(
-                            model =
-                                ImageRequest
-                                    .Builder(LocalPlatformContext.current)
-                                    .data(thumb)
-                                    .diskCachePolicy(CachePolicy.ENABLED)
-                                    .diskCacheKey(thumb)
-                                    .crossfade(true)
-                                    .build(),
-                            placeholder = rememberHolderPainter(),
-                            error = rememberHolderPainter(),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillWidth,
-                            modifier =
-                                Modifier
-                                    .wrapContentHeight()
-                                    .fillMaxWidth()
-                                    .clip(rounded(4.dp)),
-                        )
-                    }
-                }
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp, end = 10.dp)
-                    .align(Alignment.CenterVertically),
-            ) {
-                Text(
-                    text = track.title,
-                    style = typo().titleSmall,
-                    maxLines = 1,
-                    color = contentColor,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                animationMode = MarqueeAnimationMode.Immediately,
-                            ).focusable(),
-                )
-                Text(
-                    text =
-                        (
-                            track.artists?.toListName()?.connectArtists()
-                        ) ?: "",
-                    style = typo().bodySmall,
-                    maxLines = 1,
-                    color = subtitleColor,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                animationMode = MarqueeAnimationMode.Immediately,
-                            ).focusable(),
-                )
-            }
-            RippleIconButton(
-                imageVector = TopifyIcons.Add,
-                fillMaxSize = false,
-                onClick =
-                    onAddClickListener ?: {
-                    },
-            )
-        }
     }
 }
 

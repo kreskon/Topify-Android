@@ -14,12 +14,13 @@ class SupportedLanguageTest {
     private val root = File("../..")
 
     @Test
-    fun spanishFrenchItalianPortugueseAndVietnameseCanBePicked() {
+    fun everyOfferedLanguageCanBePicked() {
         assertEquals("Español", SUPPORTED_LANGUAGE.getLanguageFromCode("es-ES"))
         assertEquals("Français", SUPPORTED_LANGUAGE.getLanguageFromCode("fr-FR"))
         assertEquals("Italiano", SUPPORTED_LANGUAGE.getLanguageFromCode("it-IT"))
         assertEquals("Português", SUPPORTED_LANGUAGE.getLanguageFromCode("pt-PT"))
         assertEquals("Tiếng Việt", SUPPORTED_LANGUAGE.getLanguageFromCode("vi-VN"))
+        assertEquals("한국어", SUPPORTED_LANGUAGE.getLanguageFromCode("ko-KR"))
         assertEquals("it-IT", SUPPORTED_LANGUAGE.getCodeFromLanguage("Italiano"))
         assertEquals("en-US", SUPPORTED_LANGUAGE.codes.first())
     }

@@ -31,6 +31,7 @@ import com.kreskon.topify.ktorext.curl.CurlLogger
 import com.kreskon.topify.ktorext.encoding.brotli
 import com.kreskon.topify.ktorext.getEngine
 import com.kreskon.topify.logger.Logger
+import com.kreskon.topify.domain.data.player.UnreachableStreams
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.ProxyConfig
 import io.ktor.client.plugins.ClientRequestException
@@ -304,17 +305,20 @@ class Ytmusic {
         client: String,
     ): Boolean? =
         try {
-            if (contentLength == null || contentLength <= 0) {
-                httpClient.head(url).status.isSuccess()
-            } else {
-                httpClient
-                    .get(url) {
-                        header(HttpHeaders.Range, "bytes=${maxOf(0, contentLength - 256)}-${contentLength - 1}")
-                        header(HttpHeaders.AcceptEncoding, "identity")
-                    }.status
-                    .isSuccess()
-            }
+            val status =
+                if (contentLength == null || contentLength <= 0) {
+                    httpClient.head(url).status
+                } else {
+                    httpClient
+                        .get(url) {
+                            header(HttpHeaders.Range, "bytes=${maxOf(0, contentLength - 256)}-${contentLength - 1}")
+                            header(HttpHeaders.AcceptEncoding, "identity")
+                        }.status
+                }
+            UnreachableStreams.audioServerAnswered()
+            status.isSuccess()
         } catch (e: ResponseException) {
+            UnreachableStreams.audioServerAnswered()
             Logger.w(TAG, "$client stream probe refused: ${e.response.status}")
             false
         } catch (e: CancellationException) {
@@ -1241,8 +1245,12 @@ class Ytmusic {
 
     suspend fun is403Url(url: String): Boolean {
         return try {
-            return httpClient.head(url).status.value in 400..499
+            val status = httpClient.head(url).status
+            UnreachableStreams.audioServerAnswered()
+            status.value in 400..499
         } catch (e: Exception) {
+            // expectSuccess turns a 403 into this exception, and a refusal is still an answer.
+            if (e is ResponseException) UnreachableStreams.audioServerAnswered()
             Logger.w(TAG, "is403Url: $e")
             true
         }

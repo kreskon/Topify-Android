@@ -56,13 +56,16 @@ import com.kreskon.topify.domain.mediaservice.queue.STICKY_SHUFFLE_KEY
 import com.kreskon.topify.domain.mediaservice.queue.absorbAutoplay
 import com.kreskon.topify.domain.mediaservice.queue.appendPage
 import com.kreskon.topify.domain.mediaservice.queue.absorbSongRadio
+import com.kreskon.topify.domain.mediaservice.queue.clearAround
 import com.kreskon.topify.domain.mediaservice.queue.freshen
 import com.kreskon.topify.domain.mediaservice.queue.insertQueued
 import com.kreskon.topify.domain.mediaservice.queue.isMix
 import com.kreskon.topify.domain.mediaservice.queue.move
+import com.kreskon.topify.domain.mediaservice.queue.moveToNext
 import com.kreskon.topify.domain.mediaservice.queue.nextIndex
 import com.kreskon.topify.domain.mediaservice.queue.prevIndex
 import com.kreskon.topify.domain.mediaservice.queue.prevTrackTitle
+import com.kreskon.topify.domain.mediaservice.queue.removeAll
 import com.kreskon.topify.domain.mediaservice.queue.removeAt
 import com.kreskon.topify.domain.mediaservice.queue.retainUpcoming
 import com.kreskon.topify.domain.mediaservice.queue.spliceRadio
@@ -99,6 +102,7 @@ import com.kreskon.topify.discord.discordAccessToken
 import com.kreskon.topify.discord.pickAvatar
 import com.kreskon.topify.kotlinytmusicscraper.YouTube
 import com.kreskon.topify.lastfm.ScrobbleTrack
+import com.kreskon.topify.domain.data.player.UnreachableStreams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1425,10 +1429,12 @@ internal class MediaServiceHandlerImpl(
         val prev = q.prev ?: return false
         q.prev = null
         generation++
-        val (_, position) = q.restoreContext(prev)
+        val playing = q.items.getOrNull(q.current)?.videoId
+        val (videoId, position) = q.restoreContext(prev)
         playlistType = null
         player.albumTrackIds = emptySet()
-        sync(reload = true, startPositionMs = position)
+        // After Clear queue the kept queue is on the song still playing: it carries on, not jumps back.
+        sync(reload = !prev.cleared || videoId != playing, startPositionMs = position)
         return true
     }
 
@@ -1456,6 +1462,14 @@ internal class MediaServiceHandlerImpl(
         if (q.removeAt(position)) sync()
     }
 
+    override fun removeMediaItems(positions: List<Int>) {
+        if (q.removeAll(positions)) sync()
+    }
+
+    override fun moveItemsToPlayNext(positions: List<Int>) {
+        if (q.moveToNext(positions)) sync()
+    }
+
     override fun moveInQueue(
         from: Int,
         to: Int,
@@ -1473,6 +1487,15 @@ internal class MediaServiceHandlerImpl(
 
     override fun clearQueued() {
         if (q.retainUpcoming { !it.queued && !it.queuedEnd }) sync()
+    }
+
+    override fun clearQueue() {
+        if (!q.clearAround(player.contentPosition)) return
+        // A radio or a playlist walk still on its way is for the queue that went.
+        generation++
+        playlistType = null
+        player.albumTrackIds = emptySet()
+        sync()
     }
 
     override suspend fun purgeBlocked(blocks: BlockList) {
@@ -2040,14 +2063,21 @@ internal class MediaServiceHandlerImpl(
                 Logger.e("Player Error", "onPlayerError (${error.errorCode}): ${error.message}")
                 pushPlayerError(error)
                 // YouTube refused this song (taken down, region locked), or it is a file on the phone that
-                // is gone or can't be decoded: skip it like desktop does.
+                // is gone or can't be decoded, or its audio server is silent and the song before it
+                // played (a second silent song in a row is an outage): skip it like desktop does. A
+                // silent song that was only loaded, not played (a restored queue), keeps its place.
                 // Not on a bot check, which refuses every song (it is what blocked holds); not past the
                 // last track, where repeat-all would spin on a queue that never plays; not as a room
                 // guest, whose host decides what plays.
                 val refusal = error.refusal
                 val skipped = q.items.getOrNull(q.current)
                 val badFile = skipped?.takeIf { it.videoId.isLocalSong() }?.let { ToastType.LocalSongUnplayable(it.title) }
-                val skipToast = badFile ?: refusal?.takeIf { it != PlaybackRefusals.blocked.value }?.let { ToastType.PlaybackSkipped(skipped?.title.orEmpty(), it) }
+                val silent =
+                    skipped
+                        ?.takeIf { error.streamSilent && player.playWhenReady && UnreachableStreams.isOnlySilent(it.videoId) }
+                        ?.let { ToastType.SilentStreamSkipped(it.title) }
+                val skipToast =
+                    badFile ?: silent ?: refusal?.takeIf { it != PlaybackRefusals.blocked.value }?.let { ToastType.PlaybackSkipped(skipped?.title.orEmpty(), it) }
                 if (skipToast != null && !followingRoom && skipped != null && q.current + 1 < q.items.size) {
                     Logger.w("Player Error", "Skipping ${skipped.videoId}: ${refusal ?: error.errorCodeName}")
                     if (isAppInForeground()) showToast(skipToast)
@@ -2055,7 +2085,12 @@ internal class MediaServiceHandlerImpl(
                     return
                 }
                 if (isAppInForeground()) {
-                    showToast(badFile ?: error.refusal?.let(ToastType::PlaybackRefused) ?: ToastType.PlayerError(error.errorCodeName))
+                    showToast(
+                        badFile
+                            ?: ToastType.AudioServersSilent.takeIf { error.streamSilent }
+                            ?: error.refusal?.let(ToastType::PlaybackRefused)
+                            ?: ToastType.PlayerError(error.errorCodeName),
+                    )
                 } else {
                     Logger.d("Player Error", "App is not in foreground, skipping toast")
                 }

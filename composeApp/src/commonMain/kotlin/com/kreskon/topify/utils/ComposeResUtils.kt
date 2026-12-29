@@ -23,6 +23,8 @@ import topify.composeapp.generated.resources.youtube_write_failed
 import topify.composeapp.generated.resources.update_notification_channel
 import topify.composeapp.generated.resources.update_notification_text
 import topify.composeapp.generated.resources.update_notification_title
+import topify.composeapp.generated.resources.audio_servers_silent
+import topify.composeapp.generated.resources.playback_skipped_silent
 
 object ComposeResUtils {
     suspend fun getResString(
@@ -50,6 +52,14 @@ object ComposeResUtils {
 
             StringType.PLAYBACK_SKIPPED -> {
                 getString(Res.string.playback_skipped, *format)
+            }
+
+            StringType.PLAYBACK_SKIPPED_SILENT -> {
+                getString(Res.string.playback_skipped_silent, *format)
+            }
+
+            StringType.AUDIO_SERVERS_SILENT -> {
+                getString(Res.string.audio_servers_silent)
             }
 
             StringType.LOCAL_SONG_UNPLAYABLE -> {
@@ -115,6 +125,8 @@ object ComposeResUtils {
         TIME_OUT_ERROR,
         PLAYBACK_REFUSED,
         PLAYBACK_SKIPPED,
+        PLAYBACK_SKIPPED_SILENT,
+        AUDIO_SERVERS_SILENT,
         LOCAL_SONG_UNPLAYABLE,
         LOCAL_SONG_STAYS_HERE,
         NEW_SINGLES,

@@ -4,7 +4,6 @@ import com.kreskon.topify.domain.data.entities.LocalPlaylistEntity
 import com.kreskon.topify.domain.data.entities.PairSongLocalPlaylist
 import com.kreskon.topify.domain.data.entities.SetVideoIdEntity
 import com.kreskon.topify.domain.data.entities.SongEntity
-import com.kreskon.topify.domain.data.model.browse.album.Track
 import com.kreskon.topify.domain.utils.LocalResource
 import kotlinx.coroutines.flow.Flow
 
@@ -143,12 +142,9 @@ interface LocalPlaylistRepository {
         errorMessage: String,
     ): Flow<LocalResource<String>>
 
-    fun getSuggestionsTrackForPlaylist(id: Long): Flow<LocalResource<Pair<String?, List<Track>>>>
-
-    fun reloadSuggestionPlaylist(reloadParams: String): Flow<LocalResource<Pair<String?, List<Track>>>>
-
     fun getYouTubeSetVideoId(youtubePlaylistId: String): Flow<List<SetVideoIdEntity>>
 
+    /** Succeeds with the new row's setVideoId. YouTube refuses a song the playlist already holds. */
     fun addYouTubePlaylistItem(
         youtubePlaylistId: String,
         videoId: String,
