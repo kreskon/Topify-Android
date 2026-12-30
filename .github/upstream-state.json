@@ -1,7 +1,7 @@
 {
 	"version": "v1.3.0-rc.2",
 	"base": "353612643ad4bb3662d81602d48adbf873305c09",
-	"status": "needs-claude",
+	"status": "ready",
 	"conflicts": [
 		{
 			"path": "androidApp/build.gradle.kts",

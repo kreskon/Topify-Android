@@ -13,12 +13,16 @@ class SupportedLanguageTest {
     // Host tests run from the module's directory, core/common.
     private val root = File("../..")
 
+    // Brazilian Portuguese is the one language with strings for its region.
+    private fun qualifier(code: String) = if (code == "pt-BR") "pt-rBR" else code.substringBefore('-')
+
     @Test
     fun everyOfferedLanguageCanBePicked() {
         assertEquals("Español", SUPPORTED_LANGUAGE.getLanguageFromCode("es-ES"))
         assertEquals("Français", SUPPORTED_LANGUAGE.getLanguageFromCode("fr-FR"))
         assertEquals("Italiano", SUPPORTED_LANGUAGE.getLanguageFromCode("it-IT"))
-        assertEquals("Português", SUPPORTED_LANGUAGE.getLanguageFromCode("pt-PT"))
+        assertEquals("Português (Portugal)", SUPPORTED_LANGUAGE.getLanguageFromCode("pt-PT"))
+        assertEquals("Português (Brasil)", SUPPORTED_LANGUAGE.getLanguageFromCode("pt-BR"))
         assertEquals("Tiếng Việt", SUPPORTED_LANGUAGE.getLanguageFromCode("vi-VN"))
         assertEquals("한국어", SUPPORTED_LANGUAGE.getLanguageFromCode("ko-KR"))
         assertEquals("it-IT", SUPPORTED_LANGUAGE.getCodeFromLanguage("Italiano"))
@@ -36,8 +40,8 @@ class SupportedLanguageTest {
     fun localeFiltersKeepEveryPickerLanguage() {
         val gradle = File(root, "androidApp/build.gradle.kts").readText()
         val line = gradle.lines().single { "localeFilters" in it }
-        val filters = Regex(""""([a-z]{2,3})"""").findAll(line).map { it.groupValues[1] }.toList()
-        assertEquals(SUPPORTED_LANGUAGE.codes.map { it.substringBefore('-') }, filters)
+        val filters = Regex(""""([a-z]{2,3}(?:-r[A-Z]{2})?)"""").findAll(line).map { it.groupValues[1] }.toList()
+        assertEquals(SUPPORTED_LANGUAGE.codes.map(::qualifier), filters)
     }
 
     // Home parses YouTube's "Song • Artist" subtitles by dropping the word YouTube uses for a song in
@@ -48,7 +52,7 @@ class SupportedLanguageTest {
         val compose = File(root, "composeApp/src/commonMain/composeResources")
         val media3 = File(root, "core/media/media3/src/main/res")
         for (code in SUPPORTED_LANGUAGE.codes.drop(1)) {
-            val dir = "values-${code.substringBefore('-')}"
+            val dir = "values-${qualifier(code)}"
             for (name in listOf("song", "view_count")) {
                 assertEquals(
                     string(File(compose, "$dir/strings.xml"), name),
@@ -71,7 +75,7 @@ class SupportedLanguageTest {
     fun everyPickerLanguageHasACatalog() {
         val resources = File(root, "composeApp/src/commonMain/composeResources")
         for (code in SUPPORTED_LANGUAGE.codes.drop(1)) {
-            val catalog = File(resources, "values-${code.substringBefore('-')}/strings.xml")
+            val catalog = File(resources, "values-${qualifier(code)}/strings.xml")
             assertTrue(catalog.isFile, "$code has ${catalog.path}")
         }
     }
