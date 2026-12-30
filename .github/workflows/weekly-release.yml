@@ -1,0 +1,115 @@
+name: Weekly release
+
+# Takes the branch weekly-upstream.yml opened from `ready` to a published release. Each run does the
+# next step it can (scripts/upstream/release.mjs decides) and leaves the rest to the next one:
+#   ready    bump the version, start the checks, mark it `testing`
+#   testing  once every check is green: merge, and scripts/release.sh publishes it
+# PUBLISHING IS OFF unless the repository variable WEEKLY_RELEASE is `on`. There is no rollback.
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the branch
+        id: find
+        run: |
+          set -euo pipefail
+          git config user.name 'webwispxyz'
+          git config user.email '287988161+webwispxyz@users.noreply.github.com'
+          branch="$(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/upstream/v*' | head -1)"
+          # A trial of a beta is never released.
+          case "$branch" in ''|upstream/v0-trial-*) echo 'nothing to release'; exit 0 ;; esac
+          git switch -q "$branch"
+          status="$(jq -r .status .github/upstream-state.json)"
+          # Tested against an older master: take the new one in and test again.
+          if [ "$status" = testing ] && ! git merge-base --is-ancestor origin/master HEAD; then
+            git merge -q --no-edit origin/master
+            status=ready
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Bump the version and start the checks
+        if: steps.find.outputs.status == 'ready'
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git remote add limusic https://github.com/SimoHypers/limusic-android.git
+          git fetch -q --no-tags limusic "$(jq -r .base .github/upstream-state.json)"
+          version="$(node scripts/upstream/release.mjs prepare)"
+          git commit -qam "chore: release $version"
+          git push -q origin "$BRANCH"
+          gh workflow run checks.yml --ref "$BRANCH"
+
+      - name: May it be released
+        id: gate
+        if: steps.find.outputs.status == 'testing'
+        env:
+          WEEKLY_RELEASE: ${{ vars.WEEKLY_RELEASE }}
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if reason="$(node scripts/upstream/release.mjs gate)"; then echo 'go=true' >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Still running, or switched off, is no failure. Red checks went into the state file.
+          if git diff --quiet; then
+            case "$reason" in *'not finished'*|*'switched off'*) exit 0 ;; *) exit 1 ;; esac
+          fi
+          git commit -qam 'ci: the checks of this version are red'
+          git push -q origin "$BRANCH"
+          [ "$(jq -r .status .github/upstream-state.json)" = needs-claude ] || exit 1
+          # Off and on again: the label's arrival is what wakes the task.
+          gh label create needs-claude --color FF54A5 --description 'Wakes the Claude task' --force
+          gh pr edit "$BRANCH" --remove-label needs-claude || true
+          gh pr edit "$BRANCH" --add-label needs-claude
+
+      - name: Merge and publish
+        if: steps.gate.outputs.go == 'true'
+        env:
+          BRANCH: ${{ steps.find.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git remote add limusic https://github.com/SimoHypers/limusic-android.git
+          git fetch -q --no-tags limusic "$(jq -r .base .github/upstream-state.json)"
+          # Before the merge: afterwards master holds the new base and nothing is new.
+          notes="$(node scripts/upstream/release.mjs notes)"
+          gh pr merge "$BRANCH" --merge --match-head-commit "$(git rev-parse HEAD)" --delete-branch
+          git fetch -q origin master
+          git switch -q -C master origin/master
+          # Builds and signs in android-release.yml, waits for it and checks what it attached.
+          bash scripts/release.sh "$notes"
+          git push -q origin origin/master:refs/heads/dev
+
+      - name: Say what is wrong
+        if: failure()
+        run: |
+          set -euo pipefail
+          title='Weekly release stopped'
+          body="[This run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) stopped. Its log says why."
+          number="$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
