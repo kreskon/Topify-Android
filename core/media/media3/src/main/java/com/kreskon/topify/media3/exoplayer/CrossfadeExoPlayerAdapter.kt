@@ -29,12 +29,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
-<<<<<<< 3cf68fa7651ce5a90daa5dc3c9c5de9246d3af8d
-=======
 import androidx.media3.exoplayer.upstream.Loader
-import com.kreskon.topify.common.AudioFiles
-import com.kreskon.topify.common.DownloadTwins
->>>>>>> 33a0ddf88264b59bcdb2e476585d031e4e7ff641
 import com.kreskon.topify.common.AppVisible
 import com.kreskon.topify.common.isLocalSong
 import com.kreskon.topify.media3.extension.isFullyCached

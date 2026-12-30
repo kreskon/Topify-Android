@@ -2,20 +2,10 @@
 <!-- One entry per language in SUPPORTED_LANGUAGE (core/common Config.kt). -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en-US" />
-<<<<<<< 3cf68fa7651ce5a90daa5dc3c9c5de9246d3af8d
     <locale android:name="es-ES" />
     <locale android:name="fr-FR" />
     <locale android:name="it-IT" />
     <locale android:name="pt-PT" />
     <locale android:name="vi-VN" />
     <locale android:name="ko-KR" />
-=======
-    <locale android:name="es" />
-    <locale android:name="fr" />
-    <locale android:name="it" />
-    <locale android:name="ko" />
-    <locale android:name="pt" />
-    <locale android:name="pt-BR" />
-    <locale android:name="vi" />
->>>>>>> 33a0ddf88264b59bcdb2e476585d031e4e7ff641
 </locale-config>
