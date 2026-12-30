@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class SupportedLanguageTest {
+class SupportedLanguageNamesTest {
     @Test
     fun everyNameHasItsCode() {
         assertEquals(SUPPORTED_LANGUAGE.items.size, SUPPORTED_LANGUAGE.codes.size)
