@@ -1,0 +1,48 @@
+{
+	"version": "v1.3.0-rc.2",
+	"base": "353612643ad4bb3662d81602d48adbf873305c09",
+	"status": "testing",
+	"conflicts": [
+		{
+			"path": "androidApp/build.gradle.kts",
+			"kind": "content"
+		},
+		{
+			"path": "androidApp/src/main/res/xml/locale_config.xml",
+			"kind": "content"
+		},
+		{
+			"path": "composeApp/src/commonMain/composeResources/values-fr/strings.xml",
+			"kind": "content"
+		},
+		{
+			"path": "core/data/src/commonMain/kotlin/com/kreskon/topify/data/di/RepositoryModule.kt",
+			"kind": "content"
+		},
+		{
+			"path": "core/media/media3/src/main/java/com/kreskon/topify/media3/exoplayer/CrossfadeExoPlayerAdapter.kt",
+			"kind": "content"
+		},
+		{
+			"path": "core/media/media3/src/main/java/com/kreskon/topify/media3/service/download/DownloadUtils.kt",
+			"kind": "content"
+		},
+		{
+			"path": "core/media/media3/src/main/res/values-ko/strings.xml",
+			"kind": "content"
+		},
+		{
+			"path": "core/service/lyricsService/src/commonTest/kotlin/com/kreskon/topify/lyrics/LimusicLyricsTest.kt",
+			"kind": "modify/delete"
+		}
+	],
+	"features": [
+		"feat(lyrics): translation looks and works like desktop's",
+		"feat(lyrics): translation works the way desktop's does"
+	],
+	"release": "1.3.0",
+	"attempts": 2,
+	"failed": [
+		"Checks"
+	]
+}
