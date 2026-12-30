@@ -8,6 +8,11 @@ import com.kreskon.topify.data.repository.AlbumRepositoryImpl
 import com.kreskon.topify.data.repository.ArtistRepositoryImpl
 import com.kreskon.topify.data.repository.AutoEqRepositoryImpl
 import com.kreskon.topify.data.lyrics.LyricsRomanizerRepositoryImpl
+<<<<<<< 3cf68fa7651ce5a90daa5dc3c9c5de9246d3af8d
+=======
+import com.kreskon.topify.data.lyrics.LyricsTranslationRepositoryImpl
+import com.kreskon.topify.data.repository.CommentsRepositoryImpl
+>>>>>>> 33a0ddf88264b59bcdb2e476585d031e4e7ff641
 import com.kreskon.topify.data.repository.CommonRepositoryImpl
 import com.kreskon.topify.data.repository.HomeRepositoryImpl
 import com.kreskon.topify.data.repository.ImportRepositoryImpl
@@ -24,6 +29,11 @@ import com.kreskon.topify.domain.repository.AlbumRepository
 import com.kreskon.topify.domain.repository.ArtistRepository
 import com.kreskon.topify.domain.repository.AutoEqRepository
 import com.kreskon.topify.domain.repository.LyricsRomanizerRepository
+<<<<<<< 3cf68fa7651ce5a90daa5dc3c9c5de9246d3af8d
+=======
+import com.kreskon.topify.domain.repository.LyricsTranslationRepository
+import com.kreskon.topify.domain.repository.CommentsRepository
+>>>>>>> 33a0ddf88264b59bcdb2e476585d031e4e7ff641
 import com.kreskon.topify.domain.repository.CommonRepository
 import com.kreskon.topify.domain.repository.HomeRepository
 import com.kreskon.topify.domain.repository.ImportRepository
@@ -77,6 +87,10 @@ val repositoryModule =
         // APK no longer bundles it); Desktop and iOS ignore it.
         single<LyricsRomanizerRepository> {
             LyricsRomanizerRepositoryImpl("${fileDir()}/kuromoji-ipadic", get())
+        }
+
+        single<LyricsTranslationRepository> {
+            LyricsTranslationRepositoryImpl("${fileDir()}/datastore/translation.preferences_pb", get(), get())
         }
 
         single<HomeRepository>(createdAtStart = true) {

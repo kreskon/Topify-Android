@@ -87,6 +87,8 @@ import com.kreskon.topify.ui.icon.KeyboardArrowDown
 import com.kreskon.topify.ui.icon.TopifyIcons
 import com.kreskon.topify.ui.navigation.destination.home.ListenTogetherDestination
 import com.kreskon.topify.ui.navigation.destination.home.LyricsSourcesDestination
+import com.kreskon.topify.ui.navigation.destination.home.SettingsSectionDestination
+import com.kreskon.topify.ui.screen.home.SettingsSection
 import com.kreskon.topify.ui.navigation.destination.list.AlbumDestination
 import com.kreskon.topify.ui.navigation.destination.list.ArtistDestination
 import com.kreskon.topify.ui.navigation.destination.player.FullscreenDestination
@@ -862,6 +864,10 @@ fun NowPlayingScreenContent(
             onOpenLyricsSettings = {
                 onDismiss()
                 navController.navigate(LyricsSourcesDestination)
+            },
+            onOpenTranslationSettings = {
+                onDismiss()
+                navController.navigate(SettingsSectionDestination(SettingsSection.LYRICS.name))
             },
         )
 

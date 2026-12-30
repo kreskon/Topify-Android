@@ -76,6 +76,8 @@ import com.kreskon.topify.media3.cast.CastHandoffManager
 import com.kreskon.topify.media3.cast.CastStreamResolver
 import com.kreskon.topify.media3.exoplayer.CrossfadeExoPlayerAdapter
 import com.kreskon.topify.media3.extension.isFullyCached
+import com.kreskon.topify.media3.extension.keepOnly
+import com.kreskon.topify.media3.extension.streamFile
 import com.kreskon.topify.media3.repository.CacheRepositoryImpl
 import com.kreskon.topify.media3.service.SimpleMediaService
 import com.kreskon.topify.media3.service.callback.SimpleMediaSessionCallback
@@ -224,6 +226,7 @@ private val mediaServiceModule =
                 audioAttributes = get(),
                 streamRepository = get(),
                 downloadCache = get<SimpleCache>(named(DOWNLOAD_CACHE)),
+                playerCache = get<SimpleCache>(named(PLAYER_CACHE)),
             )
         }
 
@@ -427,6 +430,7 @@ private fun provideResolvingDataSourceFactory(
             Logger.e("Stream", "Failed to resolve stream URL for $mediaId")
             throw java.io.IOException("Failed to resolve stream URL for $mediaId")
         }
+        playerCache.keepOnly(mediaId, streamFile(dataSpecReturn.uri.toString()))
         if (dataSpec.position == 0L) Logger.i("Stream", "$mediaId: audio from the network")
         return@Factory dataSpecReturn
     }

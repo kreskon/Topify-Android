@@ -44,10 +44,14 @@ import com.kreskon.topify.domain.repository.StreamRepository
 import com.kreskon.topify.logger.Logger
 import com.kreskon.topify.media3.R
 import com.kreskon.topify.media3.extension.isFullyCached
+<<<<<<< 3cf68fa7651ce5a90daa5dc3c9c5de9246d3af8d
 import com.kreskon.topify.common.AudioFiles
 import com.kreskon.topify.common.DownloadFolder
 import com.kreskon.topify.common.DownloadTwins
 import com.kreskon.topify.domain.data.entities.isTwinOf
+=======
+import com.kreskon.topify.media3.extension.streamFile
+>>>>>>> 33a0ddf88264b59bcdb2e476585d031e4e7ff641
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,7 +99,9 @@ internal class DownloadUtils(
         ResolvingDataSource.Factory(
             CacheDataSource
                 .Factory()
-                .setCache(playerCache)
+                .setCache(StreamedPart(playerCache, downloadCache))
+                // Read only: a song that streams while it downloads, at another quality, shares the key.
+                .setCacheWriteDataSinkFactory(null)
                 .setUpstreamDataSourceFactory(
                     ChunkedDataSource.Factory(
                         OkHttpDataSource.Factory(
@@ -131,6 +137,8 @@ internal class DownloadUtils(
             // HttpDataSourceException("Malformed URL", ERROR_CODE_FAILED_RUNTIME_CHECK) — a
             // misleading error for what is really "we could not get a stream URL". Fail loudly
             // instead, and let DownloadManager mark the download failed for the true reason.
+            // Before any lookup: the downloader's retries come through here too.
+            downloadCache.checkNoGap(mediaId, dataSpec.position)
             // Refused once this run: the downloader's retries would only ask again for the same no.
             // Pushed back on altogether: ask nothing until the user resumes.
             PlaybackRefusals.blocked.value?.let { throw PushedBackException(it) }
@@ -185,6 +193,7 @@ internal class DownloadUtils(
                 if (mediaId in UnreachableStreams) throw StreamUnreachableException(mediaId)
                 throw NoStreamException(mediaId)
             }
+            downloadCache.fillWith(mediaId, streamFile(dataSpecReturn.uri.toString()), dataSpec.position, dataSpec.length)
             return@Factory dataSpecReturn
         }
     val downloadManager: DownloadManager =
@@ -592,6 +601,12 @@ internal class DownloadUtils(
                 ) {
                     val id = download.request.id
                     if (id.startsWith(MERGING_DATA_TYPE.VIDEO)) return
+                    // Not a failure to show. Asked for again it gets a new writer, from the first byte.
+                    if (generateSequence(finalException as Throwable?) { it.cause }.any { it is StartOverException }) {
+                        Logger.i("Download", "$id: its file changed, starting over")
+                        downloadManager.addDownload(download.request)
+                        return
+                    }
                     states[id] = download.state
                     if (download.state != Download.STATE_FAILED) failures -= id
                     when (download.state) {

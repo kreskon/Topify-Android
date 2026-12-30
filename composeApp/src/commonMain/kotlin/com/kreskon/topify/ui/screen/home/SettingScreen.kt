@@ -1516,6 +1516,7 @@ fun SettingScreen(
                                 },
                             )
                         }
+                        TranslationSettingsGroup(ask = viewModel::setAlertData)
                     }
                     SettingsSection.INTEGRATIONS -> {
                         val discordPage by viewModel.discordPage.collectAsStateWithLifecycle()
