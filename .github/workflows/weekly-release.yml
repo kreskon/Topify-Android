@@ -62,7 +62,8 @@ jobs:
           git remote add limusic https://github.com/SimoHypers/limusic-android.git
           git fetch -q --no-tags limusic "$(jq -r .base .github/upstream-state.json)"
           version="$(node scripts/upstream/release.mjs prepare)"
-          git diff --quiet || git commit -qam "chore: release $version"
+          git rm -qf --ignore-unmatch .github/upstream-errors.txt
+          git diff --quiet HEAD || git commit -qam "chore: release $version"
           git push -q origin "$BRANCH"
           gh workflow run checks.yml --ref "$BRANCH"
 
@@ -80,6 +81,12 @@ jobs:
           if git diff --quiet; then
             case "$reason" in *'not finished'*|*'switched off'*) exit 0 ;; *) exit 1 ;; esac
           fi
+          # What failed, short, so that whoever fixes it need not read whole logs.
+          gh run list --commit "$(git rev-parse HEAD)" --status failure -L 5 --json databaseId --jq '.[].databaseId' \
+            | while read -r id; do gh run view "$id" --log-failed < /dev/null || true; done \
+            | sed -E 's/^[^\t]*\t[^\t]*\t[^ ]* //' | { grep -E -A8 '^(error|e: |FAILURE)|FAILED|panicked at|##\[error\]' || true; } \
+            | cut -c1-240 | awk 'NR <= 150' > .github/upstream-errors.txt
+          git add .github/upstream-errors.txt
           git commit -qam 'ci: the checks of this version are red'
           git push -q origin "$BRANCH"
           [ "$(jq -r .status .github/upstream-state.json)" = needs-claude ] || exit 1
